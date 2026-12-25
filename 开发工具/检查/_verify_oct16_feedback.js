@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* Real independent Chrome checks: challenge selection, soul workshop and boss. */
 const {spawn}=require('child_process'),fs=require('fs'),path=require('path'),http=require('http'),os=require('os'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../..'),out=path.join(root,'回归测试/_out'),profile=fs.mkdtempSync(path.join(os.tmpdir(),'guyu-mobile-')),port=9663;

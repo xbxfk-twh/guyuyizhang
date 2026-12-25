@@ -27,14 +27,17 @@ function repairModal() {
   }
 
 function atlTradeModal() {
-    let html = `<div class="modal-title">遗失的交易机</div>${walletBar()}`;
+    const device = Game.vendorDevice();
+    let html = `<div class="modal-title">遗失的交易机</div>${walletBar()}
+      <div class="story-links"><button class="mini-btn" data-story="ledger">查看城市账目</button><button class="mini-btn" data-story="receipt">检查取货口</button></div>`;
+    html += `<div class="help-list"><div class="help-item"><b>${ITEMS.anctDevice.name} ×1</b><span>${device.price} 贝壳币 · 每日限购 1 件</span><button class="mini-btn" data-adevice ${device.sold || Game.tradeFunds() < device.price ? 'disabled' : ''}>${device.sold ? '今日售罄' : '购买'}</button></div></div>`;
     html += '<div class="modal-title" style="margin-top:8px">卖出（换贝壳币）</div><div class="help-list">';
     let any = false;
     for (const e of deps.ATL_SHOP) { const q = Game.invCount(e.id); if (q > 0) { any = true; html += `<div class="help-item"><b>${ITEMS[e.id].name}×${q}</b><span>${Game.priceOf(e.base, true, e.id)} 贝壳币 / 个</span><button class="mini-btn" data-asell="${e.id}">卖 1</button></div>`; } }
-    if (!any) html += '<div class="hint">你身上没有它认得的东西。</div>';
-    html += '</div><div class="modal-title" style="margin-top:8px">购买（装备图纸 · 长按可批量）</div><div class="help-list">';
+    if (!any) html += '<div class="hint">背包里没有能卖给交易机的东西。</div>';
+    html += '</div><div class="modal-title" style="margin-top:8px">购买装备图纸</div><div class="help-list">';
     for (const e of deps.ATL_BUY) {
-      if (Game.hasItem(e.id)) { html += `<div class="help-item"><b>${ITEMS[e.id].name}</b><span>已录入机内，无需再买</span><button class="mini-btn" disabled>已 有</button></div>`; continue; }
+      if (Game.hasItem(e.id)) { html += `<div class="help-item"><b>${ITEMS[e.id].name}</b><span>已经有这张图纸了</span><button class="mini-btn" disabled>已 有</button></div>`; continue; }
       const cost = Game.priceOf(e.base, false, e.id);
       html += `<div class="help-item"><b>${ITEMS[e.id].name}</b><span>${cost} 贝壳币</span><button class="mini-btn" data-abuy="${e.id}">购 买</button></div>`;
     }
@@ -42,17 +45,22 @@ function atlTradeModal() {
     const rv = Game.atlVendorInfo();
     html += `</div><div class="modal-title" style="margin-top:8px">神物（每天 ${Math.round(Game.vendorRelicChance() * 100)}% 概率上架一件）</div><div class="help-list">`;
     if (!rv.id) html += rv.noStock
-      ? '<div class="hint">机箱空空如也——今天没有上架神物，明天再来碰碰运气。</div>'
-      : '<div class="hint">机箱空空如也——你已经把神物收全了。</div>';
+      ? '<div class="hint">今天没有神物出售，明天再来看看吧。</div>'
+      : '<div class="hint">你已经集齐了所有神物。</div>';
     else html += `<div class="help-item"><b>${rv.glyph} ${rv.name}</b><span>${rv.desc}<br>${rv.price} 贝壳币 · 每天只上架一件，买走就售罄</span>${rv.sold
       ? '<button class="mini-btn" disabled>今日已售出</button>'
-      : `<button class="mini-btn" data-arelic="1" ${Game.invCount('beibi') >= rv.price ? '' : 'disabled'}>购 买</button>`}</div>`;
+      : `<button class="mini-btn" data-arelic="1" ${Game.tradeFunds() >= rv.price ? '' : 'disabled'}>购 买</button>`}</div>`;
     html += '</div><div class="modal-actions"><button id="modal-close">关 闭</button></div>';
     return html;
   }
 
 function fishmanModal() {
-    let html = `<div class="modal-title">神秘人鱼</div><div class="overlay-text">她坐在沉船龙骨旁，银发垂落，薄纱遮住容颜。<br>“贝壳？海底用不上。拿金锭和海里的材料来。”</div><div class="help-list">`;
+    let html = `<div class="modal-title">神秘人鱼</div><div class="overlay-text">她拨开水草，指了指身边那几卷图纸。<br>「贝壳币就收起来吧。你要是捞到了船板、珊瑚，或是有金锭，咱们倒可以换点东西。」</div><div class="help-list">`;
+    if (Game.storyKnown('villageInvitation')) html += `<div class="story-links"><button class="mini-btn" data-story="escort">${Game.storyKnown('escort') ? '请侍卫带路' : '问起石门后的村子'}</button></div>`;
+    for (const offer of Game.refugeOffers?.() || []) {
+      const mats = offer.items.map(({name,have,n})=>esc(name)+' '+have+'/'+n).join('、');
+      html += `<div class="help-item"><b>${esc(offer.name)}</b><span>${mats}</span><button class="mini-btn${offer.ready&&!offer.done?'':' lockedb'}" data-refuge-supply="${offer.id}"${offer.done?' disabled':''}>${esc(offer.done?'已交付':'交给澜')}</button></div>`;
+    }
     const deals = Game.fishmanDeals();
     let any = false;
     for (const d of deals) {
@@ -70,7 +78,7 @@ function fishmanModal() {
       const can = Object.keys(d.need).every(id => Game.invCount(id) >= d.need[id]);
       html += `<div class="help-item"><b>${d.name}</b><span>${need}</span><button class="mini-btn ${can ? '' : 'lockedb'}" data-fishman="${d.id}">交 换</button></div>`;
     }
-    if (!any) html += '<div class="hint">她轻轻摇头，示意这次没有新的交换。</div>';
+    if (!any) html += '<div class="hint">「我带来的东西你都有了，改天来陪我说说话吧。」</div>';
     html += '</div><div class="modal-actions"><button id="modal-close">关 闭</button></div>';
     return html;
   }

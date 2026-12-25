@@ -17,6 +17,8 @@ check('引导只响应真实操作一次，使用读档后的状态，跳过触�
  let state=null,calls=0;const tutorial=Tutorial.create({getState:()=>state,changed:()=>calls++,items:{pick:{tool:{}}}});
  assert.equal(tutorial.skip(),false);state={tut:0,inv:{wood:1}};assert.ok(tutorial.bagViewed());assert.equal(state.tut,1);assert.equal(tutorial.bagViewed(),false);assert.equal(calls,1);
  const old=state;state={tut:0,inv:{pick:1}};tutorial.bagViewed();assert.equal(state.tut,2);assert.equal(old.tut,1);tutorial.skip();assert.equal(state.tut,null);assert.equal(calls,3);
+ state={tut:0,inv:{pick:0}};tutorial.bagViewed();assert.equal(state.tut,1);
+ state={tut:0,inv:{pick:1},toolkit:['pick']};tutorial.bagViewed();assert.equal(state.tut,null);assert.equal(calls,5);
 });
 check('模块加载清单包含业务和视图，核心规则不依赖界面或音频对象',()=>{
  const manifest=JSON.parse(fs.readFileSync(path.join(root,'runtime-manifest.json'),'utf8'));

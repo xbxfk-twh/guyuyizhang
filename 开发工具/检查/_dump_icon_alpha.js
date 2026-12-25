@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* 细看某几张图的边缘像素（抠图到底干不干净）：node _dump_icon_alpha.js divineBow hornAmulet
    不传参就默认看这几张。 */
 const { spawn } = require('child_process');

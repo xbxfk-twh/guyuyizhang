@@ -120,7 +120,7 @@ function medHeal(base) {
     return base > 0 ? Math.max(base, v) : v;   // 正面回复至少不低于原值，免得四舍五入反而变小
   }
 
-function vampRate() { return nodeLv('combat','f_vamp') > 0 ? 0.30 : 0; }
+function vampRate() { const lv = nodeLv('combat','f_vamp'); return lv >= 2 ? 0.35 : lv > 0 ? 0.25 : 0; }
 
 function execThreshold() { return [0, 0.20, 0.25, 0.30][nodeLv('combat','f_exec')] || 0; }
 
@@ -265,10 +265,11 @@ function skillTreeInfo() {
         const lv = nodeLv(kind, n.id);
         const chk = nodeCheck(kind, n.id);
         return {
-          id:n.id, name:n.name, icon:n.icon, lv, max:n.max, desc:n.desc, cost:(lv < n.max ? nodeCostOf(kind, n, lv) : null), side:(n.side || 'r'),
+          id:n.id, name:n.name, icon:n.icon, lv, max:n.max, req:n.req, desc:n.desc, cost:(lv < n.max ? nodeCostOf(kind, n, lv) : null), side:(n.side || 'r'),
           need:n.need || 0, needNode:n.needNode || null, mutex:n.mutex || null,
           mutexName: n.mutex ? ((nodeDef(kind, n.mutex) || {}).name || '') : '',
           needName: n.needNode ? ((nodeDef(kind, n.needNode) || {}).name || '') : '',
+          dualReady: n.id === 'f_vamp' && hasDualDagger(),
           canLearn: !!chk.ok, reason: chk.ok ? '' : chk.reason,
           canForget: nodeIsLeaf(kind, n.id), forgetGain: nodeForgetGain(kind, n.id),
         };

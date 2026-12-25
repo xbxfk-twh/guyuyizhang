@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* 第四存档位的真实浏览器入口：独立 Chrome 配置，不接触玩家存档。 */
 const { spawn } = require('child_process');
 const path = require('path');

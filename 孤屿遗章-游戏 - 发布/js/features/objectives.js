@@ -8,43 +8,107 @@ const ObjectiveRules = (() => {
     const seasonInfo=(...args)=>deps.seasonInfo(...args);
     const materialCount=(...args)=>deps.materialCount(...args);
     const priceOf=(...args)=>deps.priceOf(...args);
-function currentObjective() {
+function pirateSchedule() {
+      const run=gameState.run, day=run.day;
+      const p=deps.sceneOf('sea').zones.sea.points.find(x=>x.id==='sea_pirate');
+      const next=Math.max(p.cond.day,day+(run.pointUses[p.id]?1:0));
+      const due=Math.ceil(next/p.cond.dayMod)*p.cond.dayMod;
+      return {due,trackFrom:Math.max(p.cond.day,due-2)};
+    }
+
+function currentObjective(track) {
     if (!gameState.run) return '';
-    const day = gameState.run.day;
+    const run=gameState.run,day=run.day;
+    if(track==='pirate'){
+      const {due}=pirateSchedule();
+      return due===day?'头目今天在船上。去「海域 → 近海」，找标着「头目」的「海盗」。':`第 ${due} 天头目出海。去「海域 → 近海」找「海盗」。`;
+    }
+    if(track==='dive'&&run.scene!=='atlantis'){
+      const route=deps.canTravel('atlantis');
+      if(!route.ok)return route.reason;
+      return run.atlantis?.stoneActive?'装备齐了。可从传送石下潜。':'装备齐了。去海域 → 沉船湾 → 远方的海沟。';
+    }
+    if(track==='furnace'){
+      if(run.furniture.fr3)return '高炉已建好，可以熔炼玄铁和秘银了。';
+      const id=run.furniture.fr2?'fr3':run.furniture.fr1?'fr2':'fr1';
+      const f=FURNITURE.find(v=>v.id===id),result=deps.canBuildFurniture(id);
+      return f.name+' · '+(result.ok?'材料已齐，去营地建造。':result.reasons[0]);
+    }
+    if(run.difficulty==='nightmare'&&!run.flags.ended_N&&(run.flags.boss_sunkenKing||run.killCount?.sunkenKing))return '回深水圣殿，挑战噩梦之源。';
     // 凑齐结局 C 材料后，直接指路山顶祭坛（传送石/亚克兰蒂斯的入口）
-    if (!gameState.run.flags.ended_C && hasItem('relic') && invCount('slate') >= 3 && hasItem('dragonbone')) return '遗物、三块石板、龙骨都齐了——回【山顶】举行祭坛仪式。';
-    if (gameState.run.flags.ended_C && !(gameState.run.atlantis && gameState.run.atlantis.stoneActive)) return '回【山顶】点「传送石」——用三块石板解出符文（三小关：记忆顺序 / 成对翻牌 / 点亮九格），解开就能去亚克兰蒂斯。';
-    // ⚠️ 同上：帐篷/篝火开局就有，别写"生起篝火、搭好帐篷"让人以为要自己做（作者 2026-09-23）
-    if (gameState.run.difficulty === 'legend' && (gameState.run.buildings.house < 0 || gameState.run.buildings.storage < 0 || gameState.run.buildings.fire < 0)) return '传奇求生：去「营地建造」亲手搭帐篷、储物箱和篝火；材料可在周边采集。';
-    // 顺序（作者 2026-09-21）：先食水危急 → 缺斧镐 → 工具台 → 床。
-    // ⚠️ 食水与工具提示**不看床**——已有床也一样要提醒急需吃喝/缺工具。
+    if (gameState.run.scene !== 'atlantis' && !gameState.run.flags.ended_C && hasItem('relic') && invCount('slate') >= 3 && hasItem('dragonbone')) return '遗物、三块石板和龙骨都找齐了。回山顶祭坛举行仪式吧。';
+    if (gameState.run.flags.ended_C && gameState.run.scene !== 'atlantis' && !gameState.run.atlantis?.stoneActive && !gameState.run.atlantis?.visited) return '回山顶查看传送石。按三块石板上的提示，记住符文的顺序，找出成对的符文，再点亮九格，就能去亚克兰蒂斯了。';
+    if (gameState.run.difficulty === 'legend' && (gameState.run.buildings.house < 0 || gameState.run.buildings.storage < 0 || gameState.run.buildings.fire < 0)) return '传奇难度得自己搭帐篷、生篝火、造储物箱。先在附近收集材料，再回营地建造。';
     if (gameState.run.stats.hunger < 30 || gameState.run.stats.thirst < 30) return seasonInfo().name === '冬'
-      ? '先解决吃喝：采点野莓/野菜、去河畔采雪并烧成淡水，别把自己耗垮了。'
-      : '先解决吃喝：采点野莓/野菜、到河边取水，别把自己耗垮了。';
-    if (day === 1) return '帐篷和篝火已经搭好了——先点开看看，再摸清营地周边的物资。';
-    if(gameState.run.atlantis?.unlocked)return '前往礁石栖息地整备潜水装备与照明，逐步探索各片海域的遗迹。';
+      ? '先解决吃喝。附近有野莓和野菜，河畔的雪带回去烧开就有淡水喝。'
+      : '先解决吃喝。去河畔取水，路上摘些野莓或野菜。';
+    if (gameState.run.scene === 'atlantis' || deps.story.known('king')) return deps.story.routeHint();
+    if((day===1||Fieldwork.readyAt(run))&&run.tut==null){
+      const tip=Fieldwork.roleTip(run);
+      if(tip)return tip;
+    }
+    if (day === 1) return '帐篷和篝火都搭好了。点一下看看怎么用，再去附近找吃的。';
+    if(gameState.run.atlantis?.unlocked)return '去礁石栖息地检查潜水装备，带上灯再去探索遗迹。';
     const hasAxe = hasItem('axeStone') || hasItem('axeIron') || hasItem('axeSteel');
     const hasPick = hasItem('pickStone') || hasItem('pickIron') || hasItem('pickSteel') || hasItem('pickBlack');
     if (!hasAxe && !hasPick) return '做一把石斧或石镐（各需木材×2、燧石×2）。';
-    if (!gameState.run.furniture.wb1 && !gameState.run.furniture.wb2 && !gameState.run.furniture.wb3) return '先造一张工具台（木板×4、石头×4），解锁制作。';
-    if(gameState.run.buildings.watch===0 && materialCount('plank')<8)return '先在制作页削木板、制木杆，为一级瞭望台备料；削木板每批4木材出2木板，装备铁斧或钢斧后自动出3木板。';
-    if (gameState.run.buildings.watch === 0) return '下一步建一级瞭望台（木杆×8、木板×8、藤蔓×4），开出草地、荒漠与山洞；草床可按需再造。';
-    if (!gameState.run.flags.firstTrade && day < 5) return '囤积 10 条熏鱼（烟熏炉制作），第 5 天老潮会靠岸收货。';
-    if (gameState.run.laochao.arrived && !gameState.run.flags.firstTrade) return '老潮就在岸边！用 10 条熏鱼完成首笔交易。';
+    if (!gameState.run.furniture.wb1 && !gameState.run.furniture.wb2 && !gameState.run.furniture.wb3) return '用 4 块木板和 4 块石头搭个工具台，就能做更多东西了。';
+    if(gameState.run.buildings.watch===0 && materialCount('plank')<8)return '在制作页削木板、制木杆，给瞭望台备料。4 份木材能削出 2 块木板，装备铁斧或钢斧能多削 1 块。';
+    if (gameState.run.buildings.watch === 0) return '用木杆×8、木板×8、藤蔓×4 建一级瞭望台，就能看见草地、荒漠和山洞。';
+    if (!gameState.run.flags.firstTrade && day < 5) return '这几天留心海面。要是有船靠岸，就可以拿多余的东西去换点盐。';
+    if (run.laochao.arrived && run.minute>=360 && run.minute<22*60 && !run.flags.firstTrade && !run.flags.metTrader) return '老潮的船靠岸了。回营地找他，看看手里的东西能换些什么。';
     if (!gameState.run.furniture.fr1 && !gameState.run.furniture.fr2 && !gameState.run.furniture.fr3) return '造简易熔炉（黏土×6、石头×6），把铁矿石炼成铁锭。';
-    if (!hasItem('axeIron') && !hasItem('pickIron')) return '打造铁斧与铁镐，去采石场深层挖铁矿。';
-    if (gameState.run.buildings.wall === 0 && day >= 5) return '建一圈栅栏（木材×20），夜里会有野兽。';
-    if (gameState.run.buildings.watch === 1) return '升级二级瞭望台（木板×16、铁钉×8、绳索×2），望向山顶与大海。';
-    if (gameState.run.buildings.dock < 2) return '建船坞并造木筏（竹子×20、藤蔓×10、木材×10），出海看看。';
-    if (gameState.run.buildings.watch === 2 && !hasItem('spyglass')) return '凑齐望远镜（水晶×1+鹰羽×1），升级三级瞭望台。';
-    if (!hasItem('seachart')) {
-      if (gameState.run.fame < 2) return '盐镇酒馆的情报贩子只跟有声望的人做生意——先做告示板的委托，把盐镇声望刷到 2。';
-      return `攒够约 ${priceOf(150, false, 'seachart')} 金币，去盐镇酒馆找情报贩子买「海图」（归乡结局的关键）。金币来自遗迹守卫、海盗/海盗头目与山顶的石碑守卫。`;
+    if (!hasItem('axeIron') && !hasItem('pickIron')) return '先打把铁镐，去采石场深处挖铁矿。铁锭够了，再做把铁斧。';
+    if (gameState.run.buildings.wall === 0 && day >= 5) return '夜里有野兽出没。用 20 份木材在营地围一圈栅栏。';
+    if (gameState.run.buildings.watch === 1) return '把瞭望台升到二级，就能望见山顶和大海。需要木板×16、铁钉×8、绳索×2。';
+    if (gameState.run.buildings.dock < 2) return '在营地建船坞，再用竹子×20、藤蔓×10、木材×10 扎一艘木筏。';
+    if (gameState.run.buildings.watch === 2 && !hasItem('spyglass')) {
+      const mats = Object.entries(deps.craftIn(recipe('r_spyglass'))).map(([id,n])=>ITEMS[id].name+'×'+n);
+      return '去精工工具台做望远镜，升级三级瞭望台要用。' + mats.join('、');
     }
-    if(gameState.run.buildings.dock>=2&&!knowsBlueprint('bpDive'))return '乘船前往盐镇，完成委托提升声望；查看商店的潜水服图纸，为水下探索准备潜水装备和照明。';
-    return '集齐结局所需的遗物与图纸，这座岛的真相在等你。';
+    if (!hasItem('seachart')) {
+      if (gameState.run.fame < 2) return '想买海图，盐镇声望得达到 2。先去告示板接委托，再去酒馆找情报贩子。';
+      return `盐镇酒馆的情报贩子卖海图，今天要 ${priceOf(150, false, 'seachart')} 金币。想攒金币，可以去打海盗或遗迹的守卫。`;
+    }
+    if(gameState.run.buildings.dock>=2&&!knowsBlueprint('bpDive'))return '去盐镇酒馆找情报贩子买潜水服图纸。下海前记得带上氧气罩和灯。';
+    return '想去海底城，可以收集三块哨站石板，也可以带上海图，从沉船湾下潜。';
   }
-    return Object.freeze({currentObjective});
+    // 每段旅程只记配方编号。数量、仓库和工位状态每次都从实际制作规则读取。
+    function recipe(id) {
+      const raw=typeof id==='string' && RECIPES.find(r=>r.id===id && !r.legacyPlank);
+      return raw ? deps.craftRecipe(raw) : null;
+    }
+    function trackRecipe(id) {
+      const st=gameState.run, r=id && recipe(id);
+      if (!st || st.combat || st.death || st.ending || (id!==null && (!r || r.needBp && !knowsBlueprint(r.needBp,materialCount)))) return {ok:false};
+      const prev=st.recipeGoal;
+      if (r) st.recipeGoal=r.id; else delete st.recipeGoal;
+      const saved=deps.save();
+      if (!saved.ok) {
+        if (prev===undefined) delete st.recipeGoal; else st.recipeGoal=prev;
+        return saved;
+      }
+      deps.change();
+      return {ok:true};
+    }
+    function craftGoal() {
+      const st=gameState.run;
+      if (!st?.recipeGoal || st.death || st.combat || st.ending) return null;
+      const r=recipe(st.recipeGoal);
+      if (!r) return null;
+      const stock=deps.warehouseSite()==='sea'?['sea']:['island','cellar'];
+      const need=deps.craftIn(r), missing={}, stored={};
+      for (const [id,qty] of Object.entries(need)) {
+        const here=materialCount(id);
+        if (qty<=here) continue;
+        const available=Math.max(here,deps.supplyCount(id,stock));
+        if (qty>available) missing[id]=qty-available;
+        if (available>here) stored[id]=Math.min(qty,available)-here;
+      }
+      const status=deps.canCraft(r);
+      return {id:r.id,name:r.name,station:r.station,missing,stored,ready:status.ok,reason:status.reason||''};
+    }
+    return Object.freeze({currentObjective,pirateSchedule,trackRecipe,craftGoal});
   }
   return Object.freeze({create});
 })();

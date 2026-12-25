@@ -6,40 +6,31 @@
    ④ 图**不是空白的**：抽样像素要有足够颜色多样性（防止"生成了但全同色"）
    ⑤ 弹窗里有图 + 「保存图片」下载链接（download 属性带文件名）
    ⑥ 结局插画加载失败/被污染时也要能出图（退回纯排版，不能点了没反应） */
-const { spawn } = require('child_process');
-const fs = require('fs');
-const path = require('path');
-const http = require('http');
-const os = require('os');
-const CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ROOT = process.env.GUYU_GAME_ROOT || 'C:\\Users\\34297\\Desktop\\孤屿遗章\\孤屿遗章-游戏 - 发布';
+const fs = require('node:fs');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { openBrowser } = require('../../回归测试/helpers/browser');
+const ROOT = process.env.GUYU_GAME_ROOT || path.resolve(__dirname, '../..', '孤屿遗章-游戏 - 发布');
 const OUT = path.join(__dirname, '_out', 'share');
-const PORT = 9513;
-const PROFILE = path.join(os.tmpdir(), 'guyu_sh_' + process.pid);
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const getJSON = u => new Promise((res, rej) => { http.get(u, r2 => { let b = ''; r2.on('data', c => b += c); r2.on('end', () => { try { res(JSON.parse(b)); } catch (e) { rej(e); } }); }).on('error', rej); });
 let ok = 0; const bad = [];
 const ck = (l, c, e) => { if (c) { ok++; console.log('  OK   ' + l + (e ? '  —— ' + e : '')); } else { bad.push(l); console.log('  FAIL ' + l + (e ? '  —— ' + e : '')); } };
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-  const ch = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--allow-file-access-from-files',
-    '--remote-debugging-port=' + PORT, '--user-data-dir=' + PROFILE, 'about:blank'], { stdio: 'ignore' });
-  let t = null;
-  for (let i = 0; i < 60 && !t; i++) { await sleep(250); try { t = (await getJSON('http://127.0.0.1:' + PORT + '/json/list')).find(x => x.type === 'page'); } catch (e) {} }
-  const ws = new WebSocket(t.webSocketDebuggerUrl);
-  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
-  let id = 0; const pend = new Map(); const errs = [];
-  ws.onmessage = e => {
-    const m = JSON.parse(e.data);
-    if (m.id && pend.has(m.id)) { pend.get(m.id)(m); pend.delete(m.id); return; }
-    if (m.method === 'Runtime.exceptionThrown') errs.push((((m.params.exceptionDetails || {}).exception) || {}).description || '');
-  };
-  const send = (me, p) => new Promise((res, rej) => { const i = ++id; pend.set(i, m => (m.error ? rej(new Error(me + ':' + JSON.stringify(m.error))) : res(m.result))); ws.send(JSON.stringify({ id: i, method: me, params: p || {} })); });
-  const ev = async x => { const r = await send('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) return { __err: JSON.stringify(r.exceptionDetails).slice(0, 300) }; return r.result && r.result.value; };
+  const entryFile = path.join(ROOT, 'index.html');
+  const browser = await openBrowser({width:1280, height:720, entryFile});
+  try {
+    await verify(browser);
+  } finally {
+    await browser.close();
+  }
+  console.log('\n通过 ' + ok + ' 项，失败 ' + bad.length + ' 项');
+  console.log('RESULT:' + (bad.length ? 'FAIL' : 'PASS'));
+  process.exitCode = bad.length ? 1 : 0;
+})().catch(error => { console.error(error); console.log('RESULT:CRASH'); process.exitCode = 1; });
 
-  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
-  await send('Page.navigate', { url: 'file:///' + encodeURI(ROOT.replace(/\\/g, '/') + '/index.html') });
+async function verify({ev, send, navigate, sleep, errors:errs}) {
+  const entryFile = path.join(ROOT, 'index.html');
   await sleep(2600);
 
   // 开局 → 造一份"有内容"的存档 → 触发结局画面
@@ -64,6 +55,8 @@ const ck = (l, c, e) => { if (c) { ok++; console.log('  OK   ' + l + (e ? '  —
     document.querySelector('#modal .modal-x')?.click(); await w(250);
     Game.settleEnding('endS');
     await w(1500);
+    document.querySelector('.film-frame')?.click();
+    document.querySelector('.film-skip')?.click();
     for (let i = 0; i < 10; i++) { const x = document.querySelector('#modal .modal-actions button, #modal #modal-close'); if (!x) break; x.click(); await w(200); }
     return { 有按钮: !!document.querySelector('#end-share'), 结局屏: !!document.querySelector('#ending-screen.open') };
   })()`);
@@ -162,15 +155,23 @@ const ck = (l, c, e) => { if (c) { ok++; console.log('  OK   ' + l + (e ? '  —
     console.log('   （已保存样本：' + path.join(OUT, 'share-card.png') + '）');
   }
 
-  // ⑥ 底纹缺失也要能出图（临时把它挪走，测完立刻还原）
-  //    ⚠️ 这条是**故意**破坏的：底纹读不到时若直接 resolve(null)，玩家点了就是"没反应"。
-  const posterPath = path.join(ROOT, 'assets', 'img', 'share', 'poster.png');
-  const posterBak = posterPath + '.probetmp';
+  // 在隔离页拦住真实底纹的读取，并验明失败。不能重命名工程素材。
+  const posterPath = path.join(ROOT, 'assets', 'img', 'share', 'poster.webp');
+  const original = fs.readFileSync(posterPath);
+  const loadPoster = () => ev(`new Promise(resolve=>{
+    const img = new Image();
+    img.onload = () => resolve(img.naturalWidth > 0);
+    img.onerror = () => resolve(false);
+    img.src = 'assets/img/share/poster.webp?v=' + (window.BUILD_VER || 'v1.09');
+  })`);
   let fallback = { __err: '未执行' };
+  await send('Network.enable');
+  await send('Network.setCacheDisabled', {cacheDisabled:true});
   try {
-    fs.renameSync(posterPath, posterBak);
-    await send('Page.navigate', { url: 'file:///' + encodeURI(ROOT.replace(/\\/g, '/') + '/index.html') });
+    await send('Network.setBlockedURLs', {urls:['*assets/img/share/poster.webp*']});
+    await navigate(pathToFileURL(entryFile).href);
     await sleep(2600);
+    ck('⑥ 故障模拟确实阻止了底纹加载', await loadPoster() === false);
     fallback = await ev(`(async () => {
       const clk = x => { const e = document.querySelector(x); if (e) e.click(); };
       const w = ms => new Promise(r => setTimeout(r, ms));
@@ -196,17 +197,12 @@ const ck = (l, c, e) => { if (c) { ok++; console.log('  OK   ' + l + (e ? '  —
       return { 出图了: !!img, 宽: img ? img.naturalWidth : 0, 高: img ? img.naturalHeight : 0 };
     })()`);
   } finally {
-    try { fs.renameSync(posterBak, posterPath); } catch (e) {}
+    await send('Network.setBlockedURLs', {urls:[]});
   }
   console.log('⑥ 底纹缺失时：' + JSON.stringify(fallback));
   ck('⑥ 底纹读不到也能出图（退回纯代码版，不会点了没反应）',
      fallback.出图了 === true && fallback.宽 === 1080 && fallback.高 === 1620, JSON.stringify(fallback));
-  ck('⑥ 测完底纹已还原', fs.existsSync(posterPath) === true);
+  ck('⑥ 测完底纹完整，重新加载成功', fs.existsSync(posterPath) && fs.readFileSync(posterPath).equals(original) && await loadPoster());
 
   ck('全程无 JS 报错', errs.length === 0, errs.slice(0, 2).join(' | ') || '无');
-  ws.close(); ch.kill(); await sleep(300);
-  try { fs.rmSync(PROFILE, { recursive: true, force: true }); } catch (e) {}
-  console.log('\n通过 ' + ok + ' 项，失败 ' + bad.length + ' 项');
-  console.log('RESULT:' + (bad.length ? 'FAIL' : 'PASS'));
-  process.exit(bad.length ? 1 : 0);
-})();
+}

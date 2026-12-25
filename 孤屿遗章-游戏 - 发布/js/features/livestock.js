@@ -117,16 +117,20 @@ function livestockNewDay() {
 
 function resolveTrapDaily() {
     if (!gameState.run.traps || !(gameState.run.traps.placed > 0)) return null;
+    const prev=gameState.run.dailyReport?.trap;
+    if(prev?.caught&&!prev.done)return {...prev,placed:gameState.run.traps.placed};
+    if(gameState.run.dailyReport?.day===gameState.run.day&&prev)return prev;
     if (gameState.run.day <= (gameState.run.traps.day || 0)) return { waiting: true, placed: gameState.run.traps.placed };   // 当天布下的要等第二天
-    if (!chance(0.5)) return { caught: false, placed: gameState.run.traps.placed };
+    if (!chance(1-Math.pow(.5,gameState.run.traps.placed))) return { caught: false, placed: gameState.run.traps.placed };
     return { caught: true, placed: gameState.run.traps.placed };
   }
 
 function claimDailyTrap(kind) {
     const r = gameState.run.dailyReport && gameState.run.dailyReport.trap;
     if (!r || !r.caught || r.done) return { ok:false, reason:'没有待处理的陷阱收获。' };
-    r.done = true;
+    if(kind!=='pen'&&kind!=='kill')return {ok:false,reason:'请选择怎么安置羊羔。'};
     if (kind === 'kill') {
+      r.done=true;
       deliverToBag('meat', 2); deliverToBag('hide', 1);
       if (gameState.run.traps) gameState.run.traps.placed = Math.max(0, gameState.run.traps.placed - 1);
       log('你结束了它的挣扎，收获兽肉×2、兽皮×1。', 'good');
@@ -134,11 +138,12 @@ function claimDailyTrap(kind) {
       return { ok:true, msg:'收获兽肉×2、兽皮×1' };
     }
     const a = addSheep();
+    if(!a.ok)return {ok:false,reason:a.reason,msg:a.reason};
+    r.done=true;
     if (gameState.run.traps) gameState.run.traps.placed = Math.max(0, gameState.run.traps.placed - 1);
-    if (a.ok) log(`羊羔被牵回羊圈，现在羊圈里有 ${a.count} 只羊。`, 'good');
-    else log(`${a.reason}只能把它放了。`, 'warn');
+    log(`羊羔被牵回羊圈，现在羊圈里有 ${a.count} 只羊。`, 'good');
     change();
-    return { ok:true, msg: a.ok ? '羊羔进羊圈了' : a.reason };
+    return { ok:true, msg:'羊羔进羊圈了' };
   }
 
 function collectDailyReport() {

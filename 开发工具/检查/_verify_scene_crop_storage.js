@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* Independent browser checks for fixed scene cropping and storage art. */
 const {spawn}=require('child_process'),fs=require('fs'),path=require('path'),http=require('http'),os=require('os'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../..'),out=path.join(root,'回归测试/_out'),profile=fs.mkdtempSync(path.join(os.tmpdir(),'guyu-mobile-')),port=9597;
@@ -27,16 +28,22 @@ let passed=0,fail=0,ws,ch;const errors=[];
   const r=await ev(`document.querySelector('#scene-wrap').getBoundingClientRect().toJSON()`),x=r.x+r.width*.5,y=r.y+r.height*.8;
   await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y:y+8,button:'left',buttons:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y:y+8,button:'left',clickCount:1});
   await check('轻拖8像素后热点不提前隐藏且锚点不变 '+w,`Math.abs(document.querySelector('#scene-img').getBoundingClientRect().top-beforeY)>1&&[...document.querySelectorAll('#hotspots>.hotspot')].every((e,i)=>getComputedStyle(e).display!=='none'&&e.style.left===anchors[i][0]&&e.style.top===anchors[i][1])`);
-  await ev(`document.querySelector('[data-nav="save"]').click();document.querySelector('[data-savemenu="settings"]').click();document.querySelector('[data-set="sceneScroll"]').click();document.querySelector('#modal-close').click();window.fixedY=document.querySelector('#scene-img').getBoundingClientRect().top;document.querySelector('#scene-wrap').dispatchEvent(new WheelEvent('wheel',{deltaY:80,bubbles:true,cancelable:true}));`);
+  await ev(`document.querySelector('[data-nav="save"]').click();document.querySelector('[data-savemenu="settings"]').click();document.querySelector('[data-set="sceneScroll"]').click();document.querySelector('[data-panel="settings"] .modal-x').click();window.fixedY=document.querySelector('#scene-img').getBoundingClientRect().top;document.querySelector('#scene-wrap').dispatchEvent(new WheelEvent('wheel',{deltaY:80,bubbles:true,cancelable:true}));`);
   await check('关闭滑动固定裁取画面，不伸缩且全覆盖 '+w,`(()=>{const i=document.querySelector('#scene-img'),q=i.getBoundingClientRect(),stage=document.querySelector('#scene-wrap'),outer=stage.getBoundingClientRect(),r={left:outer.left+stage.clientLeft,right:outer.left+stage.clientLeft+stage.clientWidth,top:outer.top+stage.clientTop,bottom:outer.top+stage.clientTop+stage.clientHeight},a=document.querySelector('#hotspots').getBoundingClientRect();return Math.abs(q.top-fixedY)<.01&&Math.abs(q.width/q.height-i.naturalWidth/i.naturalHeight)<.001&&q.left<=r.left+.1&&q.right>=r.right-.1&&q.top<=r.top+.1&&q.bottom>=r.bottom-.1&&Math.abs(a.left-q.left)<.1&&Math.abs(a.top-q.top)<.1&&Math.abs(a.width-q.width)<.1&&!document.querySelector('#crop-shortcuts');})()`);
   await shot('scene-crop-fixed-'+w+'.png');
-  await ev(`document.querySelector('#btn-backmap').click();`);await sleep(1000);
+  await ev(`document.querySelector('#nav [data-nav="map"]').click();`);await sleep(1000);
+  await check('地图说明避开休息按钮，且手势可穿过 '+w,`(()=>{
+    const caption=document.querySelector('#map-caption'), rest=document.querySelector('#btn-rest');
+    const r=caption.getBoundingClientRect(), button=rest.getBoundingClientRect();
+    const hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+    return r.width>0&&r.right+4<=button.left&&hit&&!caption.closest('#hud-bottomright').contains(hit);
+  })()`);
   await check('大地图仍可滚动 '+w,`(()=>{const i=document.querySelector('#map-img'),q=i.getBoundingClientRect().top;document.querySelector('#map-wrap').dispatchEvent(new WheelEvent('wheel',{deltaY:70,bubbles:true,cancelable:true}));const a=i.getBoundingClientRect().top;document.querySelector('#map-wrap').dispatchEvent(new WheelEvent('wheel',{deltaY:-140,bubbles:true,cancelable:true}));return Math.max(Math.abs(a-q),Math.abs(i.getBoundingClientRect().top-q))>1;})()`);
-  await ev(`document.querySelector('#btn-backmap').click();Game.S().scene='camp';Game.S().zone=null;Game.S().buildings.storage=2;UI.render();`);await ready();await sleep(500);
-  await check('新增80格储物棚实际图片可加载 '+w,`Game.warehouseCapacity()===80&&[...document.querySelectorAll('.build-sprite')].some(e=>e.src.includes('storage-shed.png')&&e.complete&&e.naturalWidth>0)`);
+  await ev(`document.querySelector('#nav [data-nav="map"]').click();Game.S().scene='camp';Game.S().zone=null;Game.S().buildings.storage=2;UI.render();`);await ready();await sleep(500);
+  await check('新增80格储物棚实际图片可加载 '+w,`Game.warehouseCapacity()===80&&[...document.querySelectorAll('.build-sprite')].some(e=>e.src.includes('storage-shed.webp')&&e.complete&&e.naturalWidth>0)`);
   await shot('storage-shed-camp-'+w+'.png');
-  await ev(`document.querySelector('[data-nav="save"]').click();document.querySelector('[data-savemenu="settings"]').click();document.querySelector('[data-set="skin:seasons"]').click();document.querySelector('#modal-close').click();`);await ready();await sleep(800);
-  await check('免费全彩包使用储物棚独立彩图 '+w,`[...document.querySelectorAll('.build-sprite')].some(e=>e.src.includes('storage-shed-colored.png')&&e.complete&&e.naturalWidth>0)&&!document.querySelector('#crop-shortcuts')`);
+  await ev(`document.querySelector('[data-nav="save"]').click();document.querySelector('[data-savemenu="settings"]').click();document.querySelector('[data-set="skin:seasons"]').click();document.querySelector('[data-panel="settings"] .modal-x').click();`);await ready();await sleep(800);
+  await check('免费全彩包使用储物棚独立彩图 '+w,`[...document.querySelectorAll('.build-sprite')].some(e=>e.src.includes('storage-shed-colored.webp')&&e.complete&&e.naturalWidth>0)&&!document.querySelector('#crop-shortcuts')`);
   await shot('storage-shed-colored-camp-'+w+'.png');
  }
  assert.deepEqual(errors,[]);passed++;console.log('OK 无脚本异常');

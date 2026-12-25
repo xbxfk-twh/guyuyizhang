@@ -1,0 +1,161 @@
+{
+  "baseline": "1.19 first week (from v1.18 仅更新开场、睡眠与结算记录的五句文字，保留旧基线状态及随机序列)",
+  "cases": [
+    {
+      "seed": 17,
+      "name": "新开局",
+      "hash": "4a955b3b1d6f2e76f285f10c1d41a5e94cab2da4383cd4c6b3c09e5339366ccc",
+      "randomCalls": 7
+    },
+    {
+      "seed": 17,
+      "name": "采集与耗时",
+      "hash": "5c2bd418a7f4f0ab4f7aea4d2db46bbdc7cde1adbebea86166e2e88bde03fb35",
+      "randomCalls": 11
+    },
+    {
+      "seed": 17,
+      "name": "手工配方",
+      "hash": "646ef1cd09462f9b278c236c3001efbd5c61bf5ffddb911c76e6967d0900828e",
+      "randomCalls": 13
+    },
+    {
+      "seed": 17,
+      "name": "建造储物",
+      "hash": "a49c7ca924a3a0a6917de3c63864eb1871072e61c5b4d4b0a701e6500ed86fd8",
+      "randomCalls": 13
+    },
+    {
+      "seed": 17,
+      "name": "交易买卖",
+      "hash": "8f65fe215abcb65337797bd48c926821a59b81c67cecaac781fc8f9f1076a176",
+      "randomCalls": 13
+    },
+    {
+      "seed": 17,
+      "name": "战斗与战利品",
+      "hash": "16e21f90a7c027aec2561f0dcbd69051d848b129c1b2d1104c7991d4720456db",
+      "randomCalls": 14
+    },
+    {
+      "seed": 17,
+      "name": "抽奖投入",
+      "hash": "5d312a83f8996d297c1472b9e4a177888ddb40eaf7be13459549d16e82880915",
+      "randomCalls": 14
+    },
+    {
+      "seed": 17,
+      "name": "抽奖结果",
+      "hash": "784b97db366e2ca2298034aea37e791b43198d7dd8b19b5db1f2a579b7ab9451",
+      "randomCalls": 14
+    },
+    {
+      "seed": 17,
+      "name": "时间推进",
+      "hash": "b351392b4f66997a462762809744d574855118180396ebeacd98928130dd447e",
+      "randomCalls": 14
+    },
+    {
+      "seed": 17,
+      "name": "休息",
+      "hash": "684831ab6ecad2b55b9767e8ef425492f00ece8bb0432108b68fe1be861960b6",
+      "randomCalls": 14
+    },
+    {
+      "seed": 17,
+      "name": "保存并读取",
+      "hash": "318f06e3498b530632f0e22c61df148cd36b586c355f85dd3acb89453c84a4c3",
+      "randomCalls": 14
+    },
+    {
+      "seed": 17,
+      "name": "存档码往返",
+      "hash": "2c1543d94da8114dda621929a6db2682873a92a45cdf6b33ac2adb7994e0ddbc",
+      "randomCalls": 14
+    },
+    {
+      "seed": 17,
+      "name": "结局结算",
+      "hash": "af85cfa1fa3da9df3897b3622e0c6ae16535bd2b14357ee20662f14f4af1cd6b",
+      "randomCalls": 14
+    },
+    {
+      "seed": 982451653,
+      "name": "新开局",
+      "hash": "3ea8bad4adbb0a8e0e682db0fcabd01989fb920917c29166d57a4e5f178d6dfe",
+      "randomCalls": 7
+    },
+    {
+      "seed": 982451653,
+      "name": "采集与耗时",
+      "hash": "0c24c44fdaa03e0b566600a6aee2a9beebeed4d2eeae490f7b9aeb25ba7cded7",
+      "randomCalls": 11
+    },
+    {
+      "seed": 982451653,
+      "name": "手工配方",
+      "hash": "90c8fa4eab9b68497ef75d9d5fb5a8fffb59a83c7d7ca3543d482555e1b392dd",
+      "randomCalls": 13
+    },
+    {
+      "seed": 982451653,
+      "name": "建造储物",
+      "hash": "ea7676a6361ddd5378d0bb4563ce4ed6a536e0b7741f61ac62665891c06d950c",
+      "randomCalls": 13
+    },
+    {
+      "seed": 982451653,
+      "name": "交易买卖",
+      "hash": "7a474ad6d1f153f54bce4c79a6a5e518f072122b1f811da89cbbfa294dd3bfe9",
+      "randomCalls": 13
+    },
+    {
+      "seed": 982451653,
+      "name": "战斗与战利品",
+      "hash": "40e1824b305a94787f39b0c910a5fdd4b9189000d6d26d65f67af90f7309e2ec",
+      "randomCalls": 14
+    },
+    {
+      "seed": 982451653,
+      "name": "抽奖投入",
+      "hash": "0cdaf03b7408b198533a482bdb7f715a4674b8d6d3d9e99059c04ed68787533e",
+      "randomCalls": 14
+    },
+    {
+      "seed": 982451653,
+      "name": "抽奖结果",
+      "hash": "9583547add85fbf8dab2ecdc0e67e334aabd6de6ba84cda2a3eb53ff374fbd99",
+      "randomCalls": 14
+    },
+    {
+      "seed": 982451653,
+      "name": "时间推进",
+      "hash": "265b5434316ceeff26e9d691bdce6dc156be6c71867e9e774e51ac3fd8d2dff6",
+      "randomCalls": 14
+    },
+    {
+      "seed": 982451653,
+      "name": "休息",
+      "hash": "f3e2be74e459e3123d9264a9682f38d68ddd9d3099cec2f1922bd4b106aa40c7",
+      "randomCalls": 14
+    },
+    {
+      "seed": 982451653,
+      "name": "保存并读取",
+      "hash": "6ff77ce7dfd22dfcb58d7566b3b12be27e9170bd746bec3d118345412865d6e7",
+      "randomCalls": 14
+    },
+    {
+      "seed": 982451653,
+      "name": "存档码往返",
+      "hash": "47db0746d04767c9c67cce392b7fe02942651c553c7ca233bae2c1b9e9f72661",
+      "randomCalls": 14
+    },
+    {
+      "seed": 982451653,
+      "name": "结局结算",
+      "hash": "c395c0131b6f3cceeb514e5567dbc6d1c51bead4c4b68aca010e4dd0976d2d53",
+      "randomCalls": 14
+    }
+  ]
+}

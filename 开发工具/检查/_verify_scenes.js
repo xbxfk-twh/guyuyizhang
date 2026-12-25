@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* 全场景界面冒烟：依次进入每个场景（含各区域），捕获任何 JS 报错 / 未捕获异常。
    专门用来抓"作用域写错、变量未定义"这类 node --check 查不出、只有渲染才炸的错误。
    用法：node _verify_scenes.js */

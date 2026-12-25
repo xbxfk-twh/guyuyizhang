@@ -52,6 +52,33 @@ check('流水线降低上限，旧档没有上限字段时仍按原值迁移', (
   G.save(); assert.equal(G.load(),true);
   assert.equal(G.durMaxOf('axeStone'),DURA.axeStone);
 });
+check('海盗告示能跨过已出航的日期，旧档无效追踪可重接，打赢只给一次奖', () => {
+  const s=fresh();s.capacity=999;s.day=19;
+  const order=G.commissions().find(c=>c.target==='pirateBoss');
+  assert.equal(G.pirateSchedule().due,20);
+  assert.equal(G.acceptCommission(order).ok,false);
+  s.day=20;
+  assert.equal(G.pirateSchedule().trackFrom,20);
+  assert.equal(G.acceptCommission(order).ok,true);
+  s.pointUses.sea_pirate=1;
+  assert.equal(G.pirateSchedule().due,25);
+  s.day=21;s.pointUses={};
+  assert.match(G.currentObjective('pirate'),/第 25 天.*海域.*近海.*海盗/);
+  assert.equal(G.pirateSchedule().trackFrom,23);
+  assert.equal(G.acceptCommission(order).ok,false);
+  s.day=23;s.laochao.accepted.c4=22;
+  assert.equal(G.acceptCommission(order).ok,true);
+  assert.equal(G.commissionAccepted(order),23);
+  assert.equal(G.acceptCommission(order).ok,false);
+  s.day=25;assert.match(G.currentObjective('pirate'),/今天.*头目/);
+  s.flags.boss_pirateBoss=1;s.day=28;
+  assert.equal(G.acceptCommission(order).ok,false);
+  const gold=G.invCount('coin'),rep=s.fame;
+  G.completeCommission(order);G.completeCommission(order);
+  assert.equal(G.commissionDone(order),true);
+  assert.equal(G.invCount('coin'),gold+30);assert.equal(s.fame,rep+0.5);
+});
+
 check('季度委托当季稳定、换季刷新、旧季度不可再交', () => {
   const s=fresh(); s.capacity=999; s.day=1;
   const spring=G.commissions().find(c=>c.seasonal);
@@ -71,7 +98,7 @@ check('季度委托当季稳定、换季刷新、旧季度不可再交', () => {
 });
 check('鱼人价格提升，金锭能出售给盐镇铁匠', () => {
   const deals=G.fishmanDeals();
-  assert.deepEqual(deals.map(x=>x.need.goldIngot),[4,5,8,12]);
+  assert.deepEqual(deals.filter(x=>x.id!=='storage').map(x=>x.need.goldIngot),[2,2,4]);
   assert.ok(TOWN.smith.buy.some(x=>x.id==='goldIngot'));
   assert.ok(TOWN.informant.buy.some(x=>x.id==='sourceOre'));
   assert.ok(TOWN.informant.buy.some(x=>x.id==='sourceBar'));
@@ -105,15 +132,33 @@ check('全彩包图集覆盖全部物品且资源文件齐全', () => {
   const ui=require("./helpers/runtime.js").uiSource(path.join(root,'js/ui.js'));
   const parse=name=>new Function('return '+ui.match(new RegExp('const '+name+' = ([\\s\\S]*?);'))[1])();
   const sheets=parse('COLOR_INVENTORY_SHEETS');
-  assert.ok(fs.existsSync(path.join(root,'assets/img/items/blackGreatSword.png')),'玄铁大剑独立版画素材存在');
-  const covered=new Set([...Object.values(sheets).flat(),...parse('EQUIPMENT_ATLAS'),...parse('COLOR_ITEM_ATLAS'),...Object.keys(parse('ALWAYS_COLOR')),'divineArmor','nightmareSoul','nightmareSoul2','nightmareSoul3','reedPack','leatherPack','expeditionPack','blackGreatSword','lantern']); // 三级魂魄共用独立版画素材，名称区分阶数。
-  assert.ok(fs.statSync(path.join(root,'assets/img/items/lantern-woodcut.png')).size>1000);
+  assert.ok(fs.existsSync(path.join(root,'assets/img/items/blackGreatSword.webp')),'玄铁大剑独立版画素材存在');
+  const covered=new Set([...Object.values(sheets).flat(),...parse('EQUIPMENT_ATLAS'),...parse('COLOR_ITEM_ATLAS'),...Object.keys(parse('ALWAYS_COLOR')),'divineArmor','nightmareSoul','nightmareSoul2','nightmareSoul3','reedPack','leatherPack','expeditionPack','blackGreatSword','lantern','taintedSourceOre']); // 三级魂魄共用独立版画素材，名称区分阶数。
+  assert.ok(fs.statSync(path.join(root,'assets/img/items/lantern-woodcut.webp')).size>1000);
+  assert.match(ui, /if\(id==='taintedSourceOre'\)[^\n]+itemIcon\('sourceOre'\)/);
+  for (const item of Object.values(ITEMS).filter(it=>it.chapterArt)) {
+    assert.match(item.chapterArt,/^assets\/img\/story\/chapter3\/items\/[A-Za-z]+\.webp$/);
+    assert.ok(fs.statSync(path.join(root,item.chapterArt)).size>1000,item.chapterArt);
+    covered.add(item.id);
+  }
+  const artSource=fs.readFileSync(path.join(root,'js/ui/views/art.js'),'utf8');
+  const art=new Function('ITEMS',artSource+';return GameArtView;')(ITEMS);
+  const bunIcon=skins=>art.create({skinSet:new Set(skins)}).itemIcon('mantou');
+  const ink=bunIcon([]), color=bunIcon(['seasons']);
+  for(const svg of [ink,color]){
+    assert.match(svg,/^<svg class="item-icon"[\s\S]+<\/svg>$/);
+    assert.ok((svg.match(/<path /g)||[]).length>=4,'馒头有独立的版画图标');
+  }
+  assert.match(ink,/#f7f4ec/);
+  assert.match(color,/#fff0ce/);
+  covered.add('mantou');
+  assert.match(ui,/iconImage\(chapterArt,/);
   assert.deepEqual(Object.keys(ITEMS).filter(id=>!covered.has(id)),[]);
-  for(const id of ['reedPack','leatherPack','expeditionPack'])assert.ok(fs.statSync(path.join(root,'assets/img/items',id+'.png')).size>100, id+'独立背包图标存在');
-  for(const id of ['divinePack','divineSuperPack'])assert.ok(fs.statSync(path.join(root,'assets/img/items-accent',id+'.png')).size>1000,id+'独立彩图存在');
+  for(const id of ['reedPack','leatherPack','expeditionPack'])assert.ok(fs.statSync(path.join(root,'assets/img/items',id+'.webp')).size>100, id+'独立背包图标存在');
+  for(const id of ['divinePack','divineSuperPack'])assert.ok(fs.statSync(path.join(root,'assets/img/items-accent',id+'.webp')).size>1000,id+'独立彩图存在');
   assert.ok(ui.includes("['nightmareSoul','nightmareSoul2','nightmareSoul3'].includes(id)"));
-  assert.ok(fs.statSync(path.join(root,'assets/img/items/nightmareSoul.png')).size>1000);
-  assert.ok(fs.statSync(path.join(root,'assets/img/items/divineArmor.png')).size>1000);
+  assert.ok(fs.statSync(path.join(root,'assets/img/items/nightmareSoul.webp')).size>1000);
+  assert.ok(fs.statSync(path.join(root,'assets/img/items/divineArmor.webp')).size>1000);
   for(const [name,ids] of Object.entries(sheets)) {
     assert.equal(ids.length,16,name);
     assert.ok(fs.statSync(path.join(root,'assets/img/map-pack/items',name+'.webp')).size>1000,name);
@@ -169,10 +214,10 @@ check('第十抽保证出奖，中奖后余额仍保留', () => {
   assert.equal(r.ok,true);assert.ok(r.reward);assert.equal(r.reward.pity,true);
   assert.equal(G.lotteryState().credit,4900);assert.equal(G.lotteryState().misses,0);assert.equal(G.invCount('beibi'),0);
 });
-check('鱼人昂贵仓库交易只扩容一次并随存档保留', () => {
+check('鱼人打捞材料仓库交易只扩容一次并随存档保留', () => {
   const s=fresh(); s.capacity=999;
   const deal=G.fishmanDeals().find(d=>d.id==='storage');
-  assert.deepEqual(deal.need,{goldIngot:12,sourceBar:8,tideSteel:6});
+  assert.deepEqual(deal.need,{shipPlate:5,deepCoral:8,tideSteel:2});
   s.scene='atlantis';s.zone='habitat';G.atlantisCamp().furniture.seaStorage1=true;const islandBefore=G.warehouseCapacity('island');
   const before=G.warehouseCapacity();
   for(const [id,n] of Object.entries(deal.need)) s.inv[id]=n;

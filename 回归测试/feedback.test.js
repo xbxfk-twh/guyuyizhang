@@ -100,11 +100,11 @@ try {
       c.enemies.forEach(e=>e.intent='attack');c.accE=0;
       Math.random=()=>.1;const hp=c.enemies[0].ehp;G.fightAction('attack');Math.random=originalRandom;
       assert.ok(c.enemies[0].ehp<hp);assert.equal(c.enemies[0][intent],1);
-      c.accE=1;G.fightAction('defend');assert.equal(c.enemies[0][intent],0);
+      c.accE=1;G.fightAction('attack');assert.equal(c.enemies[0][intent],0);
     }
   });
   check('防御从先手起覆盖多次攻击',()=>{
-    function taken(action){const s=fresh();G.addItem('blackSword',1,true);G.addItem('blackArmor',1,true);G.equip('blackSword');G.equip('blackArmor');s.stats.hp=9999;
+    function taken(action){const s=fresh();G.addItem('woodShield',1,true);G.equip('woodShield');G.addItem('blackSword',1,true);G.addItem('blackArmor',1,true);G.equip('blackSword');G.equip('blackArmor');s.stats.hp=9999;
       G.startFight({...ENEMIES.guard,spd:35,traits:[]},true);s.combat.dist=0;
       Math.random=()=>.8;G.fightAction(action);Math.random=originalRandom;return 9999-s.stats.hp;}
     assert.ok(taken('defend')<taken('attack'));

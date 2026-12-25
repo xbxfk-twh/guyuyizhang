@@ -17,8 +17,8 @@ function campActions() {
 
     out.push({ label:'睡觉', cls:'sleep', desc: bedDesc(), fn:() => showModal('sleeppick') });
     out.push({ label:'休息 ' + deps.restHours + ' 小时', fn:() => Game.rest(deps.restHours), disabled: st.stats.stamina >= Game.maxStam(), reason:'体力充沛' });
-    if (Game.laochaoAvailable()) out.push({ label:'与老潮交易', cls:'trade', desc:'商船停在南岸（22 点前）', fn:() => { deps.laoTab = 'buy'; showModal('laochao'); } });
-    if (st.furniture.flag && !Game.laochaoAvailable() && !st.laochao.arrived) out.push({ label:'升起信号旗', desc:'消耗木材×5，商船明日必来', fn:() => Game.signalFlag() });
+    if (Game.laochaoAvailable()) out.push({ label:'与老潮交易', cls:'trade', desc:'商船停在南岸（22 点前）', fn:() => { deps.laoTab = 'buy'; Game.visitedTrader(); showModal('laochao'); } });
+    if (st.furniture.flag && !Game.laochaoAvailable() && !st.laochao.arrived && !st.flags.flagSignal) out.push({ label:'升起信号旗', desc:'消耗木材×5，请商船明天来。遇到风雨会推迟。', fn:() => Game.signalFlag() });
     if (st.buildings.watch === 0) out.push({ label:'建造一级瞭望台', cls:'build', desc:'木杆×8 · 木板×8 · 藤蔓×4 · 看清草地/荒漠/山洞', anim:{ t:'build', l:'建造一级瞭望台' }, fn:() => Game.buildChain('watch'), disabled: !matsOk(BUILDING_CHAINS.watch[1].mats), reason:'材料不足' });
     return out;
   }
@@ -53,10 +53,10 @@ function renderCampHelp(mode) {
         house:['住所', c => `睡眠恢复 ${Math.round(c.rest*100)}% · 保暖 ${c.warm} · 家具位 ${c.slots}`],
         fire:['篝火', c => `可烹饪 · 保暖等级 ${c.warm}（升级提高保暖，不增加制作份数）`],
         storage:['储物', c => `仓库容量 ${c.cap} 格`],
-        wall:['围墙', c => `营地防御 ${c.def} · 夜袭率 ${(c.raid*100).toFixed(c.raid<0.01?2:1)}%`],
+        wall:['围墙', c => `营地防御 ${c.def} · 基础夜袭率 ${Math.round(c.raid*100)}%`],
         watch:['瞭望台', c => c.unlock ? `解锁：${c.unlock.map(u => ((SCENES.find(s=>s.id===u)||{}).name)||u).join('、')}` : '（地基）' + (c.weather12 ? ' · 预判12h天气' : '') + (c.weather24 ? ' · 预判24h天气' : '') + (c.info ? ' · 显示全岛情报' : '')],
         dock:['船坞', c => c.boat === 'none' ? '河边的小码头（未下水）' : (c.boat === 'raft' ? '木筏·近海' : c.boat === 'boat' ? '小船·对岸盐镇' : c.boat === 'ship' ? '大船·载货更多' : c.boat === 'ocean' ? '远洋船·结局A' : '')],
-        farm:['耕地', c => `耕地田块 ${c.plots} 块`],
+        farm:['耕地', c => `可开垦至 ${c.plotLimit} 块`],
       };
       for (const [cid, [cname, eff]] of Object.entries(bc)) {
         const chain = BUILDING_CHAINS[cid];
@@ -116,7 +116,7 @@ function runRoomAction(value) {
     else if (kind === 'nightmareInfusion') showModal('nightmareInfusion');
     else if (kind === 'separator') showModal('separator');
     else if (kind === 'grind') showModal('grind');
-    else if (kind === 'transferHelp')html='<div class="modal-title">仓库存取</div><p>轻点物品：向对面存入或取出1份。</p><p>长按物品，继续左右拖动选择数量，松开后确认批量存取。</p><div class="modal-actions"><button data-warehouse-open>返回仓库</button></div>';
+    else if (kind === 'transferHelp')html='<div class="modal-title">仓库存取</div><p>轻点搬一份。想多搬几份，长按物品，左右拖动选数量，松开后确认。</p><p>上下滑动或点箭头翻页。</p><div class="modal-actions"><button data-warehouse-open>返回仓库</button></div>';
     else if (kind === 'bookFocus') showModal('bookFocus');
     else if (kind === 'train') { const r = Game.train(arg); if (r && !r.ok && r.reason !== '等待确认') centerToast(r.reason); }
     else if (kind === 'water') { const r = Game.collectRainWater(); if (r && !r.ok) centerToast(r.reason); }
@@ -133,41 +133,44 @@ function renderRoomScene(st) {
     const src = `assets/img/map-pack/interior/room-${roomStyle}.webp`;
     // 家具沿四面墙落位：中央约 30%~70% × 35%~65% 留成活动区，门前也不放东西。
     // 百分比坐标跟着房间底图缩放，旧档已有的家具也会自然落到对应位置。
+    // 坐标与可用宽高都以地板为基准。让开左侧房名、右边的导航和正中的门。
+    const forge=[42,20,11,29],workbench=[16,20,14,31],kiln=[54,20,11,29],bed=[84,22,19,36];
     const roomPlaces = {
-      wb1:[17,17], wb2:[17,17], wb3:[17,17],
-      tailor:[30,16], spin:[10,47], loom:[46,83],
-      fr1:[44,16], fr2:[44,16], fr3:[44,16],
-      sm1:[56,16], sm2:[56,16], stove:[69,16], rack:[9,68],
-      bed1:[86,24], bed2:[86,24], bed3:[86,24], bed4:[86,24], floorRest:[86,24],
-      tannery:[21,83], shelf:[34,83], grindstone:[57,83],
-      mortar:[68,83], medPot:[77,83], soulSeparator:[5,30], nightmareExtractor:[48,48],
-      tank:[89,84], rainfilter:[89,84],
-      treadmill:[89,64], dumbbell:[76,64],
+      wb1:workbench, wb2:workbench, wb3:workbench, tailor:[30,20,13,29],
+      fr1:forge, fr2:forge, fr3:forge, sm1:kiln, sm2:kiln, stove:[66,20,12,29],
+      bed1:bed, bed2:bed, bed3:bed, bed4:bed, floorRest:bed,
+      spin:[16,51,10,26], soulSeparator:[6.5,54,8.5,23], nightmareExtractor:[25.6,51,9,26],
+      dumbbell:[79,53,9,23], treadmill:[89,53,10,24],
+      rack:[11,79,9,28], tannery:[21,80,10,28], shelf:[31,80,9,28], loom:[41,80,10,28],
+      grindstone:[60,80,8,25], mortar:[69,80,8,24], medPot:[78,81,8,23],
+      tank:[88,80,10,27], rainfilter:[88,80,10,27]
     };
-    const sparePlaces = [[10,37],[90,48],[27,78],[72,20],[90,68],[40,20]];
+    const sparePlaces = [[34,50,7,20],[65,50,7,20],[56,50,7,20]];
+    const floorW=main?.clientWidth||1200, floorH=main?.clientHeight||480;
     const furniture = roomFurniture(st);
     let spareIndex = 0;
     const sprites = furniture.map(f => {
       const saved=st.roomLayout?.[f.id];
-      const pos = Array.isArray(saved)&&saved.length===2?saved:roomPlaces[f.id] || sparePlaces[(spareIndex++) % sparePlaces.length];
-      const baseSize = f.id === 'soulSeparator' ? 70 : f.id.startsWith('bed') || f.id === 'floorRest' ? 190
+      const slot=roomPlaces[f.id]||sparePlaces[spareIndex++%sparePlaces.length];
+      const pos=Array.isArray(saved)&&saved.length===2&&saved.every(v=>Number.isFinite(v)&&v>=0&&v<=100)?saved:slot;
+      const baseSize = f.id === 'soulSeparator' ? 95 : f.id.startsWith('bed') || f.id === 'floorRest' ? 190
         : f.id.startsWith('wb') ? 148
         : ['tailor','loom','treadmill'].includes(f.id) ? 130
         : /^(fr|sm)/.test(f.id) || f.id === 'stove' ? 110
         : ['rack','tannery','spin','shelf'].includes(f.id) ? 112
         : ['tank','rainfilter'].includes(f.id) ? 96
         : ['mortar','medPot','grindstone','flag','signpost'].includes(f.id) ? 82 : 100;
-      const desktopScale = Math.min(2, Math.max(1, (main ? main.clientWidth : 1200) / 1200));
-      const densityScale = main && main.clientWidth >= 1100 ? 1 : furniture.length > 10 ? 0.82 : furniture.length > 6 ? 0.9 : 1;
-      const size = Math.round(baseSize * densityScale * desktopScale);
+      const scale=Math.min(2,Math.max(1,floorW/1200));
+      const size=Math.max(34,Math.floor(Math.min(baseSize*scale,slot[2]*floorW*.0095,slot[3]*floorH*.01)));
       const atlas = ROOM_FURNITURE_ATLAS[f.id];
-      const icon = f.id==='nightmareExtractor' ? '<svg class="room-furn-image" viewBox="0 0 100 110" aria-hidden="true"><g fill="#37352e" stroke="#d2cdbd" stroke-width="1.5"><path d="M18 91 50 76 84 91 50 106Z M25 89V35L35 25V85 M75 89V35L65 25V85 M18 38 50 17 82 38 50 53Z M35 36 50 27 65 36 50 45Z"/><ellipse cx="50" cy="83" rx="22" ry="9"/><path d="M42 79Q24 58 48 51Q62 60 54 73Q75 56 55 48Q83 63 61 81Z" fill="#ece8da" stroke="#39372d"/><path d="M15 39 15 80 M85 39 85 80 M20 49 30 53 M70 53 80 49 M20 60 30 64 M70 64 80 60"/></g></svg>' : f.id==='soulSeparator' ? '<img class="room-furn-image" src="assets/img/build/soulSeparator.png" alt="">' : atlas === undefined ? `<span class="room-furn-glyph">${esc(f.name.slice(0,1))}</span>`
+      const icon = f.id==='nightmareExtractor' ? '<img class="room-furn-image" src="assets/img/build/nightmareExtractor.webp" alt="">'
+        : f.id==='soulSeparator' ? `<img class="room-furn-image" src="assets/img/build/${skinOn('seasons')?'soulSeparator-color':'soulSeparator'}.webp" alt="">` : atlas === undefined ? `<span class="room-furn-glyph">${esc(f.name.slice(0,1))}</span>`
         : `<span class="room-furn-icon${atlas >= 16 ? ' second' : ''}${skinOn('seasons') ? ' colored' : ''}" style="background-position:${(atlas % 4) * 100 / 3}% ${Math.floor((atlas % 16) / 4) * 100 / 3}%"></span>`;
       return `<button class="room-sprite" data-furniture="${f.id}" data-roomact="${roomAction(f)}" title="${esc(f.name)}" aria-label="使用${esc(f.name)}" style="left:${pos[0]}%;top:${pos[1]}%;--sprite-size:${size}px">${icon}</button>`;
     }).join('');
     let stage = main.querySelector('.room-stage');
     if (!stage || stage.dataset.roomStyle !== roomStyle) {
-      deps.dom.dispose(main);main.innerHTML = `<div id="scene-wrap" class="stage room-stage" data-room-style="${roomStyle}"><div id="stage-inner"><img id="scene-img" class="room-scene-art" src="${src}" alt="${esc(house.name)}室内" draggable="false"><div id="hotspots" class="ready"></div><div id="camp-buildings"></div></div><div id="scene-name"></div></div>`;
+      deps.dom.dispose(main);main.innerHTML = `<div id="scene-wrap" class="stage room-stage" data-room-style="${roomStyle}"><div id="stage-inner"><img id="scene-img" class="room-scene-art" src="${src}" alt="${esc(house.name)}室内" draggable="false"><div id="hotspots" class="ready"></div><div id="camp-buildings"></div>${IslandLight.shell}</div><div id="scene-name"></div></div>`;
       stage = main.querySelector('.room-stage');
       fitStage();
     }
@@ -187,8 +190,9 @@ function renderRoomScene(st) {
       }
       hotspots.querySelector('#room-exit').onclick = () => { deps.roomView = false; roomPlacing=false;render(); };
     }
+    IslandLight.paint(st,stage.querySelector('#scene-img'),skinOn('seasons'),{room:stage});
     const nameEl = stage.querySelector('#scene-name');
-    const roomName = `${house.name} · 室内`;
+    const roomName = Locale.current()==='en'?Locale.text(house.name):`${house.name} · 室内`;
     if (nameEl.textContent !== roomName) nameEl.textContent = roomName;
     deps.lastSceneKey = 'room|' + roomStyle;
   }

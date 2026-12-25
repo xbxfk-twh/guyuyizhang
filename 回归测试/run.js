@@ -3,12 +3,11 @@
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
+const testTemp = require('./helpers/test-temp');
 const root = path.resolve(__dirname, '..');
 const out = path.join(__dirname, '_out');
 const args = process.argv.slice(2);
-// --only=<片段>：只跑名字里含该片段的检查组（不含 --only 时跑全部）。
-// 为什么加：改一处就跑 12 组，输出和日志翻查很占上下文；开发中先用它做快速自检，
-// **提交前仍然必须跑一次不带 --only 的完整回归**。
+// --only=<片段> 按检查文件名筛选，默认执行全部核心检查。
 const onlyArg = args.find(a => a.startsWith('--only='));
 const only = onlyArg ? onlyArg.slice('--only='.length) : '';
 if (args.some(arg => arg !== '--browser' && !arg.startsWith('--only='))) {
@@ -17,9 +16,15 @@ if (args.some(arg => arg !== '--browser' && !arg.startsWith('--only='))) {
 }
 fs.mkdirSync(out, { recursive: true });
 const checks = [
+  '回归测试/player-journey.test.js',
+  '回归测试/field-notes.test.js', '回归测试/fieldwork.test.js', '回归测试/shore-week.test.js', '回归测试/companions.test.js',
+  '回归测试/refactor-baseline.test.js',
+  '回归测试/assembly-safety.test.js',
+  '回归测试/tooling.test.js',
+  '回归测试/save-notices.test.js',
   '回归测试/platform-save.test.js', '回归测试/save-recovery.test.js',
-  '回归测试/server-save.test.js',
-  '回归测试/temporary-save.test.js', '回归测试/platform-local-mode.test.js',
+  '回归测试/server-save.test.js', '回归测试/native-ad-receipt.test.js', '回归测试/native-ad-adapter.test.js',
+  '回归测试/notification-shop.test.js', '回归测试/temporary-save.test.js', '回归测试/platform-local-mode.test.js',
   '回归测试/sword-unity.test.js', '回归测试/camp-inventory.test.js', '回归测试/language.test.js',
   '回归测试/redeem-transport.test.js', '回归测试/remote-redeem.test.js', '回归测试/one-time-redeem.test.js',
   '回归测试/legacy-latest.test.js',
@@ -29,11 +34,13 @@ const checks = [
   '回归测试/october07-storage.test.js',
   '回归测试/divine-packs.test.js',
   '回归测试/toolkit-manual.test.js', '回归测试/lantern-hive-water.test.js', '回归测试/taptap-oct16.test.js', '回归测试/progression-plan.test.js',
+  '回归测试/latest-feedback.test.js',
   '回归测试/scene-storage-crop.test.js',
   '回归测试/warehouse-loadout-feedback.test.js',
   '回归测试/travel-continuation.test.js',
   '回归测试/battle-presentation.test.js',
-  '回归测试/nightmare.test.js',
+  '回归测试/story-flow.test.js', '回归测试/refuge.test.js', '回归测试/boss-comics.test.js', '回归测试/atlantis-resources.test.js',
+  '回归测试/nightmare.test.js', '回归测试/meadow.test.js',
   '回归测试/mobile-overhaul.test.js',
   '回归测试/loadout-storage.test.js',
   '回归测试/lottery-simple.test.js',
@@ -59,51 +66,154 @@ const checks = [
   // 这类"数据对、界面没接上"的 bug 不会让别的测试变红，只有从数据反查入口才抓得到）
   '开发工具/检查/_audit_wiring.js',
 ];
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_character_voices.js', '开发工具/检查/_verify_one_time_redeem_ui.js', '开发工具/检查/_verify_weapon_ui.js', '开发工具/检查/_verify_lantern.js', '开发工具/检查/_verify_oct16_feedback.js');
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_oct27_feedback.js');
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_oct29_saves.js');
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_oct30_transfer.js');
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_downloads.js');
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_android_host.js', '开发工具/检查/_verify_storage_spoil.js', '开发工具/检查/_verify_camp_art.js', '开发工具/检查/_verify_inventory_compact.js', '开发工具/检查/_verify_mobile_refresh.js', '开发工具/检查/_verify_player_tabs_build.js', '开发工具/检查/_verify_language.js', '开发工具/检查/_verify_warehouse_feedback.js', '开发工具/检查/_verify_combat_resume.js', '开发工具/检查/_verify_camp_inventory_ui.js');
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_activity_order_mobile.js', '开发工具/检查/_verify_focus_cellar_camp.js', '开发工具/检查/_verify_rain_inventory.js', '开发工具/检查/_verify_storage_recipe_touch.js', '开发工具/检查/_verify_october07_ui.js', '开发工具/检查/_verify_divine_packs_ui.js', '开发工具/检查/_verify_plain_controls.js', '开发工具/检查/_verify_scene_crop_storage.js', '开发工具/检查/_verify_warehouse_feedback_ui.js', '开发工具/检查/_verify_scenes.js', '开发工具/检查/_verify_feedback_ui.js', '开发工具/检查/_verify_ui_layout.js', '开发工具/检查/_verify_newgame_confirm.js', '开发工具/检查/_verify_camp_panel.js', '开发工具/检查/_verify_atl_light.js', '开发工具/检查/_verify_third_batch.js', '开发工具/检查/_verify_status_badges.js', '开发工具/检查/_verify_settle_entry.js', // 老潮兑换：2026-09-25 定稿成"沿用出售那一套"（点一下换 1 份 / 长按批量，删掉「全部」+二次确认），
-// 所以旧的 _verify_shell_confirm.js 改名成 _verify_exchange_flow.js，断言的契约跟着换。
-'开发工具/检查/_verify_exchange_flow.js', '开发工具/检查/_verify_skins.js', '开发工具/检查/_verify_furn_slot.js', '开发工具/检查/_verify_guide.js', '开发工具/检查/_verify_craft_panel.js', '开发工具/检查/_verify_ui_compact.js', '开发工具/检查/_verify_share.js');
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_plank_processing.js');
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_progression_ui.js');
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_season_backgrounds.js');
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_extra_slot_ui.js');
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_equipment_art.js');
-// 2026-09-25 批次：冬季弹窗（含"不和其他弹窗抢屏幕"的排队）/ 石龛真三选一 / 睡眠里的中毒流血 / 冬季采雪
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_winter_batch.js');
-// 最后一击"停一秒"要停在结算之后（血条显示 0）—— 作者 2026-09-25
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_kill_pause.js');
-// 战斗批：重击/必中的按钮与冷却、必中真的必中、老档迁移、混装射速 —— 作者 2026-09-25
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_combat_batch.js');
-// 对岸美食家是否真的进得去（作者 2026-09-25 复核：曾经数据和配方都在、界面却进不去）
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_town_gourmet.js');
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_room_batch.js');
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_trade_lottery.js');
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_simplify.js');
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_ads.js','开发工具/检查/_verify_incremental_ui.js');
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_nightmare_ui.js');
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_mobile_overhaul_ui.js');
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_battle_board.js', '开发工具/检查/_verify_travel_danger.js');
-if (args.includes('--browser')) checks.push('开发工具/检查/_verify_color_work.js');
+const browserChecks = [
+  '回归测试/feedback-thanks-ui.test.js',
+  '回归测试/scene-access.test.js', '回归测试/map-access.test.js', '回归测试/scene-readability.test.js', '回归测试/field-notes-ui.test.js', '回归测试/fieldwork-ui.test.js', '回归测试/island-light-ui.test.js', '回归测试/watch-ui.test.js', '回归测试/shore-week-ui.test.js', '回归测试/kit-language.test.js', '回归测试/tutorial-flow.test.js', '回归测试/inventory-labels.test.js', '回归测试/release-entry.test.js',
+  '开发工具/检查/_verify_compass.js',
+  '开发工具/检查/_verify_player_journey.js',
+  '开发工具/检查/_verify_companions.js', '开发工具/检查/_verify_companion_places.js',
+  '开发工具/检查/_verify_companion_battle.js',
+  '开发工具/检查/_verify_companion_care.js', '开发工具/检查/_verify_farm_wallet.js',
+  '开发工具/检查/_verify_save_notices.js',
+  '开发工具/检查/_verify_icon_refresh.js',
+  '开发工具/检查/_verify_meta_recovery_ui.js',
+  '开发工具/检查/_verify_shop_bounds.js',
+  '开发工具/检查/_verify_notice_shop.js',
+  '开发工具/检查/_verify_collection_navigation.js',
+  '开发工具/检查/_verify_ad_reward_ui.js',
+  '开发工具/检查/_verify_native_ad_ui.js',
+  '开发工具/检查/_verify_character_voices.js',
+  '开发工具/检查/_verify_one_time_redeem_ui.js',
+  '开发工具/检查/_verify_weapon_ui.js',
+  '开发工具/检查/_verify_lantern.js',
+  '开发工具/检查/_verify_oct16_feedback.js',
+  '开发工具/检查/_verify_platform_quota.js',
+  '开发工具/检查/_verify_oct27_feedback.js',
+  '开发工具/检查/_verify_oct29_saves.js',
+  '开发工具/检查/_debug_cookie_save.js',
+  '开发工具/检查/_verify_oct30_transfer.js',
+  '开发工具/检查/_verify_downloads.js',
+  '开发工具/检查/_verify_android_host.js',
+  '开发工具/检查/_verify_storage_spoil.js',
+  '开发工具/检查/_verify_camp_art.js',
+  '开发工具/检查/_verify_inventory_compact.js',
+  '开发工具/检查/_verify_mobile_refresh.js',
+  '开发工具/检查/_verify_player_tabs_build.js',
+  '开发工具/检查/_verify_language.js',
+  '开发工具/检查/_verify_warehouse_feedback.js',
+  '开发工具/检查/_verify_combat_resume.js',
+  '开发工具/检查/_verify_camp_inventory_ui.js',
+  '开发工具/检查/_verify_activity_order_mobile.js',
+  '开发工具/检查/_verify_focus_cellar_camp.js',
+  '开发工具/检查/_verify_rain_inventory.js',
+  '开发工具/检查/_verify_storage_recipe_touch.js',
+  '开发工具/检查/_verify_october07_ui.js',
+  '开发工具/检查/_verify_divine_packs_ui.js',
+  '开发工具/检查/_verify_plain_controls.js',
+  '开发工具/检查/_verify_scene_crop_storage.js',
+  '开发工具/检查/_verify_warehouse_feedback_ui.js',
+  '开发工具/检查/_verify_scenes.js',
+  '开发工具/检查/_verify_feedback_ui.js',
+  '开发工具/检查/_verify_ui_layout.js',
+  '开发工具/检查/_verify_newgame_confirm.js',
+  '开发工具/检查/_verify_camp_panel.js',
+  '开发工具/检查/_verify_atl_light.js',
+  '开发工具/检查/_verify_third_batch.js',
+  '开发工具/检查/_verify_status_badges.js',
+  '开发工具/检查/_verify_settle_entry.js',
+  '开发工具/检查/_verify_endfilms.js',
+  '开发工具/检查/_verify_exchange_flow.js',
+  '开发工具/检查/_verify_skins.js',
+  '开发工具/检查/_verify_furn_slot.js',
+  '开发工具/检查/_verify_guide.js',
+  '开发工具/检查/_verify_craft_panel.js',
+  '开发工具/检查/_verify_whetstone.js',
+  '开发工具/检查/_verify_share.js',
+  '开发工具/检查/_verify_plank_processing.js',
+  '开发工具/检查/_verify_progression_ui.js',
+  '开发工具/检查/_verify_coop_ui.js',
+  '开发工具/检查/_verify_season_backgrounds.js',
+  '开发工具/检查/_verify_extra_slot_ui.js',
+  '开发工具/检查/_verify_equipment_art.js',
+  '开发工具/检查/_verify_winter_batch.js',
+  '开发工具/检查/_verify_kill_pause.js',
+  '开发工具/检查/_verify_combat_batch.js',
+  '开发工具/检查/_verify_town_gourmet.js',
+  '开发工具/检查/_verify_room_batch.js',
+  '开发工具/检查/_verify_trade_lottery.js',
+  '开发工具/检查/_verify_simplify.js',
+  '开发工具/检查/_verify_ads.js',
+  '开发工具/检查/_verify_incremental_ui.js',
+  '开发工具/检查/_verify_nightmare_ui.js',
+  '开发工具/检查/_verify_mobile_overhaul_ui.js',
+  '开发工具/检查/_verify_battle_board.js',
+  '开发工具/检查/_verify_group_feedback_ui.js',
+  '开发工具/检查/_debug_comic.js',
+  '开发工具/检查/_verify_boss_comics.js',
+  '开发工具/检查/_verify_refuge.js',
+  '开发工具/检查/_verify_refuge_homes.js',
+  '开发工具/检查/_verify_travel_danger.js',
+  '开发工具/检查/_verify_color_work.js',
+];
+if (args.includes('--browser')) checks.push(...browserChecks);
 let failed = 0;
 const picked = only ? checks.filter(f => f.includes(only)) : checks;
 if (only && !picked.length) { console.error('没有匹配 --only=' + only + ' 的检查组'); process.exit(1); }
-for (const file of picked) {
-  const result = spawnSync(process.execPath, [path.join(root, file)], {
-    cwd: root, encoding: 'utf8', timeout: 180000, windowsHide: true,
-    maxBuffer: 10 * 1024 * 1024,
-  });
-  const output = (result.stdout || '') + (result.stderr || '') + (result.error ? '\n' + result.error.message : '');
-  const log = path.join(out, path.basename(file, '.js') + '.log');
-  fs.writeFileSync(log, output);
-  const passed = result.status === 0 && /^RESULT:PASS\s*$/m.test(output) && !/^RESULT:(FAIL|CRASH)\s*$/m.test(output);
-  if (!passed) failed++;
-  console.log(`${passed ? 'PASS' : 'FAIL'} ${file} ${output.match(/通过 \d+ 项，失败 \d+ 项/)?.[0] || ''}`);
-  if (!passed) console.error(output.slice(-3000));
+// 部分老探针会在系统临时目录遗留完整浏览器配置。每组都分配独立的临时根目录，
+// 只回收本次创建并核实过身份的目录，失败日志仍保存在 _out。
+async function releaseCheck(dir, parent, owner) {
+  // Windows 文件映射可能在 Chrome 退出后短时占用。每次重试都要重新验证归属。
+  const { setTimeout: delay } = require('node:timers/promises');
+  for (let attempt = 0; ; attempt++) {
+    const now = fs.lstatSync(dir, { bigint:true });
+    if (!now.isDirectory() || now.ino !== owner.ino || now.dev !== owner.dev ||
+        path.dirname(dir) !== parent || fs.realpathSync(dir) !== dir) throw Error('临时检查目录已变化，停止清理');
+    try {
+      await fs.promises.rm(dir, { recursive:true });
+      return;
+    } catch (err) {
+      if (!['EBUSY','EPERM','ENOTEMPTY','EACCES'].includes(err.code) || attempt >= 18) throw err;
+      // 锁常在前几百毫秒消失。长时间占用的缓存采用退避，约一分钟后仍占用就保留现场并报错。
+      await delay(Math.min(5000, 140 * 2 ** attempt));
+    }
+  }
 }
-console.log(`检查组：${picked.length - failed} 通过，${failed} 失败${only ? '（只跑了匹配 "' + only + '" 的组）' : ''}；完整日志：${out}`);
-process.exitCode = failed ? 1 : 0;
+async function runCheck(file) {
+  const parent = testTemp.parent();
+  const dir = fs.mkdtempSync(path.join(parent, 'guyu-check-'));
+  const owner = fs.lstatSync(dir, { bigint:true });
+  const env = { ...process.env, GUYU_GAME_ROOT:path.join(root, '孤屿遗章-游戏 - 发布'), ...testTemp.environment(dir), GUYU_TEST_GROUP:dir };
+  let result;
+  try {
+    result = spawnSync(process.execPath, [path.join(root, file)], {
+      cwd: root, encoding: 'utf8', windowsHide: true,
+      // 多分辨率的结局全程与双浏览器房间（含退出、清理）需要较长的整组时间，保留逐步交互时限和退出码检查。
+      timeout: /\/_verify_(boss_comics|refuge|coop_ui)\.js$/.test(file) ? 240000 : 180000,
+      env, maxBuffer: 10 * 1024 * 1024,
+    });
+  } finally {
+    try { await releaseCheck(dir, parent, owner); }
+    catch (err) {
+      if (!result) throw err;
+      // 保留原始断言结果和错误现场；这一组标红，仍然继续核验其余组。
+      result.status = 1;
+      result.stderr = (result.stderr || '') + '\nRESULT:CRASH\n' + err.stack + '\n' + dir;
+    }
+  }
+  return result;
+}
+async function main() {
+  for (const file of picked) {
+    const result = await runCheck(file);
+    const output = (result.stdout || '') + (result.stderr || '') + (result.error ? '\n' + result.error.message : '');
+    const log = path.join(out, path.basename(file, '.js') + '.log');
+    fs.writeFileSync(log, output);
+    const passed = result.status === 0 && /^RESULT:PASS\s*$/m.test(output) && !/^RESULT:(FAIL|CRASH)\s*$/m.test(output);
+    if (!passed) failed++;
+    console.log(`${passed ? 'PASS' : 'FAIL'} ${file} ${output.match(/通过 \d+ 项，失败 \d+ 项/)?.[0] || ''}`);
+    if (!passed) console.error(output.slice(-3000));
+  }
+  console.log(`检查组：${picked.length - failed} 通过，${failed} 失败${only ? '（只跑了匹配 "' + only + '" 的组）' : ''}；完整日志：${out}`);
+  process.exitCode = failed ? 1 : 0;
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,25 +1,33 @@
 /* 本地读写、滚动备份与cookie恢复。迁移/业务通过显式适配器提供。 */
 const SaveRepository = (() => {
   const CK = { save: 'guyu_save', saveAt: 'guyu_saveAt', meta: 'guyu_meta', metaAt: 'guyu_metaAt' };
-  function create({storage,cookies,getState,setState,getMeta,setMeta,isStaging,transactions,LOG_KEEP,validSave,normalizeState,migrateSaltMeta,migrateRedeemReceipts,onConflict,onFailure,push}) {
+  function create({storage,cookies,getState,setState,getMeta,setMeta,isStaging,transactions,LOG_KEEP,validSave,normalizeState,migrateSaltMeta,migrateRedeemReceipts,migrateNotices=()=>{},onConflict,onFailure,onSaved,push}) {
+    let blockedRun = null;
     function ckSet(k, v, days) {
-      try { cookies.text = k + '=' + encodeURIComponent(v) + '; expires=' + new Date(Date.now() + days * 864e5).toUTCString() + '; path=/; SameSite=Lax'; } catch (e) {}
+      try {
+        const cookie = k + '=' + encodeURIComponent(v) + '; expires=' +
+          new Date(Date.now() + days * 864e5).toUTCString() + '; path=/; SameSite=Lax';
+        if (cookie.length > 4096) return false;
+        cookies.text = cookie;
+        return ckGet(k) === v;
+      } catch { return false; }
     }
     function ckGet(k) {
       try { const m = cookies.text.match(new RegExp('(?:^|;\\s*)' + k + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : null; } catch (e) { return null; }
     }
     function ckMirror(k, atKey, json) {
-      if (!json || json.length > 3600) return false;   // 超长就不写，免得整个 cookie 被浏览器丢掉
-      ckSet(k, json, 180); ckSet(atKey, String(Date.now()), 180);
-      return true;
+      if (!json || !ckSet(k, json, 180)) return false;
+      return ckSet(atKey, String(Date.now()), 180);
     }
-    function save() {
+    function save(manual=false) {
       const S=getState();
+      if (S && S === blockedRun && !transactions.active()) return {ok:false,reason:"load-failed"};
       try {
         if (!validSave(S)) throw new Error('当前没有完整进度，未覆盖已有存档');
         if (!transactions.active() && transactions.pending()) throw new Error('上次存储恢复尚未完成');
         const copy = JSON.parse(JSON.stringify(S));
         copy._snap = undefined;   // 不保存临时快照；持久化日出点在 dawnCheckpoint
+        if (copy._roadAmbush) copy._roadAmbush = null;
         copy._dirty = undefined; copy._savedAt = undefined;   // 这两个只是运行时状态，不写进存档
         if (copy.log && copy.log.length > LOG_KEEP) copy.log.length = LOG_KEEP;   // 老存档也会在下次保存时瘦下来
         // ---- 存档加固 ①：多标签页/被后台恢复的旧页面不许用旧进度覆盖更新的存档 ----
@@ -32,8 +40,8 @@ const SaveRepository = (() => {
         }
         const prev = storage.getItem('guyuyizhang_save');
         if (prev) {
-          let good=false;try{good=validSave(JSON.parse(prev));}catch(e){}
-          if(good)storage.setItem('guyuyizhang_save_bak',prev);
+          if (parseRun(prev)) storage.setItem('guyuyizhang_save_bak',prev);
+          else archivePrimary(prev);
         }
         copy._rev = (S._rev || 0) + 1;
         const json = JSON.stringify(copy);
@@ -43,67 +51,81 @@ const SaveRepository = (() => {
         if (back !== json) throw new Error('verify failed');
         S._rev = copy._rev;
         try { storage.setItem('guyuyizhang_rev', String(S._rev)); } catch (e) {}
-        // ---- 存档加固 ③：留一份"上次保存时间"，面板里能看到，别再无声无息 ----
+        // 面板用已写入的时间显示最近一次保存。
         try { storage.setItem('guyuyizhang_savedAt', String(Date.now())); } catch (e) {}
         S._savedAt = Date.now(); S._dirty = false;
-        if (!transactions.active()) ckMirror(CK.save, CK.saveAt, json);
+        if (!transactions.active()) { ckMirror(CK.save, CK.saveAt, json); onSaved?.('run'); }
         try { if (!transactions.active()) push(); } catch (e) {}
         return { ok:true, size: json.length };
       } catch (e) {
-        console.warn('save failed', e);
-        if (typeof onFailure === 'function') onFailure(e);
+        if (!transactions.active()) onFailure?.(e, 'run', manual);
         return { ok:false, reason:(e && e.name) || 'error' };
       }
     }
+    function parseRun(raw) {
+      if (!raw) return null;
+      let run;
+      try { run = JSON.parse(raw); } catch { return null; }
+      return validSave(run) ? run : null;
+    }
+
+    function archivePrimary(raw) {
+      const key = 'guyuyizhang_save_corrupt';
+      if (raw === storage.getItem(key)) return;
+      storage.setItem(key,raw);
+      if (storage.getItem(key) !== raw) throw Error('原始存档留底失败');
+    }
+
     function load(loadRetried = false) {
-      const previousS = getState();
-      let primaryRead=false;
+      const previous = getState();
       try {
-        let raw = storage.getItem('guyuyizhang_save');
-        primaryRead=true;
-        // —— cookie 兜底①：localStorage 被清空（平台清缓存/WebView 换存储）时用 cookie 里那份 ——
-        const ckRaw = loadRetried ? null : ckGet(CK.save);
-        // 本地主档只要完整，就以它为准。cookie 的时间戳可能因设备时钟变化而更晚，
-        // 不能让一份旧镜像无提示地覆盖玩家数十天的进度。
-        if (raw) {
-          const original = raw;
-          try { if (!validSave(JSON.parse(raw))) raw = null; } catch (e) { raw = null; }
-          if (!raw) try { storage.setItem('guyuyizhang_save_corrupt', original); } catch (e) {}
+        const primary = storage.getItem('guyuyizhang_save');
+        let raw = primary;
+        let run = parseRun(raw);
+        if (!run) {
+          raw = storage.getItem('guyuyizhang_save_bak');
+          run = parseRun(raw);
         }
-        // 主档损坏时，先试本地滚动备份；它通常只差一次保存，比可能滞后的 cookie 更可靠。
-        if (!raw) {
-          const bak = storage.getItem('guyuyizhang_save_bak');
-          if (bak) try { if (validSave(JSON.parse(bak))) raw = bak; } catch (e) {}
+        if (!run && !loadRetried) {
+          raw = ckGet(CK.save);
+          run = parseRun(raw);
         }
-        if (!raw && ckRaw) {
-          try { if (validSave(JSON.parse(ckRaw))) raw = ckRaw; } catch (e) {}
+        if (!run) {
+          blockedRun = previous;
+          return false;
         }
-        if (raw && raw !== storage.getItem('guyuyizhang_save')) try { storage.setItem('guyuyizhang_save', raw); } catch (e) {}
-        if (!raw) return false;
-        setState(JSON.parse(raw));
-        const S=getState();
-        if (!validSave(S)) throw new Error('bad save');
-        normalizeState();
-        S._rev = Math.max(S._rev||0, (() => { try { return parseInt(storage.getItem('guyuyizhang_rev') || '0', 10) || 0; } catch (e) { return 0; } })());
-        return true;
-      } catch(e) {
-        if(!primaryRead){setState(previousS);if(typeof onFailure==='function')onFailure(e);return false;}
-        console.warn('load failed, try backup', e);
-        // 主档解析失败时把原始串留底，别让后面的保存把它冲掉
-        try { const broken = storage.getItem('guyuyizhang_save'); if (broken) storage.setItem('guyuyizhang_save_corrupt', broken); } catch (e0) {}
-        // 主档坏了 → 把 _bak 挪到主档位，再把**整条正常读档流程重走一遍**：这样救回来的这份能拿到
-        // 和正常读档完全一样的待遇（补字段 / 技能迁移 / 耐久对齐 / 对齐存档版本号）。
-        // ⚠️ 以前这里只 JSON.parse(bak) 就 return true，S._rev 是空的 → 之后每一次 save() 都会被
-        //    "另一个标签页有更新进度"那道守卫拒掉，玩家看到的就是"进度存不进去 / 覆盖不上"。
-        // 只重试一次，免得 _bak 也坏掉时反复递归。
-        if (!loadRetried) {
-          loadRetried = true;
+
+        setState(run);
+        let finishMigration;
+        try {
+          finishMigration = normalizeState();
+        } catch (cause) {
+          throw Object.assign(new Error('存档迁移未完成，原存档已保留。请重试或手动选择备份。', {cause}),{code:'SAVE_MIGRATION'});
+        }
+        let revision = 0;
+        try { revision = parseInt(storage.getItem('guyuyizhang_rev') || '0', 10) || 0; } catch {}
+        run._rev = Math.max(run._rev || 0, revision);
+
+        if (raw !== primary) {
           try {
-            const bak = storage.getItem('guyuyizhang_save_bak');
-            if (bak) { storage.setItem('guyuyizhang_save', bak); const ok=load(true); if(!ok)setState(previousS); return ok; }
-          } catch (e2) {}
+            if (primary) archivePrimary(primary);
+            storage.setItem('guyuyizhang_save', raw);
+            if (storage.getItem('guyuyizhang_save') !== raw) throw Error('恢复存档写入校验失败');
+          } catch (cause) {
+            throw new Error('备份可以读取，但未能安全恢复。请先导出备份并检查存储空间。', {cause});
+          }
         }
-        setState(previousS); return false;
+        finishMigration?.();
+        blockedRun = null;
+        return true;
+      } catch (error) {
+        blockedRun = previous;
+        setState(previous);
+        if (typeof onFailure === 'function') {
+          onFailure(error?.code==='SAVE_MIGRATION' ? error :
+            Object.assign(new Error('存档读取或恢复未完成。', {cause:error}),{code:'SAVE_LOAD'}));
+        }
+        return false;
       }
     }
     // 主档不在时也要看 cookie 里那份（平台清 localStorage 后靠它救回来）
@@ -115,37 +137,34 @@ const SaveRepository = (() => {
     }
 
     function parseMeta(raw) {
-      try {const value=JSON.parse(raw);return value&&typeof value==='object'&&!Array.isArray(value)?value:null;} catch {return null;}
+      try {const value=JSON.parse(raw);return SaveCodec.validMeta(value)?value:null;} catch {return null;}
     }
     function metaLoad() {
       let M;
-      let readError;
-      const read = (k) => { try { const raw = storage.getItem(k); return raw ? parseMeta(raw) : null; } catch (e) { readError=e;return null; } };
+      let readError,hadRecord=false;
+      const read = (k) => { try { const raw = storage.getItem(k);if(raw!==null&&raw!==undefined)hadRecord=true;return raw ? parseMeta(raw) : null; } catch (e) { readError=e;return null; } };
       let rawPrimary = null;
       try { rawPrimary = storage.getItem('guyuyizhang_meta'); } catch (e) {throw new Error('账号存储暂时无法读取，请重新尝试；原存档未重置。');}
+      hadRecord=rawPrimary!==null&&rawPrimary!==undefined;
       M = rawPrimary ? parseMeta(rawPrimary) : null;
       if (!M && rawPrimary) {
         try { storage.setItem('guyuyizhang_meta_corrupt', rawPrimary); } catch (_) {}
       }
       // 本地滚动备份比可能滞后的 cookie 更可靠，主档损坏时优先使用。
       if (!M) M = read('guyuyizhang_meta_bak');
+      if(!M&&readError)throw new Error('账号存储暂时无法读取，请重新尝试；原存档未重置。');
       // cookie 兜底：平台清掉 localStorage 后，账号数据（魂点 / 历代遗章 / 图鉴）靠这一份救回来
       if (!M) {
         const ckMeta = ckGet(CK.meta);
+        if(ckMeta!==null)hadRecord=true;
         if (ckMeta) {
           M = parseMeta(ckMeta);
           if (M) { try { storage.setItem('guyuyizhang_meta', ckMeta); } catch (e) {} }
         }
       }
-      if (!M && rawPrimary) {   // 主档坏了：先把原始串留底，别让它被后面的写入覆盖掉
-        try { storage.setItem('guyuyizhang_meta_corrupt', rawPrimary); } catch (e) {}
-      }
-      if (!M) {
-        M = read('guyuyizhang_meta_bak');   // 主档读不出来（换包/写入中断）时用备份
-        if (M) { try { console.warn('meta 主档损坏，已从备份恢复'); } catch (e) {} }
-      }
       if (!M) {
         if(readError)throw new Error('账号存储暂时无法读取，请重新尝试；原存档未重置。');
+        if(hadRecord)throw new Error('账号记录损坏，未重置魂点或天赋；请重试或从备份恢复。');
         M = {};
       }
       if (M.soul === undefined) M.soul = 0;
@@ -163,19 +182,20 @@ const SaveRepository = (() => {
       if (!M.redeemed) M.redeemed = {};
       if (!M.ach) M.ach = {};
       if (!M.settledRuns || typeof M.settledRuns !== 'object') M.settledRuns = {};
+      migrateNotices(M);
       setMeta(M);
       migrateSaltMeta(M);
       migrateRedeemReceipts(M);
       return M;
     }
-    function metaSave() {
+    function metaSave(manual=false) {
       const M=getMeta();
       if (isStaging()) return {ok:true};
       try {
-        if(!M||typeof M!=='object'||Array.isArray(M))throw new Error('账号数据不完整，未覆盖已有记录');
+        if(!SaveCodec.validMeta(M))throw new Error('账号数据不完整，未覆盖已有记录');
         if (!transactions.active() && transactions.pending()) throw new Error('上次存储恢复尚未完成');
         const prev = storage.getItem('guyuyizhang_meta');
-        const previousMeta=parseMeta(prev);
+        const previousMeta=parseMeta(prev)||parseMeta(storage.getItem('guyuyizhang_meta_bak'));
         if((previousMeta?._accountRev||0)>(M._accountRev||0))throw new Error('另一处已更新账号记录，请重新打开游戏同步后再试。');
         if (prev && parseMeta(prev)) storage.setItem('guyuyizhang_meta_bak', prev);   // 坏主档不能冲掉最后的有效备份
         const revision=(M._accountRev||0)+1;
@@ -183,11 +203,11 @@ const SaveRepository = (() => {
         storage.setItem('guyuyizhang_meta', json);
         if (storage.getItem('guyuyizhang_meta') !== json) throw new Error('账号数据写入校验失败');
         M._accountRev=revision;
-        if (!transactions.active()) ckMirror(CK.meta, CK.metaAt, json);
+        if (!transactions.active()) { ckMirror(CK.meta, CK.metaAt, json); onSaved?.('meta'); }
         try { if (!transactions.active()) push(); } catch (e) {}
         return {ok:true};
       } catch (e) {
-        if (!transactions.active() && typeof onFailure === 'function') onFailure(e);
+        if (!transactions.active()) onFailure?.(e, 'meta', manual);
         return {ok:false, reason:(e && e.name) || 'error'};
       }
     }

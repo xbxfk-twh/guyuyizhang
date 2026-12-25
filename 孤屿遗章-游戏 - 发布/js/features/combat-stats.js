@@ -99,7 +99,12 @@ function maxStam() { return Math.round((150 + (DIFFICULTIES[gameState.run.diffic
 
 function playerDef() { const a = gameState.run.equipment.armor ? ITEMS[gameState.run.equipment.armor] : null; const ax = accessoryStat('def'); const w2 = gameState.run.equipment.weapon2 ? ITEMS[gameState.run.equipment.weapon2] : null; const sh = w2 && w2.cat === 'shield' ? w2 : null; return 2 + (a ? a.def : 0) + ax + (sh ? sh.def : 0) + buffV('def') + cxDef() + nightmareInfusionBonus().def; }
 
-function shieldBlock() { const w2 = gameState.run.equipment.weapon2 ? ITEMS[gameState.run.equipment.weapon2] : null; return w2 && w2.cat === 'shield' ? (w2.block || 0) : 0; }
+// 面板和实战都读这里。每次受击重新看副手，盾牌打坏后下一击立即失效。
+function shieldBlock() {
+    const shield = ITEMS[gameState.run.equipment.weapon2];
+    if (shield?.cat !== 'shield') return 0;
+    return Math.min(0.95, (shield.block || 0) + deps.wallBlockBonus());
+  }
 
 function rangedRangeOf(it) { if (!it) return 0; return it.ammoItem ? deps.RANGE_GUN : deps.RANGE_BOW; }
 
@@ -172,7 +177,7 @@ function rollEnemyIntents(C) {
       if (e.ehp <= 0) { e.intent = null; continue; }
       if (e.isBoss) { e.intent = null; e.cover = 0; e.charged = 0; continue; }
       // 已执行的掩护保留到该敌人的下一次行动，不能在重掷意图时提前取消。
-      const r = Math.random();
+      const r = deps.rng.random();
       e.intent = (r < 0.20) ? 'charge' : (r < 0.40) ? 'cover' : (r < 0.70) ? 'heavy' : 'attack';
     }
   }
@@ -240,6 +245,7 @@ function environmentTemperature(scene = gameState.run.scene, zone = gameState.ru
     if (scene === 'cave') return Math.round(16 + (air - 20) * 0.45);
     // 深水升降温比陆地缓慢，但仍随外界季节和天气同向变化。
     if (scene === 'atlantis') {
+      if (RefugeRules.isZone(zone)) return zone==='ch3Camp'||RefugeRules.isInterior(zone) ? 19 : 15;
       const depth = { habitat:0, city:-2, coral:-2, coralForest:-3, shipwreck:-3,
         pearlCave:-4, trench:-7, sanctum:-8, abyss:-10 }[zone] || 0;
       return Math.round(13 + (air - 20) * 0.25 + depth);

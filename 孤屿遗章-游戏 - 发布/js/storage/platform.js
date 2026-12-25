@@ -10,9 +10,42 @@ const PlatformSaveStore = (() => {
     let queue,writing=null,writeTimer,cloudTimer,busy=false,lastUpload=0,uploaded='',lastLocal=0,notice='本地存档',cloudError='',fileError='';
     const parse=s=>{try{return JSON.parse(s);}catch(e){return null;}};
     const runOf=k=>{for(const key of ['guyuyizhang_save','guyuyizhang_save_bak']){const r=parse(k[key]);if(validate(r))return r;}return null;};
-    const metaOf=k=>{for(const key of ['guyuyizhang_meta','guyuyizhang_meta_bak']){const m=parse(k[key]);if(object(m))return m;}return null;};
-    const meaningful=k=>!!runOf(k)||(()=>{const m=metaOf(k);return !!m&&(m.runs>0||m.soul>0||(m.slots||[]).some(Boolean)||Object.keys(m.nodes||{}).length>0);})();
-    function needsChoice(local,other){const a=runOf(local),b=runOf(other),am=metaOf(local),bm=metaOf(other);return !!(bm&&(!am||(bm._accountRev||0)>(am._accountRev||0)))||!!(b&&other.guyuyizhang_save!==local.guyuyizhang_save&&(!(a?._runId&&a._runId===b._runId)||(b._rev||0)>(a._rev||0)));}
+    const metaOf=k=>{for(const key of ['guyuyizhang_meta','guyuyizhang_meta_bak']){const m=parse(k[key]);if(SaveCodec.validMeta(m))return m;}return null;};
+    const accountKeys=['guyuyizhang_meta','guyuyizhang_meta_bak'];
+    function meaningful(k){
+      if(runOf(k))return true;
+      const m=metaOf(k);
+      return !!m&&(m.runs>0||m.soul>0||m.totalSoul>0||m.backupPoints>0||(m.slots||[]).some(Boolean)||
+        ['nodes','adWallet','identityUnlocks','skins'].some(key=>Object.keys(m[key]||{}).length>0));
+    }
+    // 只比较解析后的存档内容，旧版序列化的字段顺序可能不同。
+    function sameRecord(a,b){
+      if(a===b)return true;
+      if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+      const fields=Object.keys(a);
+      return fields.length===Object.keys(b).length&&fields.every(k=>Object.hasOwn(b,k)&&sameRecord(a[k],b[k]));
+    }
+    function needsChoice(local,other){
+      const am=metaOf(local),bm=metaOf(other);
+      if(bm&&(!am||(bm._accountRev||0)>(am._accountRev||0)))return true;
+      // 旧档可能没有账号修订号。两端有相同正修订号时，钱包和手动备份也可能各自发生了变化。
+      if(bm?._accountRev>0&&am?._accountRev===bm._accountRev&&!sameRecord(am,bm))return true;
+      const a=runOf(local),b=runOf(other);
+      if(!b)return false;
+      if(!a)return true;
+      // 两台设备可以从同一个修订各自出发，之后的保存次数相同也不代表走了同一条路。
+      if(a._runId&&a._runId===b._runId&&(a._rev||0)!==(b._rev||0))return (b._rev||0)>(a._rev||0);
+      if(local.guyuyizhang_save===other.guyuyizhang_save&&local.guyuyizhang_save_bak===other.guyuyizhang_save_bak)return false;
+      return !sameRecord(a,b);
+    }
+    function askChoice(local,distant,kind){
+      conflict={local,distant};
+      const a=runOf(local),b=runOf(distant),am=metaOf(local),bm=metaOf(distant);
+      return {ok:true,conflict:{kind,localDay:a?.day||0,cloudDay:b?.day||0,
+        localMinute:a?.minute,cloudMinute:b?.minute,localHp:a?.stats?.hp,cloudHp:b?.stats?.hp,
+        localSoul:am?.soul||0,cloudSoul:bm?.soul||0,
+        localSlots:(am?.slots||[]).filter(Boolean).length,cloudSlots:(bm?.slots||[]).filter(Boolean).length}};
+    }
     function capture(){const k={};for(const key of KEYS)k[key]=storage.getItem(key);return k;}
     function safeLocal(){const k=capture();if(k.guyuyizhang_write_journal)return false;const hasRun=!!(k.guyuyizhang_save||k.guyuyizhang_save_bak),hasMeta=!!(k.guyuyizhang_meta||k.guyuyizhang_meta_bak);return (!hasRun||!!runOf(k))&&(!hasMeta||!!metaOf(k))&&(!hasRun||!!metaOf(k));}
     function validKeys(k){return object(k)&&!k.guyuyizhang_write_journal&&KEYS.every(key=>k[key]===undefined||k[key]===null||typeof k[key]==='string')&&!!metaOf(k)&&(!(k.guyuyizhang_save||k.guyuyizhang_save_bak)||!!runOf(k));}
@@ -36,15 +69,33 @@ const PlatformSaveStore = (() => {
     const read=p=>invoke(fs,'readFile',{filePath:p,encoding:'utf8'}).then(r=>r.data);
     const write=(p,data)=>invoke(fs,'writeFile',{filePath:p,data,encoding:'utf8'});
     async function optionalRead(path){try{return await read(path);}catch(e){if(Number(e.errno)===400101||/no such file|not exist|not found|ENOENT/i.test(e.message))return null;throw e;}}
-    function restoreImport(){const raw=storage.getItem(IMPORT);if(!raw)return;const journal=parse(raw);if(!object(journal?.before))throw Error('存档恢复记录异常，请先导出原始备份。');for(const key of KEYS){const v=journal.before[key];if(v===null||v===undefined)storage.removeItem(key);else if(typeof v==='string')storage.setItem(key,v);else throw Error('存档恢复记录不完整。');}storage.removeItem(IMPORT);}
-    function install(keys){
-      const before=capture();storage.setItem(IMPORT,JSON.stringify({before}));
-      try{for(const key of KEYS){const v=keys[key];if(v===null||v===undefined)storage.removeItem(key);else storage.setItem(key,v);}for(const key of KEYS)if(storage.getItem(key)!==(keys[key]??null))throw Error('恢复存档写入校验失败');storage.removeItem(IMPORT);}
-      catch(e){try{restoreImport();}catch(_){}throw e;}
+    // 只记录发生变化的键；旧版本包含全部键的日志仍按原意恢复。
+    // 先释放缩小/删除的部分，避免全量回滚日志和重复写入耗尽手机网页配额。
+    function applyKeys(values){
+      const changed=KEYS.filter(key=>Object.hasOwn(values,key)&&storage.getItem(key)!==(values[key]??null));
+      changed.sort((a,b)=>((values[a]?.length||0)-(storage.getItem(a)?.length||0))-((values[b]?.length||0)-(storage.getItem(b)?.length||0)));
+      for(const key of changed){const v=values[key];if(v===null||v===undefined)storage.removeItem(key);else storage.setItem(key,v);}
     }
-    async function remoteRead(){
+    function restoreImport(){const raw=storage.getItem(IMPORT);if(!raw)return;const journal=parse(raw),before=journal?.version===2?journal.changes:journal?.before;if(!object(before))throw Error('存档恢复记录异常，请先导出原始备份。');if(KEYS.some(key=>Object.hasOwn(before,key)&&before[key]!==null&&typeof before[key]!=='string'))throw Error('存档恢复记录不完整。');applyKeys(before);for(const key of KEYS)if(Object.hasOwn(before,key)&&storage.getItem(key)!==before[key])throw Error('恢复存档回滚校验失败');storage.removeItem(IMPORT);}
+    function install(keys){
+      restoreImport();
+      const before={},next={};for(const key of KEYS){const old=storage.getItem(key),value=keys[key]??null;if(old!==value){before[key]=old;next[key]=value;}}
+      if(!Object.keys(next).length)return;
+      let journalWritten=false;
+      // 旧页面不认识差量日志：让其在第一键校验时停下，不能把省略键误删。
+      try{storage.setItem(IMPORT,JSON.stringify({version:2,before:{guyuyizhang_save:false},changes:before}));journalWritten=true;applyKeys(next);for(const key of KEYS)if(storage.getItem(key)!==(keys[key]??null))throw Error('恢复存档写入校验失败');storage.removeItem(IMPORT);}
+      catch(e){if(journalWritten)try{restoreImport();}catch(_){}if(e.name==='QuotaExceededError'||e.code===22||e.code===1014||/quota/i.test(e.message))throw Object.assign(new Error('本机存储空间不足，未完成进度恢复。请保留当前页面并导出原始备份，不要清除应用数据。'),{name:'QuotaExceededError',cause:e});throw e;}
+    }
+    async function remoteRead(onBoot=false){
       listed=false;
-      const response=await invoke(cloud,'getArchiveList',{});
+      let response;
+      try{response=await invoke(cloud,'getArchiveList',{});}
+      catch(error){
+        // 宿主有时先注入云接口，再完成登录。仅对启动时的登录未就绪重试一次。
+        if(!onBoot||!platformHint||!/login unavailable|not (?:yet )?logged in|登录(?:尚)?未就绪|未登录/i.test(error.message))throw error;
+        await new Promise(resolve=>timer(resolve,450));
+        response=await invoke(cloud,'getArchiveList',{});
+      }
       if(!Array.isArray(response.saves))throw Error('云存档列表不完整，请重新尝试。');
       const entries=response.saves.filter(a=>a.uuid&&a.fileId).sort((a,b)=>(Number(b.modifiedTime)||0)-(Number(a.modifiedTime)||0));
       if(entries.length!==response.saves.length)throw Error('云存档暂时无法读取，未创建空存档。');
@@ -55,16 +106,18 @@ const PlatformSaveStore = (() => {
       remote=found?.archive||null;listed=true;return found;
     }
     async function serverRead(){if(!fallback)throw Error('没有可用的服务器备用连接');const r=await fallback.load();if(!r.found)return null;const data=decode(r.body);if(!data)throw Error('服务器备用记录未通过完整性检查，原记录保留');return data;}
+    // 只有宿主或远端未就绪可降级。导入、写入校验和本地数据异常不能走这条路。
+    const unavailable=message=>Object.assign(new Error(message),{offline:true});
     async function initialize(validSave){
       if(ready)return {ok:true};if(initTask)return initTask;
       validate=validSave;
       initTask=(async()=>{
         localAvailable=false;deviceVerified=false;restoreImport();let host=getHost();
-        if(platformHint){for(let n=0;n<30&&(!host?.getFileSystemManager||!host.env?.USER_DATA_PATH);n++){await new Promise(r=>timer(r,100));host=getHost();}if(!host?.getFileSystemManager||!host.env?.USER_DATA_PATH){localAvailable=safeLocal();throw Error('TapTap存档服务尚未就绪，可重试或选择本机模式。');}}
+        if(platformHint){for(let n=0;n<30&&(!host?.getFileSystemManager||!host.env?.USER_DATA_PATH);n++){await new Promise(r=>timer(r,100));host=getHost();}if(!host?.getFileSystemManager||!host.env?.USER_DATA_PATH){localAvailable=safeLocal();throw unavailable('TapTap存档服务尚未就绪，可重试或选择本机模式。');}}
         let local=capture();
         if(!host?.getFileSystemManager||!host.env?.USER_DATA_PATH){ready=true;return {ok:true};}
         root=host.env.USER_DATA_PATH;
-        try{fs=host.getFileSystemManager();if(typeof fs?.readFile!=='function'||typeof fs?.writeFile!=='function')throw Error('unsupported');}catch(e){fs=null;localAvailable=safeLocal();throw Error('设备存档接口暂不可用，可重试或选择本机模式。');}
+        try{fs=host.getFileSystemManager();if(typeof fs?.readFile!=='function'||typeof fs?.writeFile!=='function')throw Error('unsupported');}catch(e){fs=null;localAvailable=safeLocal();throw unavailable('设备存档接口暂不可用，可重试或选择本机模式。');}
         let cloudUnavailable=false;
         try{cloud=typeof host.getCloudSaveManager==='function'?host.getCloudSaveManager():null;}catch(e){cloud=null;cloudUnavailable=true;cloudError='云存档接口尚未就绪';}
         fallback?.setFileSystem?.(fs,root);
@@ -72,10 +125,9 @@ const PlatformSaveStore = (() => {
         deviceVerified=records.every(r=>!r.error&&!(r.exists&&!r.data));
         const valid=records.filter(r=>r.data).sort((a,b)=>b.data.seq-a.data.seq);if(valid[0]){seq=valid[0].data.seq;lastSlot=valid[0].index;}
         if(storage.getItem(LOCAL_ONLY)==='1'){
-          if(records.some(r=>r.error||r.exists&&!r.data)){fs=null;cloud=null;localAvailable=safeLocal();throw Error('设备备份暂不可读，可以保留原文件并继续本机模式。');}
+          if(records.some(r=>r.error||r.exists&&!r.data)){fs=null;cloud=null;localAvailable=safeLocal();throw unavailable('设备备份暂不可读，可以保留原文件并继续本机模式。');}
           if(valid[0]&&needsChoice(local,valid[0].data.keys)){
-            const other=valid[0].data.keys;conflict={local,distant:other};
-            return {ok:true,conflict:{kind:'device',localDay:runOf(local)?.day||0,cloudDay:runOf(other)?.day||0,localSoul:metaOf(local)?.soul||0,cloudSoul:metaOf(other)?.soul||0,localSlots:(metaOf(local)?.slots||[]).filter(Boolean).length,cloudSlots:(metaOf(other)?.slots||[]).filter(Boolean).length}};
+            return askChoice(local,valid[0].data.keys,'device');
           }
         }
         const localRun=runOf(local),diskRun=valid[0]&&runOf(valid[0].data.keys);
@@ -84,24 +136,29 @@ const PlatformSaveStore = (() => {
         else if(valid[0]&&localRun&&!metaOf(local)&&metaOf(valid[0].data.keys)){const restored={...local};for(const key of ['guyuyizhang_meta','guyuyizhang_meta_bak'])restored[key]=valid[0].data.keys[key];install(restored);local=capture();notice='已找回本机账号记录';}
         if(valid[0]&&(metaOf(valid[0].data.keys)?._accountRev||0)>(metaOf(local)?._accountRev||0)){const restored={...local};for(const key of ['guyuyizhang_meta','guyuyizhang_meta_bak'])restored[key]=valid[0].data.keys[key];install(restored);local=capture();notice='已恢复较新的设备账号记录';}
         localAvailable=safeLocal();
-        if(!meaningful(local)&&records.some(r=>r.error||r.exists&&!r.data)&&!cloud)throw Error('持久备份暂时无法读取，未新建空档。');
-        if(cloudUnavailable&&!meaningful(local))throw Error('云存档接口尚未就绪，可重试或选择本机模式。');
+        if(!meaningful(local)&&records.some(r=>r.error||r.exists&&!r.data)&&!cloud)throw unavailable('持久备份暂时无法读取，未新建空档。');
+        if(cloudUnavailable&&!meaningful(local))throw unavailable('云存档接口尚未就绪，可重试或选择本机模式。');
         if(cloud){
-          let distant;try{distant=await remoteRead();}catch(e){cloudError=e.message;try{distant=await serverRead();if(distant){acceptedServer=hash(JSON.stringify(distant.keys));notice='已读取服务器备用进度';}}catch(serverError){cloudError+='；'+serverError.message;}if(!distant&&!meaningful(local))throw Error('云端备份暂时无法核对，请联网重试；没有创建或覆盖存档。 '+e.message);}
+          let distant;try{distant=await remoteRead(true);}catch(e){cloudError=e.message;try{distant=await serverRead();if(distant){acceptedServer=hash(JSON.stringify(distant.keys));notice='已读取服务器备用进度';}}catch(serverError){cloudError+='；'+serverError.message;}if(!distant&&!meaningful(local))throw unavailable('云端备份暂时无法核对，请联网重试；没有创建或覆盖存档。 '+e.message);}
           // “列表为空”也可能是平台记录暂不可见；新设备先核对已有备用，避免直接开空局。
           if(!distant&&!meaningful(local)&&fallback?.supported?.()){
             try{distant=await serverRead();if(distant)acceptedServer=hash(JSON.stringify(distant.keys));}
-            catch(e){throw Error('正在核对服务器备用进度，请联网重试；原记录未覆盖。 '+e.message);}
+            catch(e){throw unavailable('正在核对服务器备用进度，请联网重试；原记录未覆盖。 '+e.message);}
           }
           if(distant){
             seq=Math.max(seq,distant.seq||0);
             acceptedRemote=hash(JSON.stringify(distant.keys));
             const a=runOf(local),b=runOf(distant.keys);
-            if(!meaningful(local)){install(distant.keys);notice='已恢复云端进度';}
-            else if(needsChoice(local,distant.keys)){conflict={local,distant:distant.keys};return {ok:true,conflict:{localDay:a?.day||0,cloudDay:b?.day||0,localSoul:metaOf(local)?.soul||0,cloudSoul:metaOf(distant.keys)?.soul||0,localSlots:(metaOf(local)?.slots||[]).filter(Boolean).length,cloudSlots:(metaOf(distant.keys)?.slots||[]).filter(Boolean).length}};}
+            const localAccountNewer=(metaOf(local)?._accountRev||0)>(metaOf(distant.keys)?._accountRev||0);
+            if(!meaningful(local)||!a&&b&&localAccountNewer){
+              const restored={...distant.keys};
+              if(localAccountNewer)for(const key of accountKeys)restored[key]=local[key];
+              install(restored);notice='已恢复云端进度';
+            }
+            else if(needsChoice(local,distant.keys))return askChoice(local,distant.keys,'cloud');
           }
         }
-        if(!meaningful(capture())&&records.some(r=>r.error||r.exists&&!r.data))throw Error('设备备份尚未恢复，原记录已保留，请重试或导出诊断。');
+        if(!meaningful(capture())&&records.some(r=>r.error||r.exists&&!r.data))throw unavailable('设备备份尚未恢复，原记录已保留，请重试或导出诊断。');
         if(!deviceVerified){fs=null;cloud=null;localOnly=true;storage.setItem(LOCAL_ONLY,'1');notice='仅本机保存，设备备份尚未核对';}
         else storage.removeItem(LOCAL_ONLY);
         ready=true;return {ok:true};

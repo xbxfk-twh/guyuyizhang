@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* 皮肤包「可多选」复核（作者 2026-09-23："皮肤包改成可多选吧"）
 
    旧行为是单选：4 套各 50 魂点，花 200 点却只能用 1 套。
@@ -13,7 +14,7 @@ const path = require('path');
 const http = require('http');
 const os = require('os');
 const CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ROOT = process.env.GUYU_GAME_ROOT || 'C:\\Users\\34297\\Desktop\\孤屿遗章\\孤屿遗章-游戏 - 发布';
+const ROOT = process.env.GUYU_GAME_ROOT || path.resolve(__dirname, '../..', '孤屿遗章-游戏 - 发布');
 const OUT = path.join(__dirname, '_out', 'skins');
 const PORT = 9501;
 const PROFILE = path.join(os.tmpdir(), 'guyu_skin_' + process.pid);
@@ -55,6 +56,8 @@ const ck = (l, c, e) => { if (c) { ok++; console.log('  OK   ' + l + (e ? '  —
     Game.metaState().soul = 999;
     ['armory','seasons','accent','card'].forEach(id => Game.unlockSkin(id));
     Game.addItem('spear', 1, true);          // 装备图集里的一件，用来看 armory 上色
+    if(!Game.save().ok||!S._runId)return {__err:'合成存档写入失败'};
+    sessionStorage.setItem('skin-probe-run',S._runId);
     localStorage.setItem('guyuyizhang_skin', 'accent');   // ← 老格式：裸字符串
     return { owned: ['armory','seasons','accent','card'].map(id => Game.skinOwned(id)) };
   })()`);
@@ -68,9 +71,14 @@ const ck = (l, c, e) => { if (c) { ok++; console.log('  OK   ' + l + (e ? '  —
   const mig = await ev(`(async () => {
     const w = ms => new Promise(r => setTimeout(r, ms));
     const clk = x => { const e = document.querySelector(x); if (e) e.click(); };
-    clk('#btn-new'); await w(300); clk('.identity'); await w(300); clk('.identity'); await w(300); clk('.identity'); await w(1500);
+    // 重载后已有旅程。重开会进入覆盖确认，与这组迁移检查的目标相反。
+    for(let i=0;i<80&&!document.querySelector('#btn-load');i++)await w(100);
+    clk('#btn-load');
+    for(let i=0;i<80&&!Game.S();i++)await w(100);
+    if (!Game.S() || Game.S()._runId!==sessionStorage.getItem('skin-probe-run') || !Game.invCount('spear')) return {__err:'原旅程未正确恢复'};
+    await w(600);
     for (let i = 0; i < 8; i++) { const b = document.querySelector('#modal .modal-actions button, #modal #modal-close'); if (!b) break; b.click(); await w(180); }
-    Game.S().tut = null; Game.S().capacity = 999; Game.addItem('spear', 1, true);
+    Game.S().tut = null; Game.S().capacity = 999;
     return { accent: document.body.classList.contains('skin-accent'),
              存档值: localStorage.getItem('guyuyizhang_skin') };
   })()`);
@@ -141,7 +149,7 @@ const ck = (l, c, e) => { if (c) { ok++; console.log('  OK   ' + l + (e ? '  —
   ck('③ 深海琥珀：body 上有 skin-accent', eff.body类 === true);
   ck('③ 匠心彩绘：装备图集带 equipment-colored', eff.装备上色 === true);
   ck('③ 彩绘卡面：立绘走 identities-card 目录', /identities-card\//.test(eff.立绘 || ''), eff.立绘);
-  ck('③ 全彩地图包：孤岛地图用当前季节彩绘版（-color.png）', /-color\.png/.test(eff.地图 || ''), eff.地图);
+  ck('③ 全彩地图包：孤岛地图用当前季节彩绘版（-color.webp）', /-color\.webp/.test(eff.地图 || ''), eff.地图);
 
   await send('Page.captureScreenshot', { format: 'png' }).then(x => fs.writeFileSync(path.join(OUT, 'skins-multi.png'), Buffer.from(x.data, 'base64')));
 
@@ -175,7 +183,8 @@ const ck = (l, c, e) => { if (c) { ok++; console.log('  OK   ' + l + (e ? '  —
       const b = [...document.querySelectorAll('#modal [data-set^="skin:"]')].find(x => x.textContent.includes(n));
       return b ? b.classList.contains('active') : null; });
     const mx = document.querySelector('#modal .modal-x'); if (mx) mx.click(); await w(400);
-    clk('#nav [data-nav="map"]'); await w(1200);
+    if (!document.querySelector('#map-img')) clk('#nav [data-nav="map"]');
+    await w(1200);
     const mi = document.querySelector('#map-img');
     return { 全关后: after, body类: document.body.classList.contains('skin-accent'),
              地图: mi ? (mi.getAttribute('src') || '') : null, 存档值: localStorage.getItem('guyuyizhang_skin') };
@@ -183,7 +192,7 @@ const ck = (l, c, e) => { if (c) { ok++; console.log('  OK   ' + l + (e ? '  —
   console.log('⑤ 全部关闭：' + JSON.stringify(alloff));
   ck('⑤ 「墨白原味（全部关闭）」把四套一起关掉',
      Array.isArray(alloff.全关后) && alloff.全关后.every(v => v === false), JSON.stringify(alloff.全关后));
-  ck('⑤ 全关后界面回到无皮肤状态', alloff.body类 === false && /-mono\.png/.test(alloff.地图 || ''), JSON.stringify({ body: alloff.body类, 地图: alloff.地图 }));
+  ck('⑤ 全关后界面回到无皮肤状态', alloff.body类 === false && /-mono\.webp/.test(alloff.地图 || ''), JSON.stringify({ body: alloff.body类, 地图: alloff.地图 }));
 
   // ---- ⑥ 刷新后仍然记得多选组合 ----
   const persist = await ev(`(async () => {
@@ -196,15 +205,21 @@ const ck = (l, c, e) => { if (c) { ok++; console.log('  OK   ' + l + (e ? '  —
   const after = await ev(`(async () => {
     const w = ms => new Promise(r => setTimeout(r, ms));
     const clk = x => { const e = document.querySelector(x); if (e) e.click(); };
-    clk('#btn-new'); await w(300); clk('.identity'); await w(300); clk('.identity'); await w(300); clk('.identity'); await w(1500);
+    // 重载后已有旅程。重开会进入覆盖确认，与这组迁移检查的目标相反。
+    for(let i=0;i<80&&!document.querySelector('#btn-load');i++)await w(100);
+    clk('#btn-load');
+    for(let i=0;i<80&&!Game.S();i++)await w(100);
+    if (!Game.S() || Game.S()._runId!==sessionStorage.getItem('skin-probe-run') || !Game.invCount('spear')) return {__err:'原旅程未正确恢复'};
+    await w(600);
     for (let i = 0; i < 8; i++) { const b = document.querySelector('#modal .modal-actions button, #modal #modal-close'); if (!b) break; b.click(); await w(180); }
     Game.S().tut = null;
-    clk('#nav [data-nav="map"]'); await w(1200);
+    if (!document.querySelector('#map-img')) clk('#nav [data-nav="map"]');
+    await w(1200);
     const mi = document.querySelector('#map-img');
     return { 地图: mi ? (mi.getAttribute('src') || '') : null, body类: document.body.classList.contains('skin-accent') };
   })()`);
   console.log('⑥ 重载后：' + JSON.stringify(after));
-  ck('⑥ 重载后多选组合仍然生效（全彩地图包还在）', /-color\.png/.test(after.地图 || ''), after.地图);
+  ck('⑥ 重载后多选组合仍然生效（全彩地图包还在）', /-color\.webp/.test(after.地图 || ''), after.地图);
   ck('⑥ 重载后没开的深海琥珀不会自己冒出来', after.body类 === false);
 
   ck('全程无 JS 报错', errs.length === 0, errs.slice(0, 2).join(' | ') || '无');

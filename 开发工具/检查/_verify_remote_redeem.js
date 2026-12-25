@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* Rain-only hotspots and inventory touch interactions in independent Chrome profiles. */
 const {spawn}=require('child_process'),fs=require('fs'),path=require('path'),http=require('http'),os=require('os'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../..'),out=path.join(root,'回归测试/_out'),profile=fs.mkdtempSync(path.join(os.tmpdir(),'guyu-mobile-')),port=9648;
@@ -20,7 +21,9 @@ let passed=0,fail=0,ws,ch;const errors=[];
  const ready=async()=>{for(let i=0;i<80;i++){if(await ev(`(()=>{const e=document.querySelector('#scene-img');return e?.complete&&e.naturalWidth>0&&!document.querySelector('#loading');})()`))return;await sleep(100);}throw Error('场景图未就绪');};
 
 
- const tap=async selector=>{await sleep(260);await ev(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'nearest'})`);const q=await ev(`document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect().toJSON()`),x=q.x+q.width/2,y=q.y+q.height/2;await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});await sleep(260);};
+ const tap=async selector=>{
+    await require('../../回归测试/helpers/browser').revealNav(ev,selector,tap);
+    await sleep(260);await ev(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({block:'nearest'})`);const q=await ev(`document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect().toJSON()`),x=q.x+q.width/2,y=q.y+q.height/2;await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});await sleep(260);};
  const hold=async selector=>{await sleep(200);const q=await ev(`document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect().toJSON()`),x=q.x+q.width/2,y=q.y+q.height/2;await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});await sleep(620);await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});await sleep(250);};
 
 
@@ -39,7 +42,7 @@ let passed=0,fail=0,ws,ch;const errors=[];
  await ev(`document.querySelector('#redeem-code').value=${JSON.stringify(code)};`);await touchTap('#redeem-do');
  for(let i=0;i<80;i++){if(await ev(`Game.metaState().redeemed[${JSON.stringify(code)}]===1`))break;await sleep(250);}
  await check('真实HTTPS请求返回并成功保存邮件',`Game.metaState().redeemed[${JSON.stringify(code)}]===1&&Game.mailboxList().some(x=>x.soul===300&&x.adCoins===30)`);
- await check('手机邮件显示双币',`document.querySelector('#modal').textContent.includes('魂点 ×300 + 广告币 ×30')`);
+ await check('手机邮件显示双币',`document.querySelector('#modal').textContent.includes('魂点 ×300 + 星之点 ×30')`);
  await sleep(700);await touchTap('[data-claimmail]');await sleep(500);
  await check('真实触摸领取邮件准确到账',`Game.metaState().soul===${before.soul+300}&&Game.adCoinBalance()===${before.coins+30}`);
  await shot('remote-redeem-mobile-claimed.png');

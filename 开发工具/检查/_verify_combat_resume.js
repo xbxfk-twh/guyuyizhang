@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* Real independent Chrome checks: challenge selection, soul workshop and boss. */
 const {spawn}=require('child_process'),fs=require('fs'),path=require('path'),http=require('http'),os=require('os'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../..'),out=path.join(root,'回归测试/_out'),profile=fs.mkdtempSync(path.join(os.tmpdir(),'guyu-mobile-')),port=9608;
@@ -20,13 +21,24 @@ let passed=0,fail=0,ws,ch;const errors=[];
  for(const [w,h] of [[667,375],[1366,768]]){
  await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:w<1000});
  await send('Page.navigate',{url:require('url').pathToFileURL(path.join(root,'孤屿遗章-游戏 - 发布/index.html')).href});await sleep(4000);
- await ev("Game.newGame('fisher','normal');Game.S().tut=null;Game.S().capacity=999;Game.S().furniture.shelf=true;Game.addItem('spear',1,true);Game.equipToSlot('spear','weapon');UI.begin();Game.startFight(ENEMIES.wolf,true);Game.save();");
+ await ev("Game.newGame('fisher','normal');Game.S().tut=null;Game.S().capacity=999;Game.S().furniture.shelf=true;Game.addItem('spear',1,true);Game.equipToSlot('spear','weapon');UI.begin();Game.startFight({...ENEMIES.wolf,spd:1},true);Game.fightAction('move','left');Game.save();");
  await send('Page.reload');await sleep(4000);await ev("document.querySelector('#btn-load').click()");await sleep(3000);
  await check('营地战斗读档恢复战场 '+w,"!!Game.S().combat && !!document.querySelector('.battle-board') && !!document.querySelector('[data-fact=attack]')");
+ await check('存档重载保留玩家和敌人格子 '+w,`(()=>{
+   const C=Game.S().combat,f=CombatField.open(C),p=f.enemies.get(C.enemies[0]);
+   return f.player.lane===0&&f.player.depth===2&&p.lane===1&&p.depth===3;
+ })()`);
  await shot('combat-resume-'+w+'.png');
  await ev("document.querySelector('[data-nav=equip]').click();document.querySelector('[data-nav=inv]').click();document.querySelector('[data-nav=map]').click();");
  await check('底部入口不能覆盖活动战场 '+w,"!!document.querySelector('.battle-board') && !document.querySelector('[data-eqpick]') && !Game.warehouseAccessCheck(true).ok && !Game.setFocus('gather').ok && !Game.equipToSlot('spear','weapon').ok");
- await ev("Game.S().combat.smoke=true;document.querySelector('[data-fact=flee]').click()");await sleep(3200);
+ await ev("Game.S().combat.smoke=true");
+ for(let depth=1;depth>=0;depth--){
+   await ev("document.querySelector('.board-player.self').click();document.querySelector('[data-move=back]').click()");
+   for(let i=0;i<50&&!await ev("CombatField.open(Game.S().combat).player.depth==="+depth+
+     "&&!!document.querySelector('[data-fact=attack]:not(:disabled)')");i++)await sleep(100);
+ }
+ for(let i=0;i<30&&!await ev("CombatField.open(Game.S().combat).player.depth===0&&!!document.querySelector('[data-fact=flee]:not(:disabled)')");i++)await sleep(100);
+ await ev("document.querySelector('[data-fact=flee]').click()");await sleep(3200);
  await check('逃跑后清空战斗且营地三项操作恢复 '+w,"!Game.S().combat && !document.querySelector('.battle-board') && Game.warehouseAccessCheck(true).ok && Game.setFocus('gather').ok && Game.equipToSlot('spear','weapon').ok");
  await ev("document.querySelector('[data-nav=equip]').click();document.querySelector('[data-unequip-slot=weapon]').click();");
  await check('结束战斗后装备页实际卸下 '+w,"!Game.S().equipment.weapon && !!document.querySelector('[data-equipped-slot=weapon]')");

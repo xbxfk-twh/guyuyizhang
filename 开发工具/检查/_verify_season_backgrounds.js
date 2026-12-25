@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* 负面状态徽标复核（作者 2026-09-23 反馈"负面状态怎么还是没有显示"）
 
    根因是 CSS：窄屏媒体查询里写着 `#status-badges { display: none; }`，
@@ -12,7 +13,7 @@ const path = require('path');
 const http = require('http');
 const os = require('os');
 const CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ROOT = process.env.GUYU_GAME_ROOT || 'C:\\Users\\34297\\Desktop\\孤屿遗章\\孤屿遗章-游戏 - 发布';
+const ROOT = process.env.GUYU_GAME_ROOT || path.resolve(__dirname, '../..', '孤屿遗章-游戏 - 发布');
 const OUT = path.join(__dirname, '_out', 'season-backgrounds');
 const PORT = 9498;
 const PROFILE = path.join(os.tmpdir(), 'guyu_badge_' + process.pid);
@@ -56,8 +57,8 @@ const SIZES = [
   const seasons=['spring','summer','autumn','winter'];
   for(let i=0;i<4;i++){
     await ev(`Game.S().day=${1+i*15}; UI.render();`); await sleep(400);
-    await ev(`window.__waitMap('${seasons[i]}-mono.png')`);
-    ck(seasons[i]+' monochrome',await ev(`(()=>{const i=document.querySelector('#map-img');return i.src.endsWith('${seasons[i]}-mono.png')&&i.style.filter.includes('grayscale(1)')&&i.complete&&i.naturalWidth>0})()`));
+    await ev(`window.__waitMap('${seasons[i]}-mono.webp')`);
+    ck(seasons[i]+' monochrome',await ev(`(()=>{const i=document.querySelector('#map-img');return i.src.endsWith('${seasons[i]}-mono.webp')&&i.style.filter.includes('grayscale(1)')&&i.complete&&i.naturalWidth>0})()`));
   }
   ck('free map pack leaves existing soul unchanged',await ev(`(()=>{Game.metaState().soul=49;Game.markBatchTipSeen();const r=Game.unlockSkin('seasons');return r.ok&&r.cost===0&&Game.metaState().soul===49&&Game.skinOwned('seasons')})()`));
   await ev(`document.querySelector('#nav [data-nav="save"]').click();`);await sleep(200);
@@ -70,8 +71,8 @@ const SIZES = [
   await ev(`document.querySelector('#modal-close')?.click();document.querySelector('#nav [data-nav="map"]').click();`);
   for(let i=0;i<4;i++){
     await ev(`Game.S().day=${1+i*15}; UI.render();`); await sleep(400);
-    await ev(`window.__waitMap('${seasons[i]}-color.png')`);
-    ck(seasons[i]+' color',await ev(`(()=>{const i=document.querySelector('#map-img');return i.src.endsWith('${seasons[i]}-color.png')&&!i.style.filter.includes('grayscale')&&i.complete&&i.naturalWidth>0})()`));
+    await ev(`window.__waitMap('${seasons[i]}-color.webp')`);
+    ck(seasons[i]+' color',await ev(`(()=>{const i=document.querySelector('#map-img');return i.src.endsWith('${seasons[i]}-color.webp')&&!i.style.filter.includes('grayscale')&&i.complete&&i.naturalWidth>0})()`));
   }
   await ev(`Game.S().minute=23*60;UI.render()`);
   ck('night dark',await ev(`document.querySelector('#map-img').style.filter.includes('brightness(0.5)')`));
@@ -89,12 +90,12 @@ const SIZES = [
   ck('ownership and balance survive reload',await ev(`Game.skinOwned('seasons')&&Game.metaState().soul===49`));
   await ev(`Game.newGame('fisher','normal');Game.S().tut=null;UI.begin()`);await sleep(1400);
   await ev(`document.querySelector('#nav [data-nav="map"]').click()`);await sleep(500);
-  ck('new run keeps selected color skin',await ev(`document.querySelector('#map-img').src.endsWith('spring-color.png')`));
+  ck('new run keeps selected color skin',await ev(`document.querySelector('#map-img').src.endsWith('spring-color.webp')`));
   await ev(`document.querySelector('#nav [data-nav="save"]').click();document.querySelector('[data-savemenu=settings]').click()`);
   // ⚠️ 契约变更：单选时代"墨白原味"是一个可选皮肤；多选时代它是「全部关闭」的复位按钮，
   //    按钮文案变成「墨白原味（全部关闭）」，所以用 includes 而不是全等匹配。
   await ev(`Array.from(document.querySelectorAll('button')).find(b=>b.textContent.includes('墨白原味')).click();document.querySelector('#modal-close')?.click();document.querySelector('#nav [data-nav="map"]').click()`);await sleep(400);
-  ck('switch back to free monochrome',await ev(`document.querySelector('#map-img').src.endsWith('spring-mono.png')&&Game.metaState().soul===49`));
+  ck('switch back to free monochrome',await ev(`document.querySelector('#map-img').src.endsWith('spring-mono.webp')&&Game.metaState().soul===49`));
   ck('no runtime errors',errs.length===0,errs.join(' | '));
   ws.close();ch.kill();console.log('RESULT:'+(bad.length?'FAIL':'PASS'));process.exit(bad.length?1:0);
 })();

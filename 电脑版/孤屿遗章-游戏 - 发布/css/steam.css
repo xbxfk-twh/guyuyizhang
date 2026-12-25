@@ -1,0 +1,265 @@
+/* Steam PC · 黑墨底、纸白字、铜色键帽。场景使用剩余空间，不覆盖热点。 */
+.steam-stamp{position:absolute;left:2vw;bottom:3vh;font:600 12px/1.4 system-ui;letter-spacing:.12em;color:#ffefd0;background:#181711d9;padding:6px 11px;border-left:2px solid #d9b471;z-index:3}
+.pc-guide{max-width:570px;margin:auto;line-height:1.65}
+.pc-guide div{display:grid;grid-template-columns:92px 1fr;padding:6px 2px;border-bottom:1px solid #342f252b}
+.pc-guide kbd{font:600 14px/1.5 system-ui}
+.steam-pc button:enabled{cursor:pointer}
+.steam-pc :is(button,input,select,[tabindex]):focus-visible{outline:2px solid #cd9939!important;outline-offset:-3px;box-shadow:inset 0 0 0 4px #1119}
+@media (min-width:900px) and (min-height:510px) {
+  .steam-pc{--pc-size:calc(clamp(14px, .9vw, 21px) * var(--pc-text,1));--pc-dock:clamp(48px,6.1vh,72px)}
+  body:has(#main){--navh:var(--pc-dock)}
+  #app:has(> #main){padding-bottom:var(--pc-dock)}
+  #app #nav-tools.pc-dock{inset:auto 0 0;justify-content:center;align-items:center;height:var(--pc-dock);background:linear-gradient(#24231c,#10100d);border-top:1px solid #937b4e;box-sizing:border-box;z-index:22}
+  #app #nav-tools.pc-dock :is(#nav-toggle,#nav-shade),#app #scene-map{display:none}
+  #app #nav-tools.pc-dock #nav{display:flex;justify-content:center;max-width:none;width:min(97vw,1380px);height:100%;margin:0;padding:0;background:none;border:0;box-shadow:none;animation:none}
+  #app .pc-dock #nav button{flex:1 1 0;flex-direction:row;min-height:0;gap:clamp(6px,.6vw,16px);padding:2px 5px;font-size:var(--pc-size);border-radius:0}
+  #app .pc-dock #nav button[data-nav=quick]{flex-grow:1.16}
+  #app .pc-dock #nav button::after{content:attr(data-key);padding:2px 6px;border:1px solid #eacc915e;border-radius:4px;color:#ead4a5;font:500 max(12px,.76em)/1.3 system-ui;background:#0c0b09;box-shadow:0 2px #a2835233}
+  #app .pc-dock #nav button:hover{background:#f7e4bb1a;color:#fff}
+  #app .pc-dock #nav button:active{background:#e6d8b9;color:#171711}
+  #app:has(#modal.open,#busy.open) #nav-tools.pc-dock{visibility:hidden}
+  #app #log.overlap{bottom:var(--pc-dock);font-size:var(--pc-size)}
+  #app #objective{font-size:var(--pc-size)}
+  #app #main :is(#scene-wrap,#map-wrap){cursor:grab}
+  #app #main :is(#scene-wrap,#map-wrap):active{cursor:grabbing}
+  #app .modal-content{scrollbar-width:thin;scrollbar-color:#74674c #0001}
+  #app .modal-content:not(.combat-modal,.ending-modal) .modal-title{font-size:clamp(19px,1.35vw,30px)}
+  #app .modal-content :is(.tabs .tab,.modal-actions button){font-size:var(--pc-size);min-height:36px}
+  #app .modal-content:not(.combat-modal) .modal-x{width:36px;height:36px;font-size:22px}
+}
+
+.pc-inspector{display:none}
+@media (min-width:900px) and (min-height:510px){
+ .steam-pc #app:has(#main){--topbar-height:clamp(38px,4.4vh,56px)}
+ #app #topbar{padding-inline:1vw;gap:12px;font-size:var(--pc-size)}
+ #app #topstats{gap:clamp(5px,.68vw,18px);--stat-width:clamp(27px,3.6vw,80px)}
+ #app #topbar .stat{height:calc(var(--topbar-height) - 6px);gap:4px}
+ #app #topbar .stat-num,#app #topbar .badge,#app #cap,#app #topbar .top-temp{font-size:max(13px,calc(var(--pc-size) - 1px))}
+ #app #topbar .stat-name,#app #topbar .stat-name svg{width:16px;height:16px}
+ #app #topbar .stat-bar{height:7px}
+ #app #topbar .badge{min-height:26px;padding-inline:7px}
+ #app #hud-bottomright :is(#btn-rest,#btn-rest-h){min-height:36px;font-size:var(--pc-size)}
+ #app #main :is(.hot-label,.build-plate,.act-name){font-size:calc(clamp(15px,1.16vw,25px) * var(--pc-text,1))}
+#app #scene-actions .action-btn .act-name, #app #main #scene-name, #app #rest-bar button {font-size:var(--pc-size)}
+#app #map-caption{font-size:var(--pc-size)}
+ #app #main .arrow-label{font-size:clamp(15px,1.1vw,22px)}
+ #app #title-screen .title-utility button,#app #title-screen .language-control{min-height:34px;font-size:var(--pc-size)}
+ #app #title-btns button{min-height:46px;font-size:clamp(17px,1.15vw,24px)}
+ #app #modal .work-modal{width:clamp(860px,86vw,1640px);max-width:96vw;max-height:calc(100dvh - var(--topbar-height) - 16px)}
+ #app #modal .work-modal .work-head{min-height:48px;padding-inline:18px 54px;align-items:center}
+ #app #modal .work-modal>.modal-x{top:6px;right:9px}
+ #app #modal .work-modal .work-body{padding:clamp(10px,1vw,22px);gap:14px}
+ #app #modal .work-modal :is(.tab,[data-player-panel],.recipe-mats,.recipe-out,.mini-btn,.loadout-card,.equip-txt,.loadout-label,.work-group,.work-scroll .hint){font-size:var(--pc-size);line-height:1.45}
+ #app #modal .work-modal :is([data-player-panel],.panel-jump,[data-sort-inv]){min-height:36px;padding-inline:12px;min-width:38px}
+ #app #modal .work-modal .work-side .tab{min-height:42px}
+ #app #modal [data-panel="equip"] .work-side{width:max(68px,calc(var(--pc-size)*3.9));flex-basis:max(68px,calc(var(--pc-size)*3.9))}
+ #app #modal [data-equiptab]{padding-inline:4px;letter-spacing:0}
+ #app #modal .work-modal .recipe-name{font-size:calc(var(--pc-size) + 3px)}
+ #app #modal .work-modal .recipe-actions button{min-height:36px;padding-block:6px}
+ #app #modal .work-modal .loadout-card{min-height:clamp(68px,8.4vh,108px)}
+ #app #modal .work-modal .loadout-card :is(small,b){font-size:max(13px,.92em)}
+ #app #modal [data-panel=inv] .inventory-side{flex:0 0 clamp(82px,7vw,132px)}
+ #app #modal [data-panel=inv] .inv-grid{grid-template-columns:repeat(auto-fill,minmax(clamp(87px,6.7vw,126px),1fr));gap:9px}
+ #app #modal [data-panel=inv] .inv-item{--item-art-size:clamp(55px,4.8vw,88px);min-height:clamp(94px,7.3vw,132px)}
+ #app #modal .inventory-modal .inv-item :is(.inv-name,.inv-qty){font-size:max(13px,calc(var(--pc-size) - 1px))}
+ #app #modal [data-panel=inv] .inv-item.pc-preview{outline:2px solid var(--ink);outline-offset:-2px}
+ #app #modal .pc-inspector{display:flex;flex-direction:column;align-items:center;overflow:auto;box-sizing:border-box;flex:0 0 26%;padding:clamp(14px,1.6vw,28px);border-left:1px solid var(--ui-rule);background:#8675490b;line-height:1.7;font-size:var(--pc-size)}
+ #app #modal .pc-inspector>.item-icon{width:min(11vw,20vh);height:min(11vw,20vh);object-fit:contain;flex:none;mix-blend-mode:multiply}
+ #app #modal .pc-inspector h3{font-size:1.4em;letter-spacing:.06em;margin:12px auto 4px}
+ #app #modal .pc-inspector p{align-self:stretch;overflow-wrap:anywhere;text-wrap:balance;margin-block:.8em}
+ #app #modal .pc-inspector small{display:grid;grid-template-columns:max-content 1fr;gap:.42em .7em;align-items:center;align-self:stretch;margin-top:auto;border-top:1px solid var(--ui-rule);padding-top:.8em;font-size:max(13px,.87em);line-height:1.35;text-wrap:balance}
+ #app #modal .pc-inspector kbd{font:500 .9em/1.4 system-ui;letter-spacing:.02em;text-align:center;border:1px solid var(--ui-rule);border-radius:3px;padding:.05em .4em;box-shadow:0 1px var(--ui-rule);background:var(--paper)}
+ /* 看清探索现场的插画和代价。高度随视口增长，宽屏不再无限拉长。 */
+ #app #modal :is(.companion-dialog,.field-dialog){
+   width:min(82vw,137vh,1340px);height:min(70vh,46vw,738px);max-width:96vw;
+   font-size:calc(clamp(16px,min(1.45vw,2.42vh),24px) * var(--pc-text,1));
+ }
+ #app #modal .companion-dialog :is(.pet-panel,p){font-size:inherit}
+ #app #modal .companion-dialog :is(small,.companion-cost span){font-size:.92em}
+ #app #modal .companion-dialog .companion-cost{gap:.5em 1em}
+ #app #modal .companion-dialog .companion-cost .item-icon{width:2em;height:2em}
+ #app #modal .companion-dialog section{padding-inline:7%}
+ #app #modal .companion-dialog .pet-panel{padding-block:2.5% 5%}
+ #app #modal .companion-dialog .pet-pages button{flex-basis:5.4em}
+ #app #modal .companion-dialog :is(h3,strong){text-wrap:balance;font-size:1.48em}
+ #app #modal .companion-dialog strong{font-size:1.84em}
+ #app #modal .companion-dialog .companion-primary{font-size:inherit;min-height:2.5em;padding-inline:1.1em}
+ #app #modal .field-story p{text-wrap:pretty}
+ #app #modal .companion-dialog p{text-wrap:balance}
+ #app #modal :is(.game-menu,.game-menu-body,.game-menu-grid) button{min-height:42px;font-size:var(--pc-size)}
+ #app #modal .battle-board{--journal-width:clamp(160px,17vw,358px)}
+ .board-player.fallen img {opacity:.45}
+ .board-player.fallen::after {content:"✚";position:absolute;inset:0;display:grid;place-items:center;border-radius:50%;background:var(--battle-danger);color:var(--paper);opacity:.92;font-size:clamp(18px,2.4vw,36px)}
+ .battle-header .battle-assist {flex:none; padding:6px 12px; min-height:34px; font-size:var(--pc-size); background:var(--ink); color:var(--paper); border:1px solid var(--battle-rule);}
+ #battle-summary.crew-alert {color:var(--battle-danger);font-weight:600;}
+ #app #modal .battle-board :is(.battle-header,.fight-log,.tg-hp,.tg-name,.enemy-intent){font-size:var(--pc-size)}
+ #app #modal .battle-board .battle-command-tools{gap:10px}
+ #app #modal .battle-command-tools button::after{position:absolute;right:100%;top:50%;transform:translateY(-50%);padding:2px 5px;background:#262318;color:#ffe8ad;border:1px solid #ddc288;line-height:1.2;font-size:13px;border-radius:4px;pointer-events:none}
+ #app #modal .battle-command-tools [data-fact=skills]::after{content:'Q'}
+ #app #modal .battle-command-tools [data-fact=item]::after{content:'F'}
+ #app #modal :is([data-savemenu],.work-modal button,.merchant-goods button):enabled:hover:not(.active,.lockedb){box-shadow:inset 0 0 0 2px #97753e}
+}
+@media(min-width:1700px) and (min-height:850px){
+ #app #modal .work-modal{height:87vh}
+ #app #modal .warehouse-dual-modal .inv-grid{grid-template-columns:repeat(auto-fill,minmax(94px,1fr))}
+ #app #modal .warehouse-dual-modal .inv-item{min-height:100px;--item-art-size:66px}
+ #app #modal .modal-content:not(.combat-modal,.work-modal,.ending-modal){font-size:var(--pc-size)}
+}
+
+.pc-keyboard{width:min(480px,80vw);padding:18px 32px 24px;background:var(--paper);color:var(--ink);border:1px solid #ad9b76;max-height:78dvh;overflow:auto;box-shadow:0 16px 80px #0008;font-size:clamp(14px,1vw,19px)}
+.pc-keyboard::backdrop{background:#0b0b08aa}
+.pc-keyboard button{width:100%;padding:10px;background:var(--ink);color:var(--paper);font:inherit}
+#app .steam-stamp{border:0;border-left:2px solid #d9b471}
+#app .steam-stamp:hover{background:#f3e7cd;color:#211e16}
+@media(min-width:900px) and (min-height:510px){
+ #app #modal .modal-content[data-panel=savemenu]{width:clamp(830px,66vw,1320px)}
+ #app #modal .game-menu-group button{min-height:clamp(44px,5vh,68px);font-size:var(--pc-size)}
+ #app #modal .game-menu-group h3{font-size:max(13px,.88em)}
+ #app #modal .game-menu{grid-template-columns:25% 1fr}
+ #app #modal .game-menu-index{padding:clamp(25px,2.4vw,60px)}
+ /* PC 装备按双手、穿戴、工具与背包、神物排列。插图随卡片缩放。 */
+ #app #modal .loadout-overview{
+   --gear-gap:clamp(7px,.7vw,14px);
+   --pc-size:calc(clamp(14px,1.22vw,22px) * var(--pc-text,1));
+   --gear-art:clamp(45px,min(5.1vw,9.4vh),108px);
+   grid-template-columns:minmax(0,1fr) 25%;
+   grid-template-rows:auto auto;
+   min-height:100%; gap:clamp(10px,1.75vh,24px) calc(var(--gear-gap) * 1.6)
+ }
+ #app #modal .loadout-gear{grid-template-columns:repeat(6,minmax(0,1fr));gap:var(--gear-gap);grid-auto-rows:auto;align-content:stretch}
+ #app #modal .loadout-row{grid-column:span 2;position:relative;min-height:clamp(78px,12.5vh,156px)}
+ #app #modal .loadout-row:nth-child(-n+2){grid-column:span 3;--gear-art:clamp(57px,min(6.8vw,11.5vh),125px)}
+ #app #modal .loadout-row>.mini-btn{position:absolute;right:2px;top:1px;min-height:30px;min-width:0;padding:3px 7px;font-size:max(12px,.8em);border:0;color:var(--ui-muted)}
+ #app #modal .work-modal .loadout-pick{
+   grid-template-columns:var(--gear-art) minmax(0,1fr);grid-template-rows:1fr auto 1fr;
+   align-content:center;padding:clamp(5px,.8vw,16px);gap:3px clamp(6px,.75vw,14px);font-size:var(--pc-size)
+ }
+ #app #modal .loadout-pick:not(:has(.equip-dur)){grid-template-rows:1fr 1fr 0}
+ #app #modal .loadout-pick:not(:has(.equip-dur)) .equip-txt{align-self:start}
+ #app #modal .loadout-pick>b{grid-column:2;grid-row:1;align-self:end;color:var(--ui-muted);font-size:max(12px,.85em);line-height:1.3;padding-right:3.2em}
+ #app #modal .loadout-pick .item-icon{grid-column:1;grid-row:1/4}
+ #app #modal .work-modal .loadout-pick .equip-txt{grid-column:2;grid-row:2;font-weight:700;font-size:1.12em;line-height:1.35;white-space:normal;overflow:visible}
+ #app #modal .work-modal .loadout-pick .equip-dur{grid-row:3;grid-column:2;align-self:start;font-size:max(12px,.9em);white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.5;font-variant-numeric:tabular-nums}
+ #app #modal .loadout-lower{align-self:stretch;gap:clamp(9px,1.55vh,20px)}
+ #app #modal .loadout-lower>section{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;align-items:stretch;gap:clamp(5px,.85vh,14px)}
+ #app #modal .loadout-label{display:flex;align-items:center;gap:1em;font-size:var(--pc-size);line-height:1.3}
+ #app #modal .loadout-label::after{content:'';height:1px;background:var(--ui-rule);flex:1;opacity:.6}
+ #app #modal :is(.loadout-tools,.loadout-relics){gap:var(--gear-gap)}
+ #app #modal .work-modal .loadout-slot{
+   grid-template-columns:var(--gear-art) minmax(0,1fr);align-content:center;grid-template-rows:1fr 1fr;
+   min-height:clamp(68px,11.2vh,144px);min-width:0;gap:5px var(--gear-gap);font-size:var(--pc-size);
+   padding:clamp(5px,.65vw,14px);color:var(--ink)
+ }
+ #app #modal .loadout-overview :is(.loadout-slot,.loadout-pick)>.item-icon{
+   display:grid;place-items:center;object-fit:contain;width:var(--gear-art);height:var(--gear-art);margin:0;
+   font-size:1.55em;color:var(--ui-muted);font-weight:400
+ }
+ #app #modal .loadout-slot :is(b,small){font-size:1em;white-space:normal;overflow:visible;line-height:1.3;overflow-wrap:anywhere}
+ #app #modal .loadout-slot>b{align-self:end}
+ #app #modal .loadout-slot>small{align-self:start;font-size:max(12px,.92em);font-variant-numeric:tabular-nums}
+ #app #modal .loadout-slot>small:empty{display:none}
+ #app #modal .loadout-slot:not(:has(small:not(:empty)))>b{grid-row:span 2;align-self:center}
+ #app #modal .loadout-overview :is(.loadout-slot.vacant,.loadout-row:has(.slot-empty-icon)){background:transparent;border:1px dashed color-mix(in srgb,var(--ink) 22%,transparent);box-shadow:none}
+ #app #modal .loadout-overview :is(button.loadout-slot,.loadout-row button):is(:focus-visible,:hover):enabled{background:var(--paper);box-shadow:inset 0 0 0 2px var(--ui-rule)}
+ #app #modal .loadout-card .art-caption{font-size:calc(var(--pc-size) * 1.36);padding-bottom:1em}
+ html[data-language="en"] #app #modal [data-panel="equip"] .work-side{width:calc(var(--pc-size)*5);flex-basis:calc(var(--pc-size)*5)}
+ html[data-language="en"] #app #modal .loadout-overview{--pc-size:calc(clamp(14px,1.08vw,21px) * var(--pc-text,1));grid-template-areas:"gear portrait" "slots slots";grid-template-columns:minmax(0,1fr) 24%}
+ html[data-language="en"] #app #modal .work-modal .loadout-pick {grid-template-rows:auto 1fr auto;align-content:center;gap:3px var(--gear-gap)}
+ html[data-language="en"] #app #modal .loadout-pick>b{grid-column:1/-1;align-self:start;padding:0 0 .18em;font-weight:500;letter-spacing:0}
+ html[data-language="en"] #app #modal .loadout-pick .item-icon{grid-row:2/4}
+ html[data-language="en"] #app #modal .work-modal .loadout-pick :is(.equip-dur,.equip-txt){line-height:1.3;letter-spacing:0;word-break:normal;overflow-wrap:anywhere}
+ html[data-language="en"] #app #modal .work-modal .loadout-pick .equip-txt{font-size:1em}
+ html[data-language="en"] #app #modal .loadout-row>.mini-btn{font:500 max(12px,calc(var(--pc-size) * .78))/1.25 system-ui;letter-spacing:0;padding:3px 6px;min-height:27px}
+ html[data-language="en"] #app #modal .loadout-slot :is(b,small){letter-spacing:0;word-break:normal}
+ #app #modal .battle-board #fight-targets .hp-line.target{max-width:min(39vw,62vh);grid-template-rows:minmax(0,1fr) 1.45em 6px 1.4em 1.65em;font-size:var(--pc-size)}
+ #app #modal .battle-board .battle-header :is(#battle-round,#fight-status,#battle-summary,#battle-buffs){font-size:var(--pc-size)}
+ #app #modal .battle-board .battle-command-tools button{width:clamp(44px,3vw,74px);height:clamp(44px,3vw,74px)}
+ #app #modal :is(.help-item,.help-item>span,.help-item>b,.set-inline .mini-btn,.item-desc,.merchant-goods .mini-btn,.overlay-text,.mail-body){font-size:var(--pc-size);line-height:1.55}
+ #app #modal .set-inline .mini-btn{min-height:36px}
+ #app #modal [data-panel=settings]{width:min(84vw,1080px)}
+ #app #modal .item-detail-modal{width:min(68vw,880px)}
+ #app #topbar .stat-num,#app #topbar .badge,#app #cap,#app #topbar .top-temp,#app #topbar{font-size:clamp(13px,.89vw,21px)}
+ #app .pc-dock #nav button{font-size:min(var(--pc-size),1.48vw)}
+ #app .pc-dock #nav button[data-nav=quick]{flex-grow:1.43}
+ #app .pc-dock #nav{width:min(97vw,1770px)}
+}
+
+.pc-route-cost{white-space:pre-line;position:absolute;z-index:35;pointer-events:none;max-width:min(38vw,420px);font-size:var(--pc-size,14px);line-height:1.5;color:#faeac6;background:#191910f5;padding:7px 13px;border:1px solid #bcab82;border-radius:4px;box-shadow:0 2px 12px #13110a6b}
+body:has(#modal.open,#busy.open,.travel-layer) .pc-route-cost,body.on-map #tut,body.modal-open #tut{display:none}
+#app #main :is(.map-arrow,.hotspot):focus-visible{outline:0!important;box-shadow:none}
+#app #main :is(.map-arrow,.hotspot):focus-visible :is(.arrow-label,.hot-label){background:#13140e;color:#fff3cf;outline:2px solid #ffdb8d;outline-offset:1px;box-shadow:0 0 0 5px #1c150bcc}
+#app #main :is(.map-arrow,.hotspot):focus-visible{z-index:28}
+#app #map-arrows .map-arrow .arrow-label:lang(en){text-transform:capitalize}
+#app #map-arrows .map-arrow.here .arrow-label:lang(en)::after{content:' · Here';font-size:.78em}
+#app #main .map-arrow:hover .arrow-label{box-shadow:0 0 0 2px #f4d99e}
+.pc-keyboard .pc-guide div{grid-template-columns:102px 1fr}
+/* 桌面拾取提示留在画面上三分之一处。按视窗与阅读比例放大，避让热点。 */
+.steam-pc #item-gains {
+  --gain-ms:1320; --gain-art:clamp(64px,min(5.5vw,9vh),116px);
+  font-size:max(clamp(21px,1.45vw,34px),calc(var(--pc-size,16px) * 1.35));
+}
+
+/* 房间里的第一个共同目标，双栏分别交代材料和时间。 */
+#app #modal :is([data-panel="roomSession"],[data-panel="roomBox"]) {
+  width:min(83vw,1220px); max-width:94vw; max-height:calc(100dvh - var(--topbar-height) - 18px);
+  font-size:calc(clamp(14px,min(1.22vw,2.2vh),21px) * var(--pc-text,1));
+}
+#app #modal .camp-update { color:var(--ink); border-inline-start:2px solid var(--ui-muted); padding-inline-start:.65em; font-size:.93em; line-height:1.5; text-wrap:balance; }
+#app .room-quantities .camp-update { margin-inline-end:auto; }
+#app .room-quantities .mini-btn { flex-shrink:0; }
+#app .room-summary .mini-btn { flex-shrink:0; min-height:2.35em; font-size:inherit; }
+#app .room-invite { display:flex; gap:.55em; align-items:center; flex-wrap:wrap; }
+#app #room-code { font:700 1.05em Consolas,monospace; letter-spacing:.1em; -webkit-user-select:all; user-select:all; }
+#app #room-scene-status .peer-badge { display:flex; align-items:center; min-width:0; min-height:32px; padding:0 8px; margin:0; color:inherit; background:none; border:0; font:inherit; }
+#app #room-scene-status .peer-badge[data-invite] { color:#ffe6b9; border:1px solid currentColor; gap:.65em; font-size:1.15em; background:rgba(25,22,16,.82); }
+#app #room-scene-status .peer-badge[data-invite]::after { content:""; width:.42em; height:.42em; border:solid currentColor; border-width:1px 1px 0 0; transform:rotate(45deg); margin-right:.2em; }
+#app #room-scene-status .peer-badge:hover { color:#ffdfa3; }
+#app .shared-camp { display:grid; grid-template-columns:1fr 1fr; gap:1em; margin:1em 0; }
+.shared-camp .camp-art[hidden] { display:none; }
+.shared-camp .camp-art[hidden] + article { grid-column:1 / -1; }
+.shared-camp article { display:flex; flex-direction:column; background:var(--tile); border:1px solid #80735477; padding:1em; gap:.6em; }
+.shared-camp h3 { margin:0; font-size:1.25em; }
+.shared-camp p { margin:0; line-height:1.5; }
+.shared-camp .camp-art { background:linear-gradient(112deg,var(--paper) 23%,transparent),url(../assets/img/build/shelter-frame.webp) right .6em top .4em/43% auto no-repeat; background-blend-mode:normal,luminosity; }
+.shared-camp .camp-art p { background:color-mix(in srgb,var(--paper) 87%,transparent); padding:.2em; }
+.shared-camp.sheltered .camp-art { background-image:linear-gradient(112deg,var(--paper) 23%,transparent),url(../assets/img/build/shelter-roof.webp); }
+#hotspots [data-hotspot="sharedShelter"] {
+  height:clamp(62px,min(19%,10vw),175px);
+}
+#hotspots [data-hotspot="sharedShelter"] .hot-label { top:88%; }
+#hotspots [data-hotspot="sharedShelter"] .hot-prop-art { filter:grayscale(1) drop-shadow(0 3px 2px #17140e58); }
+#app #room-scene-status button[hidden] { display:none; }
+#app #room-scene-status .room-route { background:transparent; color:inherit; border:1px solid currentColor; font:inherit; min-height:32px; }
+#app .camp-errand :is(.hot-label,.arrow-label) { outline:2px solid #efcd89; outline-offset:1px; }
+#app .map-arrow.friend-in-fight .arrow-label::before { content:'⚔'; color:#ffdfab; }
+#app .camp-cost { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.4em; margin-top:auto; }
+#app .camp-cost button { display:grid; grid-template-columns:3.2em 1fr; gap:0 .7em; text-align:left; align-items:center; padding:.3em; font:inherit; background:var(--paper); color:var(--ink); }
+#app .camp-cost button[data-errand] { display:block; text-align:center; padding:.45em; font-size:.93em; }
+#app .camp-cost button[data-errand][aria-pressed="true"] { color:var(--paper); background:var(--ink); }
+#app .camp-cost button[data-roof]:has(+ [hidden]) {grid-column:1/-1;}
+#app .camp-cost button span:not(.item-icon) { display:flex; justify-content:space-between; }
+#app .camp-cost button .item-icon { grid-row:1/3; width:3.2em; height:3.2em; }
+#app .camp-cost button:disabled { opacity:.8; }
+#app .camp-cost button:not(:disabled):hover { box-shadow:inset 3px 0 currentColor; }
+#app .room-quantities,.night-choices { display:flex; gap:.6em; align-items:center; justify-content:center; }
+#app .room-quantities .mini-btn { min-width:4em; min-height:38px; }
+#app .room-quantities [aria-pressed="true"],#app .night-choices button:first-child { background:var(--ink); color:var(--paper); }
+#app .night-choices { margin-top:auto; }
+#app .night-choices button { flex:1; padding:.6em; font:inherit; }
+#app .shared-camp .night-state { border-top:1px solid #84785577; padding-top:.6em; }
+#app .shared-camp button[hidden] { display:none; }
+#app .room-quantities { justify-content:end; flex-wrap:wrap; margin-block:1em; }
+#app .camp-crates section + section { margin-top:1.1em; }
+#app .camp-crates h3 { margin:0 0 .4em; font-size:1em; }
+#app .camp-crates section>div { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.45em; }
+#app .camp-crates .inv-item { width:100%; min-width:0; height:clamp(86px,17vh,164px); display:grid; grid-template-rows:minmax(0,1fr) auto; position:relative; padding:.35em; align-items:center; justify-items:center; background:var(--tile); border:1px solid #988e7d77; font:inherit; }
+#app .camp-crates .item-icon { width:100%; height:100%; position:static; }
+#app .camp-crates .inv-name { position:static; color:var(--ink); padding:0; background:none; text-shadow:none; font:inherit; }
+#app .camp-crates .inv-qty { position:absolute; inset:.25em .4em auto auto; color:var(--ink); font:inherit; }
+#app .camp-crates button:enabled:hover { border-color:var(--ink); box-shadow:inset 0 -3px var(--ink); }
+#app .camp-crates button:disabled { opacity:.5; }
+#app [data-panel="roomSession"] .room-voice { margin-left:auto; }
+#app .camp-footer { display:flex; gap:10px; justify-content:space-between; align-items:center; flex-wrap:wrap; }
+#app .camp-footer #room-peer-status { margin:0; }
+#app .camp-footer + .modal-actions { justify-content:end; }
+#app .camp-footer + .modal-actions [data-room-box] { background:var(--ink); color:var(--paper); }

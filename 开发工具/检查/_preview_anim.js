@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* 把 anim 目录里几张"动作动画图"拼成一张对比图（深色底，模拟游戏里的黑底），
    方便一眼看出哪张有问题（比如带白底、抠图不干净、画面不是人物）。
    用法：node _preview_anim.js  */

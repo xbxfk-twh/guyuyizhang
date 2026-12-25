@@ -113,18 +113,26 @@ const FoodSatchel = (() => {
         drink:[S.satchelPref?.drink].filter(id=>satchelEligible(id,'drink')),
         blocked:blocked.slice(0,3)
       };
-      if(blocked.length>3)log('食之包禁食最多3种，请长按卡面确认禁食选择。','warn');
+      if(blocked.length>3)log('禁食清单最多放 3 种，给你留了前 3 种。想换的话，打开食之包重新选。','warn');
     }
     function hourly() {
       const S=getState();
       if (hasRelic('satchel')) {
         if (S.stats.hunger < 50) {
           const f = satchelPick('food');if(!f)satchelEmptyNotice('food');
-          if (f && takeSupply(f,1,satchelSites())) {applyFoodEffects(f);if(S.satchelEmptyNotices)delete S.satchelEmptyNotices.food;log(`食之包自动喂了你：${ITEMS[f].name}。`, 'good');}
+          if (f && takeSupply(f,1,satchelSites())) {
+            if(S.satchelEmptyNotices)delete S.satchelEmptyNotices.food;
+            log('你从食之包里拿出'+ITEMS[f].name+'充饥。','good');
+            applyFoodEffects(f);
+          }
         }
         if (S.stats.thirst < 50) {
           const d = satchelPick('drink');if(!d)satchelEmptyNotice('drink');
-          if (d && takeSupply(d,1,satchelSites())) {applyFoodEffects(d);if(S.satchelEmptyNotices)delete S.satchelEmptyNotices.drink;log(`食之包自动喂了你：${ITEMS[d].name}。`, 'good');}
+          if (d && takeSupply(d,1,satchelSites())) {
+            if(S.satchelEmptyNotices)delete S.satchelEmptyNotices.drink;
+            log('你喝了食之包里的'+ITEMS[d].name+'。','good');
+            applyFoodEffects(d);
+          }
         }
       }
     }

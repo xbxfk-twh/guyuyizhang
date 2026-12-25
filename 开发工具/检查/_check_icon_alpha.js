@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* 图标"抠图"体检（用浏览器解码 PNG，避免自己写解码器出错）：
    ① 有没有透明通道 ② 四边是不是透明（没抠干净就会有白/灰底）③ 填充率/留白（是否居中、是否太小）
    用法：node _check_icon_alpha.js  */

@@ -18,25 +18,71 @@ function consume(id,source=false) {
     if (!it || itemUseCount(id,source)<1 || gameState.run.death || gameState.run.ending || gameState.run.stats.hp<=0) return;
     if (it.cat !== 'food' && it.cat !== 'drink' && !(it.food || it.water || it.curePoison || it.stopBleed)) { log('这个不能吃。', 'warn'); return; }
     if(!takeUseItem(id,source))return;
+    const drink=it.cat==='drink'||/汤$/.test(it.name);
+    log((drink?'你喝了':'你吃了')+it.name+'。', 'sys');
     applyFoodEffects(id);
-    log(`你吃/喝了${it.name}。`, 'sys');
     addMin(it.cat === 'drink' ? 1 : 5);
     change();
+  }
+
+// 食物和药品都只汇报这次实际补上的量。精神会影响体力上限，先算精神。
+function gain(stat, cap, amount, label, notes) {
+    if (!amount) return;
+    const s=gameState.run.stats, before=s[stat];
+    const delta=amount>0 ? Math.max(0,Math.min(amount,cap-before)) : Math.max(-before,amount);
+    if (!delta) return;
+    s[stat]=before+delta;
+    notes.push(label+(delta>0?'+':'')+delta);
+  }
+
+function recover(it) {
+    const {stats,statuses}=gameState.run;
+    const notes=it.healthRestore ? restoreHealth(it,false) : [];
+    if (it.heal) {
+      const before=stats.hp;
+      gain('hp',hpMax(),medHeal(it.heal),'生命',notes);
+      if (stats.hp-before>it.heal) notes[notes.length-1]+='（药师加成）';
+    }
+    if (it.stopBleed && statuses.bleed>0) { statuses.bleed=0; notes.push('血止住了'); }
+    if (it.curePoison && statuses.poison>0) { statuses.poison=0; notes.push('毒解了'); }
+    gain('hunger',100,it.food,'饱食',notes);
+    gain('thirst',100,it.water,'水分',notes);
+    gain('spirit',100,it.spirit,'精神',notes);
+    if (it.sta || it.spirit<0) {
+      const cap=maxStam();
+      if (it.spirit<0 && stats.stamina>cap) {
+        stats.stamina=cap;
+        notes.push('精神不足，体力上限降到 '+cap);
+      }
+      gain('stamina',cap,it.sta,'体力',notes);
+    }
+    return notes;
   }
 
 function applyFoodEffects(id) {
     const it=ITEMS[id];
     if(['fish','meat'].includes(id) && chance(0.2)) { gameState.run.statuses.nauseaUntil=(gameState.run.tick||0)+720; log('反胃：12 小时内体力消耗 +50%。','warn'); }
-    if (it.buffStat) { gameState.run.buffs = gameState.run.buffs || {}; if (it.buffStat === 'spirit') { gameState.run.stats.spirit = Math.max(0, Math.min(100, gameState.run.stats.spirit + (it.buffVal||0))); log('精神+' + it.buffVal + '。', 'good'); } else { gameState.run.buffs[it.buffStat] = { v: it.buffVal||0, until: (gameState.run.tick||0) + (it.buffH||24)*60 }; log('【' + it.name + '】' + (it.buffH||24) + ' 小时内 ' + (deps.BUFF_NAMES[it.buffStat] || '属性') + ' +' + it.buffVal + '。', 'good'); } }
-    if (it.negChance && chance(it.negChance)) { if (it.negHp) { applyHarm(Math.min(it.negHp,Math.max(0,gameState.run.stats.hp-1))); log('鱼肉不太对劲……（-' + it.negHp + ' 生命）', 'danger'); } if (it.negPoison) { gameState.run.statuses.poison = Math.max(gameState.run.statuses.poison, it.poisonHours||6); log('你中毒了！持续'+(it.poisonHours||6)+'小时。', 'danger'); } }
-
-    if (it.food) gameState.run.stats.hunger = Math.min(100, gameState.run.stats.hunger + it.food);
-    if (it.water) gameState.run.stats.thirst = Math.min(100, gameState.run.stats.thirst + it.water);
-    if (it.heal) { const h = medHeal(it.heal); gameState.run.stats.hp = Math.min(hpMax(), gameState.run.stats.hp + h); log(`生命+${h}。${h > it.heal ? '（药师手艺，回复 +50%）' : ''}`, 'good'); }
-    if (it.spirit) gameState.run.stats.spirit = Math.max(0, Math.min(100, gameState.run.stats.spirit + it.spirit));
-    if (it.sta) { gameState.run.stats.stamina = Math.min(maxStam(), gameState.run.stats.stamina + it.sta); log(`体力+${it.sta}。`, 'good'); }
-    if (it.curePoison && gameState.run.statuses.poison > 0) { gameState.run.statuses.poison = 0; log('蛇胆入喉，毒性被解了。', 'good'); }
-    if (it.stopBleed && gameState.run.statuses.bleed > 0) { gameState.run.statuses.bleed = 0; log('血止住了。', 'good'); }
+    const notes=[];
+    if (it.buffStat==='spirit') gain('spirit',100,it.buffVal,'精神',notes);
+    else if (it.buffStat) {
+      const r=gameState.run, hours=it.buffH||24;
+      r.buffs=r.buffs||{};
+      r.buffs[it.buffStat]={v:it.buffVal||0,until:(r.tick||0)+hours*60};
+      notes.push((deps.BUFF_NAMES[it.buffStat]||'属性')+'+'+it.buffVal+'（'+hours+' 小时）');
+    }
+    if (it.negChance && chance(it.negChance)) {
+      const r=gameState.run;
+      if (it.negHp) {
+        const loss=Math.min(it.negHp,Math.max(0,r.stats.hp-1));
+        if (loss) { applyHarm(loss); log('这鱼吃得你直犯恶心，生命-'+loss+'。','danger'); }
+      }
+      if (it.negPoison) {
+        r.statuses.poison=Math.max(r.statuses.poison,it.poisonHours||6);
+        log('你中毒了，还要持续 '+r.statuses.poison+' 小时。','danger');
+      }
+    }
+    notes.push(...recover(it));
+    if (notes.length) log(notes.join('，')+'。','good');
   }
 
 function useMed(id,source=false) {
@@ -53,25 +99,14 @@ function useMed(id,source=false) {
       else { gameState.run.stats.stamina = Math.min(maxStam(), gameState.run.stats.stamina + 3); log('渊息丹生效：本局体力上限永久 +3。', 'good'); }
       addMin(10); change(); return;
     }
+    if (it.refugeProtection && !deps.refuge.canUseProtection()) {log('净水苔药剂用于地下聚落。','warn');return;}
     if(!takeUseItem(id,source))return;
-    restoreHealth(it);
-    if (it.heal) { const h = medHeal(it.heal); gameState.run.stats.hp = Math.min(hpMax(), gameState.run.stats.hp + h); log(`生命+${h}。${h > it.heal ? '（药师手艺，回复 +50%）' : ''}`, 'good'); }
-    if (it.stopBleed) { gameState.run.statuses.bleed = 0; log('血止住了。', 'good'); }
-    if (it.curePoison) { gameState.run.statuses.poison = 0; log('毒解了。', 'good'); }
-    if (it.water) { gameState.run.stats.thirst = Math.min(100, gameState.run.stats.thirst + it.water); log(`水分+${it.water}。`, 'good'); }
-    if (it.sta) { gameState.run.stats.stamina = Math.min(maxStam(), gameState.run.stats.stamina + it.sta); log(`体力+${it.sta}。`, 'good'); }
-    if (it.spirit) {
-      gameState.run.stats.spirit = Math.max(0, Math.min(100, gameState.run.stats.spirit + it.spirit));
-      if (it.spirit > 0) log(`精神+${it.spirit}。`, 'good');
-      else {
-        log(`精神${it.spirit}——一股腥甜窜上头顶，太阳穴突突直跳。`, 'warn');
-        const cap = maxStam();
-        if (gameState.run.stats.stamina > cap) { gameState.run.stats.stamina = cap; log(`精神太低，体力上限被压到 ${cap}。`, 'warn'); }
-      }
-    }
+    if (it.refugeProtection && deps.refuge.tolerate(it.refugeProtection)) log('药剂生效，可抵御 60 分钟黑雾。','good');
+    const notes=recover(it);
+    log('你用了'+it.name+(notes.length?'，'+notes.join('，'):'')+'。',notes.length?'good':'sys');
     change();
   }
-    return Object.freeze({consume,applyFoodEffects,useMed});
+    return Object.freeze({consume,applyFoodEffects,useMed,recover});
   }
   return Object.freeze({create});
 })();

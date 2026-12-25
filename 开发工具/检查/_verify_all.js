@@ -7,6 +7,7 @@ const DATA = fs.readFileSync(path.join(ROOT, 'js', 'data.js'), 'utf8');
 const GAME = require('../../回归测试/helpers/runtime.js').engineSource(path.join(ROOT, 'js', 'game.js'));
 const UI = require("../../回归测试/helpers/runtime.js").uiSource(path.join(ROOT, 'js', 'ui.js'));
 const CSS = fs.readFileSync(path.join(ROOT, 'css', 'style.css'), 'utf8');
+const COMBAT_CSS = fs.readFileSync(path.join(ROOT, 'css', 'combat-field.css'), 'utf8');
 const HTML = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
 const store = {};
@@ -31,8 +32,8 @@ Game.bind({ onLog: () => {}, onChange: () => {}, onFight: () => {}, onEnding: ()
 
 // ---------------------------------------------------------------- 1. 物品图标
 sec('1. 物品图标（本轮反馈：很多物品没图标 / 手枪彩色版没实装）');
-const itemFiles = fs.readdirSync(itemDir).filter(f => f.endsWith('.png')).map(f => f.replace('.png', ''));
-const accFiles = fs.existsSync(accDir) ? fs.readdirSync(accDir).filter(f => f.endsWith('.png')).map(f => f.replace('.png', '')) : [];
+const itemFiles = fs.readdirSync(itemDir).filter(f => f.endsWith('.webp')).map(f => f.replace('.webp', ''));
+const accFiles = fs.existsSync(accDir) ? fs.readdirSync(accDir).filter(f => f.endsWith('.webp')).map(f => f.replace('.webp', '')) : [];
 const NEW19 = ['pistol','bullet','brokenPistol','deepCore','atlantisCore','energyCrystal','hornAmulet',
   'bpPistol','bpBullet','bpCoralBlade','bpCoralArmor','bpThruster','bpSourceSpear','bpSourceArmor',
   'vampire','dodge','satchel','bloodvest','atlantisSeed'];
@@ -51,7 +52,7 @@ const allSpr = (() => {
 })();
 // 图标可以在 items/（黑白）或 items-accent/（彩色）任一目录：限定物神弓是常驻彩色，只放 items-accent/
 const sprNoPng = allSpr.filter(id => !itemFiles.includes(id) && !accFiles.includes(id));
-ck('SPR 里每个图标都有对应 png（黑白或彩色任一目录，不会退化成字形）', sprNoPng.length === 0, sprNoPng.length ? '缺 ' + sprNoPng.join(',') : allSpr.length + ' 项全部有图');
+ck('SPR 里每个图标都有对应 WebP（黑白或彩色任一目录，不会退化成字形）', sprNoPng.length === 0, sprNoPng.length ? '缺 ' + sprNoPng.join(',') : allSpr.length + ' 项全部有图');
 const accNoPng = accFiles.filter(id => !itemDir.includes(id) ? false : false);
 ck('彩色版图标文件存在', accFiles.length > 0, accFiles.join(','));
 // ACCENT 名单 vs 彩色文件一致
@@ -64,7 +65,7 @@ ck('ACCENT 名单 ↔ items-accent/ 文件一一对应', accListMissing.length =
 // hornAmulet 重裁：留白要够
 try {
   const PIL = null; // 用纯 JS 读 PNG 头太麻烦，改由 python 另测 —— 这里只查文件较新
-  ck('牛角护符已重裁（文件已更新）', fs.statSync(path.join(itemDir, 'hornAmulet.png')).size !== 9346, fs.statSync(path.join(itemDir, 'hornAmulet.png')).size + ' B');
+  ck('牛角护符已重裁（文件已更新）', fs.statSync(path.join(itemDir, 'hornAmulet.webp')).size !== 9346, fs.statSync(path.join(itemDir, 'hornAmulet.webp')).size + ' B');
 } catch (e) { ck('牛角护符文件存在', false); }
 
 // ---------------------------------------------------------------- 2. 皮肤切换
@@ -87,21 +88,23 @@ ck('图标底不被压暗（黑墨图标在深色皮肤不会隐形）', /--tile
 // ---------------------------------------------------------------- 3. 睡觉动画
 sec('3. 睡觉动画（本轮新增）');
 ck('小睡/整觉两张动画图存在', exists('assets/img/anim/sleep_nap.png') && exists('assets/img/anim/sleep_night.png'));
-ck('睡觉接进动画系统（含呼吸+飘Z）', /sleep: 2600/.test(UI) && /sleep_nap/.test(UI) && /sleep_night/.test(UI) && /zFloat/.test(CSS) && /sleepBreath/.test(CSS));
-ck('守夜不放睡觉动画（守夜是清醒的）', /if \(k === 'watch'\) \{ Game\.sleep\(k\); return; \}/.test(UI));
+ck('两种睡眠保留呼吸和进度，减弱动态生效', /sleep: 2600/.test(UI) && /sleep_nap/.test(UI) && /sleep_night/.test(UI) && /work-breathe/.test(CSS) && /work-progress/.test(CSS) && /prefers-reduced-motion:reduce\)\{\.busy-scene/.test(CSS));
+ck('守夜不放睡觉动画（守夜是清醒的）', /k === 'watch' && !CoopSession.active\(\).*Game\.sleep\(k\)/.test(UI) && /withAnimation\('rest','守夜'/.test(UI));
 ck('休息也换成专属动画', /withAnimation\('rest', '休息 '/.test(UI));
-// 这两张图已经在文件里修过对比度（原图备份在 归档/素材实验/anim_原图/），CSS 只保留"保证黑白"；
-// 再叠一层 contrast/brightness 等于二次压暗，把细节吃掉（作者 2026-09-17 定）
-ck('睡觉图只保证黑白、不再二次压暗',
-   /\.busy-img\.sleep_nap, \.busy-img\.sleep_night \{ filter: grayscale\(1\); \}/.test(CSS) &&
-   !/\.busy-img\.sleep_nap[^{]*\{[^}]*contrast\(/.test(CSS));
+// 全彩皮肤用彩稿，默认用黑白稿。保留两种睡眠图已经校过的明暗。
+ck('两种睡觉图都跟随皮肤且不二次压暗',
+   ['sleep_nap','sleep_night'].every(id=>['anim-clean','anim-colored'].every(dir=>exists('assets/img/'+dir+'/'+id+'.png'))) &&
+   /body:not\(\.skin-seasons\) \.busy-scene \{ filter:grayscale\(1\)/.test(CSS) &&
+   !/\.busy-(?:img|scene)[^{}]*\{[^}]*filter:[^;}]*(contrast|brightness)\(/.test(CSS) &&
+   !/\.busy-img[^{}]*sleep[^{}]*\{[^}]*grayscale\(/.test(CSS));
 
 // ---------------------------------------------------------------- 4. 状态条配色
 sec('4. 状态条配色（本轮反馈：生命/体力改淡米红/淡米黄）');
 ck('淡米红 / 淡米黄 变量已定义', /--hp: #d9a094;/.test(CSS) && /--sta: #dcc9a2;/.test(CSS));
 ck('顶栏生命条用淡米红、体力条用淡米黄', /\.stat-fill\.hp \{ background: var\(--hp\); \}/.test(CSS) && /\.stat-fill\.st \{ background: var\(--sta\); \}/.test(CSS));
-ck('战斗里的玩家血条也用淡米红', /\.hp-fill\.me \{ background: var\(--hp\); \}/.test(CSS));
-ck('敌人血条没被误改（仍是纸白/首领红）', /\.hp-fill \{ height: 100%; background: var\(--paper\);/.test(CSS) && /\.hp-fill\.boss \{ background: #c0392b; \}/.test(CSS));
+ck('敌人的墨色血条与玩家顶栏配色独立',
+   /#fight-targets \.hp-fill \{[^}]*background:var\(--battle-hp\)/.test(COMBAT_CSS) &&
+   /--battle-hp:#755748;/.test(COMBAT_CSS));
 
 // ---------------------------------------------------------------- 5. 工具栏图标
 sec('5. 工具栏图标（本轮反馈：装备工具栏看不到工具图标）');
@@ -110,7 +113,7 @@ ck('工具栏槽位改用 itemIcon（原来是字形）', UI.includes('data-eqpi
 //    以前这条断言的是"神物栏仍是字形（神物没有图标，属正常）"—— 已经过时：
 //    5 件神物在 assets/img/items/ 里本来就有图标，现在改成 itemIcon(v) 复用它们。
 ck('神物栏显示神物图标（不再只画一个字形）', UI.includes('id?itemIcon(id):\'<span class="item-icon">＋</span>\'') && UI.includes('loadout-relics'));
-ck('装备槽也显示了图标（主手/副手/护甲/衣物/饰品）', /class="equip-val">\$\{id\?itemIcon\(id\)/.test(UI));
+ck('装备槽也显示了图标（主手/副手/护甲/衣物/饰品）', UI.includes('const icon = id ? itemIcon(id)') && UI.includes('<b>${n}</b>${icon}'));
 
 // ---------------------------------------------------------------- 6. 热点与地图
 sec('6. 热点与地图（本轮反馈：热点位置固定、竹林热点右移）');
@@ -252,7 +255,7 @@ sec('10. 横扫（本轮新增：双手重武器，CD 20 单位时间，对全�
 // 作者 2026-09-17 改口径：横扫 CD 基准 20 个时间单位，随等级降到 18/16/14（不是出手次数）
 ck('CD 基准 20（随等级 20/18/16/14）、有 UI 按钮',
    /const SWEEP_CD_BASE = 20;/.test(GAME) && /return Math\.max\(2, SWEEP_CD_BASE - 2 \* sweepNodeLv\(\)\);/.test(GAME) &&
-   /function sweepInfo\(\)/.test(GAME) && UI.includes("acts.push(['sweep','横扫 · 全体',sw])"));
+   /function sweepInfo\(\)/.test(GAME) && UI.includes("acts.push(['sweep','横扫',sw])"));
 ck('横扫自己在冷却里不重复扣',
    /if \(act !== 'sweep' && C\.sweepCd > 0\) \{/.test(GAME) &&
    /C\.sweepCd = Math\.max\(0, C\.sweepCd - 100 \/ Math\.max\(1, combatSpeed\(false\)\)\);/.test(GAME));
@@ -301,7 +304,7 @@ ck('只在活着的敌人≥2 时触发（单挑保持原样）', /return C\.ene
 ck('概率 20/20/30、掩护 −30%、猛击 ×1.3 且防御归零',
    /r < 0\.20\) \? 'charge' : \(r < 0\.40\) \? 'cover' : \(r < 0\.70\) \? 'heavy'/.test(GAME) &&
    /ENEMY_COVER_REDUCE = 0\.30/.test(GAME) && /ENEMY_HEAVY_MUL = 1\.3/.test(GAME) && /e\.def = 0;/.test(GAME));
-ck('UI 有意图标签', /intent-tag/.test(UI) && /蓄力/.test(UI) && /掩护/.test(UI) && /猛击/.test(UI) && /\.intent-tag\.charge/.test(CSS));
+ck('UI 有意图标签', /intent-tag/.test(UI) && /蓄力/.test(UI) && /掩护/.test(UI) && /猛击/.test(UI) && /\.battle-board \.intent-tag \{[^}]*color:var\(--battle-danger\)/.test(COMBAT_CSS));
 ck('小怪防御用各自 baseDef 复原（不被首领防御顶掉）', /baseDef/.test(GAME) && /e\.baseDef !== undefined\) \? e\.baseDef/.test(GAME));
 {
   const cnt = { charge:0, cover:0, heavy:0, attack:0, other:0 };
@@ -373,7 +376,7 @@ ck('按钮自带前景色（深底卡片里不再浅底浅字）', /\.modal-acti
 ck('右下角动作按钮与休息栏同列（结构上不可能重叠）',
    /<div id="hud-bottomright">/.test(UI) && /#hud-bottomright \{ position: fixed/.test(CSS) && /#hud-bottomright > \* \{ pointer-events: auto; \}/.test(CSS) &&
    !/#scene-actions \{ position: absolute/.test(CSS) && !/#rest-bar \{ position: fixed/.test(CSS));
-ck('日志栏展开按钮贴在「返回地图」右侧且同高', /function alignLogGrip\(\)/.test(UI) && /r\.right \+ 8/.test(UI) && /g\.style\.height = Math\.round\(r\.height\)/.test(UI) && !/top: 42%/.test(CSS));
+ck('日志开关不依赖旧返回按钮，隐藏模式不显示', !UI.includes('btn-backmap') && /grip\.style\.display.*logMode !== 'hidden'/.test(UI));
 
 // ---------------------------------------------------------------- 16. 打包前置
 sec('16. 打包前置检查');

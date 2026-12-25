@@ -80,36 +80,172 @@ assert.equal(/试听[^`'"<]*首领/.test(uiCode), false, 'ui.js 不该再出现"
 // 「音乐 / 音效 / 环境音」三个开关必须还在
 assert.ok(/tgl\('audio:music'/.test(uiCode) && /tgl\('audio:sfx'/.test(uiCode) && /tgl\('audio:amb'/.test(uiCode), '三个声音开关仍在');
 
-// ⑤ 实录音效与角色语音受开关控制，池上限、场景清理和本地资源可验证。
-const media=[];
+// ⑤ 真正的本地资源、短音池、场景和语音。缺媒体能力时仍保留柔和的回退音色。
+const fallbackNotes=notes.length;
+audio.play('good');
+assert.deepEqual(notes.slice(fallbackNotes).map(n=>[n.frequency.value,n.type]),[[294,'sine'],[588,'sine']]);
+const media=[],pending=new Map(),preferences={};
 class AudioMock {
  constructor(src=''){this.src=src;this.paused=true;this.ended=false;this.count=0;media.push(this);}
  play(){this.paused=false;this.count++;return Promise.resolve();}
  pause(){this.paused=true;}
  removeAttribute(){this.src='';}
 }
-const preferences={};
-const sampled=new Function('window','setInterval','clearInterval','setTimeout','clearTimeout','console',src+'\nreturn AudioFX;')(
- {AudioContext:AudioContextMock,Audio:AudioMock,localStorage:{getItem:k=>preferences[k],setItem:(k,v)=>preferences[k]=v}},()=>1,()=>{},()=>1,()=>{},console);
+const newMixer=()=>new Function('window','setInterval','clearInterval','setTimeout','clearTimeout','console',src+'\nreturn AudioFX;')(
+ {AudioContext:AudioContextMock,Audio:AudioMock,localStorage:{getItem:k=>preferences[k],setItem:(k,v)=>preferences[k]=v}},
+ ()=>1,()=>{},(fn,ms)=>{const k=++serial;pending.set(k,{fn,ms});return k;},k=>pending.delete(k),console);
+function flush(maxMs) {
+ for(const [k,t] of [...pending])if(t.ms<=maxMs&&pending.delete(k))t.fn();
+}
+const crypto=require('node:crypto');
+const files=[];
+for (const folder of ['ambient','sfx']) {
+ const dir=path.join(ROOT,'assets/audio',folder);
+ const rows=JSON.parse(fs.readFileSync(path.join(dir,'sources.json'),'utf8'));
+ assert.deepEqual(rows.map(r=>r.file).sort(),fs.readdirSync(dir).filter(s=>s.endsWith('.mp3')).sort());
+ for (const entry of rows) {
+   const data=fs.readFileSync(path.join(dir,entry.file));
+   assert.ok(entry.seconds>0 && data.length>1000,entry.file);
+   assert.equal(crypto.createHash('sha256').update(data).digest('hex'),entry.sha256,entry.file);
+   files.push(entry);
+ }
+}
+const rev='snd-'+crypto.createHash('sha256').update(files.sort((a,b)=>a.file<b.file?-1:1).map(r=>r.file+r.sha256).join('')).digest('hex').slice(0,16);
+const sampled=newMixer();
+const loops=()=>media.filter(a=>a.loop&&!a.paused);
+const layer=id=>loops().find(a=>a.src.endsWith('/'+id+'.mp3?v='+rev));
+const effects=()=>media.filter(a=>a.src.includes('/sfx/'));
+const soundCount=()=>media.reduce((n,a)=>n+a.count,0);
 sampled.init();
-const beforeGoodMedia=media.length,beforeGoodNotes=notes.length;
+const beforeGoodNotes=notes.length;
 sampled.play('good');
-assert.equal(media.length,beforeGoodMedia,'完成提示不再播放旧 good.mp3');
-assert.deepEqual(notes.slice(beforeGoodNotes).map(n=>[n.frequency.value,n.type]),[[294,'sine'],[588,'sine']],'完成提示只有柔和基音与同刻谐音');
+assert.equal(notes.length,beforeGoodNotes,'已播放木扣，不再另加提示音');
+assert.ok(effects().some(a=>a.volume<=.20&&a.src.endsWith('/good.mp3?v='+rev)),'改用低音量木扣');
 for(let i=0;i<30;i++) sampled.play('hit');
-assert.equal(media.length,6,'密集短音效最多六个实例');
-assert.ok(media.every(a=>a.src.endsWith('/hit.mp3')),'命中使用实录素材');
+assert.equal(effects().length,6,'密集短音效最多六个实例');
+assert.ok(effects().every(a=>a.src.endsWith('/hit.mp3?v='+rev)),'命中使用对应版本的本地素材');
+const systemCount=soundCount();
+for(let i=0;i<64;i++) sampled.notify('sys');
+assert.equal(soundCount(),systemCount,'普通日志保持安静');
+assert.equal(notes.length,beforeGoodNotes,'普通日志也不会另起合成音');
+for(let i=0;i<24;i++)sampled.notify('good');
+flush(0);
+assert.equal(soundCount(),systemCount+1,'一批收获合并为一次反馈');
+const mediaStart=media.length,control=newMixer();
+control.init();
+let starts=soundCount();
+control.play('click');control.notify('good');control.play('creel');flush(0);
+assert.equal(soundCount(),starts+1,'点击、成功日志和实际动作只响一次');
+assert.ok(effects().some(a=>a.src.endsWith('/creel.mp3?v='+rev)),'保留入水声');
+control.play('click');flush(0);
+assert.equal(soundCount(),starts+2,'普通按钮仍有点击反馈');
+control.play('click');control.toggleSfx();control.toggleSfx();flush(0);
+assert.equal(soundCount(),starts+2,'重新开声音也不补放过期点击');
+control.setHostSuspended(true);
+media.length=mediaStart; // 丢弃独立混音器的记录。
+for(let i=0;i<6;i++) sampled.play('woodwork');
+assert.deepEqual(new Set(effects().map(a=>a.src.split('?')[0].split('/').pop())),new Set(['woodwork.mp3','woodwork-2.mp3','woodwork-3.mp3']));
+sampled.setEnv(false,'rain');
+sampled.setScene('sea');
+const rain=layer('rain'),surf=layer('surf');
+assert.ok(rain&&surf&&layer('hull'),'海面有海浪、船板和雨声');
+sampled.setEnv(false,'rain');sampled.setScene('sea');
+assert.ok(rain===layer('rain')&&rain.count===1&&surf.count===1,'重复渲染不重播');
+const wetVolume=rain.volume;
 sampled.playVoice('fishman',0);const spoken=media.at(-1);
-assert.equal(spoken.src,'assets/audio/voices/fishman-0.mp3?v='+JSON.parse(fs.readFileSync(path.join(ROOT,'assets/audio/voices/manifest.json'),'utf8')).revision,'人鱼短句使用当前录音缓存版本');
-assert.ok(!spoken.paused,'人鱼短句已播放');
-sampled.toggleVoice();assert.ok(spoken.paused&&preferences.guyu_voice==='off','关闭角色语音立即停止并记录偏好');
-const count=media.length;sampled.playVoice('fishman',1);assert.equal(media.length,count,'静音不会创建或播放新语音');
-sampled.toggleVoice();sampled.toggleSfx();assert.ok(media.every(a=>a.paused),'关闭音效同时停止短句与音效');
-sampled.play('trade');assert.equal(media.length,count,'静音禁止新的实录音效');
-sampled.toggleSfx();sampled.setEnv(false,'rain');sampled.setScene('sea');
-const rain=media.findLast(a=>a.src.endsWith('/rain.mp3')),surf=media.findLast(a=>a.src.endsWith('/surf.mp3'));
-assert.ok(rain&&surf&&rain.loop&&surf.loop,'海岸雨天使用实录循环');
-sampled.setScene('atlantis',true);assert.ok(rain.paused&&surf.paused,'潜入海底停止地表海浪与降雨');
-sampled.setScene('sea');sampled.toggle();assert.ok(media.filter(a=>a.loop).every(a=>a.paused),'关闭音乐停止所有实录环境层');
-for(const f of ['assets/audio/voices/fishman-0.mp3','assets/audio/voices/linghui-0.mp3','assets/audio/sfx/hit.mp3','assets/audio/ambient/rain.mp3'])assert.ok(fs.statSync(path.join(ROOT,f)).size>1000,'已打入本地资源 '+f);
-console.log('通过 49 项，失败 0 项\nRESULT:PASS');
+assert.equal(spoken.src,'assets/audio/voices/fishman-0.mp3?v='+JSON.parse(fs.readFileSync(path.join(ROOT,'assets/audio/voices/manifest.json'),'utf8')).revision);
+assert.ok(!spoken.paused&&rain.volume<wetVolume*.5,'对白开始环境音主动退后');
+const stale=spoken.onended;
+sampled.playVoice('linghui',6);const next=media.at(-1);
+stale();
+assert.ok(spoken.paused&&!next.paused&&rain.volume<wetVolume*.5,'旧音轨的迟到回调不会中断新对白');
+next.onended();
+assert.ok(next.paused&&rain.volume===wetVolume,'说完恢复环境音');
+sampled.playVoice('smith',0);const failed=media.at(-1);failed.onerror();
+assert.ok(failed.paused&&rain.volume===wetVolume,'播放失败不压住其他声道');
+sampled.playVoice('fishman',0);const current=media.at(-1);
+sampled.toggleSfx();
+assert.ok(effects().every(a=>a.paused)&&!current.paused&&!rain.paused,'关音效不关语音和环境');
+const quiet=soundCount();
+sampled.play('trade');assert.equal(soundCount(),quiet,'静音禁止新的动作音');
+sampled.toggleVoice();assert.ok(current.paused&&preferences.guyu_voice==='off','关语音立即停止');
+const count=media.length;sampled.playVoice('fishman',1);assert.equal(media.length,count);
+sampled.toggle();assert.equal(sampled.enabledState(),false);
+assert.ok(!rain.paused&&!surf.paused,'关配乐后保留环境音');
+sampled.toggleAmbient();assert.equal(loops().length,0,'关闭环境音立即停播');
+const cold=newMixer();
+assert.deepEqual([cold.enabledState(),cold.sfxState(),cold.voiceState(),cold.ambientState()],[false,false,false,false]);
+sampled.toggleAmbient();sampled.toggleSfx();sampled.toggleVoice();sampled.toggle();
+sampled.setScene('atlantis',true);assert.ok(layer('deep')&&loops().length===1,'潜水即停地表声音');
+sampled.setScene('atlantis',false,{zone:'ch3Camp'});flush(500);
+assert.ok(layer('village')&&layer('cave')&&!layer('rain'));
+sampled.setScene('atlantis',false,{zone:'ch3Pumps',pumps:false});flush(500);
+assert.ok(!layer('pumps')&&layer('deep'),'未通电听不见泵');
+sampled.setScene('atlantis',false,{zone:'ch3Pumps',pumps:true});flush(500);
+assert.ok(layer('pumps')&&layer('river')&&!layer('deep'));
+sampled.setFire(true);sampled.setScene('camp',false,{inside:true});
+assert.ok(layer('cabin')&&!layer('rain')&&!layer('fire'),'屋内雨点隔着屋顶');
+sampled.setScene('camp',false,{inside:false});flush(500);
+assert.ok(layer('fire')&&layer('rain')&&!layer('cabin'));
+sampled.setEnv(true,'sun');flush(500);
+assert.ok(layer('night')&&!layer('rain'));
+sampled.setEnv(false,'storm');flush(500);
+assert.ok(layer('storm')&&!layer('night'));
+flush(12000);const roll=effects().find(a=>a.src.includes('thunder.mp3'));assert.ok(roll&&!roll.paused);
+sampled.setScene('cave');flush(500);
+assert.ok(roll.paused&&layer('cave')&&loops().length===1,'进洞不残留雷雨');
+for(const s of ['sea','camp','river','bamboo','camp','forest','shore','river']) {
+ sampled.setScene(s);assert.ok(loops().length<=6,'快速切景可回收旧层');
+}
+sampled.setEnv(false,'sun');flush(500);assert.ok(layer('river')&&loops().length===1);
+sampled.setCombat(true);sampled.setEnv(false,'storm');assert.equal(loops().length,0,'战斗时变天不会唤回环境声');
+sampled.setCombat(false);assert.ok(layer('storm'));
+sampled.playVoice('linghui',2);sampled.play('hit');sampled.setFilmPlaying(true);sampled.setHostSuspended(true);
+sampled.setHostSuspended(false);flush(60000);assert.ok(media.every(a=>a.paused),'切前台时影片仍有优先权');
+sampled.setFilmPlaying(false);assert.ok(layer('river')&&layer('storm'));
+assert.ok(media.filter(a=>a.src.includes('/voices/')).every(a=>a.paused),'恢复时不重复上一句');
+sampled.toggleAmbient();flush(60000);
+assert.ok(media.every(a=>a.paused)&&pending.size===0,'没有遗留雨声、回收任务或雷声计时器');
+for(const f of ['assets/audio/voices/fishman-0.mp3','assets/audio/voices/linghui-0.mp3','assets/audio/sfx/hit.mp3','assets/audio/ambient/rain.mp3'])assert.ok(fs.statSync(path.join(ROOT,f)).size>1000,'本地打包 '+f);
+
+for(const cue of ['petalboat','meadowglow','pinenibble','snowflight']){
+  const channel=newMixer();channel.init();
+  const count=soundCount();
+  channel.play('click');channel.notify('good');channel.play(cue);flush(0);
+  assert.equal(soundCount(),count+1,'季节彩蛋不会叠加点击声或普通收获声');
+  assert.ok(effects().some(a=>a.src.endsWith('/'+cue+'.mp3?v='+rev)&&a.volume<=.32&&!a.paused),cue);
+}
+
+// 血线、海区和篝火可以在天气和地图不变时独立影响环境音。
+{
+ const viewSource=fs.readFileSync(path.join(ROOT,'js/ui/views/render.js'),'utf8');
+ const state={difficulty:'normal',flags:{},day:1,scene:'camp',weather:'clear',buildings:{fire:-1},stats:{hp:80}};
+ const document={body:{classList:{toggle(){}},style:{setProperty(){}}}};
+ const calls=[];
+ const fx={setFire:fire=>calls.push(['fire',fire]),setEnv(){},
+   setScene:(scene,deep)=>calls.push(['scene',scene,deep]),setTension:tension=>calls.push(['tension',tension])};
+ const View=new Function('document','Game','AudioFX',viewSource+'\nreturn GameRenderView;')(document,{isNight:()=>false,hpMax:()=>100},fx);
+ const noop=()=>{};
+ const render=View.create({$:sel=>sel==='#top-day'?{}:null,S:()=>state,skinOn:noop,
+   renderTut:noop,renderTopbar:noop,renderObjective:noop,renderScene:noop,renderExtras:noop,
+   bindLogGrip:noop,bindLogCollapseBtn:noop,fitStage:noop}).renderInner;
+ render();
+ calls.length=0;
+ state.stats.hp=20;
+ render();
+ render();
+ state.stats.hp=80;
+ state.buildings.fire=0;
+ render();
+ state.scene='atlantis';
+ state.zone='habitat';
+ render();
+ state.zone='trench';
+ render();
+ state.zone='abyss';
+ render();
+ assert.deepEqual(calls,[['tension',1],['fire',true],['scene','camp',false],['tension',0],
+   ['scene','atlantis',false],['scene','atlantis',true]]);
+}
+
+console.log('声音主题、资源和混音行为检查通过，失败 0 项\nRESULT:PASS');

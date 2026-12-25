@@ -63,10 +63,9 @@ const StateMigrations = (() => {
       S.skillPicks = { gather:[], craft:[], combat:[] };
     }
     // 仅在读档/恢复/导入边界运行。发行版本未写进存档，按原有字段标记识别旧格式。
-    function migrateSatchelChoices() { return migrateFoodChoices(); }
     function migrateLegacyState() {
       const S=getState();
-      migrateSatchelChoices();
+      migrateFoodChoices();
       if (!S.blueprintKnowledgeVersion) {
         S.learnedBlueprints = S.learnedBlueprints || {};
         const ids = new Set([
@@ -103,10 +102,12 @@ const StateMigrations = (() => {
       // 旧守卫可能提前消耗一次性核心点标记，退回尚未取得核心的点。
       const corePoints = ['atl_dcore_coral','atl_dcore_trench','atl_dcore_wreck','atl_dcore_abyss'];
       const flagged = corePoints.filter(id => S.flags['pt_' + id]);
-      let extra = flagged.length - Math.min(4, S.inv.deepCore || 0);
-      for (const id of flagged) {
-        if (extra <= 0) break;
-        delete S.flags['pt_' + id]; extra--;
+      if (flagged.length && !S.flags.corePointRecords) {
+        const stored = [S.warehouse, S.atlantis?.camp?.warehouse].flatMap(w => w?.items || [])
+          .filter(record => record.id === 'deepCore').reduce((total, record) => total + record.qty, 0);
+        const excess = flagged.length - Math.min(4, (S.inv.deepCore || 0) + stored);
+        for (const id of flagged.slice(0, Math.max(0, excess))) delete S.flags['pt_' + id];
+        S.flags.corePointRecords = 1;
       }
     }
     // 当前格式的缺省值与数据校验，不与历史奖励/改名混写。
@@ -127,6 +128,10 @@ const StateMigrations = (() => {
       };
       for(const [key,value]of Object.entries(defaults))if(!S[key])S[key]=value;
       for(const key of ['farmExt','houseExt','gatherCount','craftCount','missStreak'])if(S[key]===undefined)S[key]=0;
+      if (!Number.isSafeInteger(S.diaryReadCount)) S.diaryReadCount=S.diary.length;
+      S.diaryReadCount=Math.max(0,Math.min(S.diary.length,S.diaryReadCount));
+      // 旧版升级赠田，永久保留已取得的田数。
+      if (S.farmBasePlots === undefined) S.farmBasePlots=1+Math.min(2,Math.max(0,Math.trunc(S.buildings.farm)||0));
       if (S.coopExt === undefined) S.coopExt = 0;
       if (S.storeExt === undefined) S.storeExt = 0;
       if (S.pistolCalibrated === undefined) S.pistolCalibrated = false;
@@ -152,6 +157,18 @@ const StateMigrations = (() => {
     }
     function normalizeLoadedSession() {
       const S=getState();
+      const road = S._roadAmbush;
+      if (road) {
+        const combat = S.combat;
+        const encounter = combat?.enemy;
+        // 旧记录在显示选择时已经写入；只有确认迎战才会写这条日志。
+        if (encounter && encounter.id === road.enemy && !combat.raid && !combat.roomEncounter &&
+            typeof road.id === 'string' && !combat.roadDestination &&
+            Array.isArray(S.log) && S.log.some(entry => entry?.text === `${encounter.name}朝你扑了过来！`)) {
+          combat.roadDestination = road.id;
+        }
+        S._roadAmbush = null;
+      }
       // 退出后继续游戏不能绕过死亡结算；活着的存档恢复正常操作。
       if(S.death||(Number(S.stats.hp)||0)<=0){
         S.stats.hp=0;S.death=S.death||'你在上一局倒下了。';S.ending='D';

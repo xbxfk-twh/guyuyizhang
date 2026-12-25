@@ -2,27 +2,64 @@
 const RestView = (() => {
   function create(deps) {
     const S=(...args)=>deps.S(...args);
+function raidNote({raid}) {
+    if (!raid) return '';
+    const parts=[raid.story?'狼群来袭':'夜袭 '+Math.round(raid.raid*100)+'%'];
+    if (raid.guarded) parts.push('豁耳犬守营');
+    if (raid.winter && !raid.story) parts.push('冬季翻倍');
+    return ' · '+parts.join(' · ');
+  }
+  function watchInfo(f){
+    const r=f?.night;
+    if(!r)return '';
+    const wake=[];
+    if(r.relief)wake.push('惊惧 −'+r.relief);
+    if(r.useFire)wake.push('火会烧到天亮');
+    if(r.staminaLoss)wake.push('噩梦让你少回 '+r.staminaLoss+' 体力');
+    return wake.length?'<br>'+wake.join(' · '):'';
+  }
+  function sleepGains(st,forecast) {
+    const spirit=Math.max(0,Math.min(forecast.sp,100-st.stats.spirit));
+    const changes=[];
+    if (forecast.sta) changes.push('体力+'+forecast.sta);
+    if (spirit) changes.push('精神+'+spirit);
+    changes.push('预计生命 '+forecast.hpNow+' → '+forecast.hpAfter);
+    return changes.join(' · ')+watchInfo(forecast);
+  }
+  function wakeInfo(f) {
+    return '醒来约 '+f.endClock+' · 饱食 '+f.hungerAfter+' · 水分 '+f.thirstAfter;
+  }
 function sleepModal() {
     const st = S();
-    const wu = st.day >= Game.raidDay();   // 守夜在第一次夜袭那天解锁（简单14/普通12/困难10/传奇7）
+    const lodging=Game.refugeBed?.();
+    const wu = st.scene==='camp' && st.day >= Game.raidDay();   // 守夜在第一次夜袭那天解锁（简单14/普通12/困难10/传奇7）
     const r = sleepRec();
     const nr = napRec();
+    const risk=raidNote(r), shortRisk=raidNote(nr);
+    const sharedRisk=risk===shortRisk?risk:'';
+    const watchHint=wu && r.raid?.story
+      ? (Game.sleepForecast('watch').coversNight?'你守着营地，狼就不敢靠近。':'现在守不到半夜，天黑再来吧。') : '';
     // 作者 2026-09-21：会掉血就明确提示 —— 只写个小小的"生命-14"，玩家根本不会注意
     const tips = [];
-    if (r.hp < 0) tips.push(`⚠️ 现在睡会<b>掉 ${Math.abs(r.hp)} 点生命</b>：这个时段睡眠质量差（22 点后最好），而且饱食 / 水分 / 精神越低扣得越狠。生命会从 ${r.hpNow} 变成 ${r.hpAfter}。`);
-    // 中毒/流血不会因为睡觉就停下（作者 2026-09-25）：进睡眠面板前先把这笔账摊开说清楚
-    if(Game.healthValue()<40)tips.push('⚠️ 健康过低，未治疗期间可能感染或恶化。先处理伤势再睡。');
-    if (r.debuffHp > 0) tips.push(`⚠️ 身上还带着${S().statuses.infection?'感染 ':''}${r.poisonTicks ? `中毒 ×${r.poisonTicks}` : ''}${r.poisonTicks && r.bleedTicks ? '、' : ''}${r.bleedTicks ? `流血 ×${r.bleedTicks}` : ''}——<b>睡觉不会让它停</b>，这一觉还会再掉 <b>${r.debuffHp} 点生命</b>，醒来剩 ${r.hpAfter}。先吃解毒剂 / 敷止血药再睡更稳。`);
-    if (r.starveRisk) tips.push(`⚠️ 睡醒（约 ${r.endClock}）时饱食或水分会<b>直接见底</b>，醒来就开始掉血——先吃点东西、喝口水再睡。`);
-    else if (r.lowOnWake) tips.push(`⚠️ 睡醒（约 ${r.endClock}）时饱食或水分会掉到 ${r.hungerAfter}／${r.thirstAfter}，已经在危险线以下了——睡前先补一口更稳。`);
-    return `<div class="modal-title">睡眠方式</div>
+    if (r.hp < 0) tips.push('现在睡整觉会掉血。先吃饱、喝足，等到晚上再睡。');
+    if (r.debuffHp > 0) {
+      const conditions = [st.statuses.infection && '感染', r.poisonTicks && '中毒', r.bleedTicks && '流血'].filter(Boolean);
+      const care = [st.statuses.infection && '用草药膏治感染', r.poisonTicks && '服解毒剂', r.bleedTicks && '用绷带止血'].filter(Boolean);
+      tips.push(`<b>${conditions.join('、')}会让你在睡梦中掉血。睡满 ${r.hours} 小时预计损失 ${r.debuffHp} 点生命。</b><br>建议先${care.join('、')}。`);
+    } else if (Game.healthValue()<40) tips.push('健康低于 40，有感染风险。建议先处理伤口。');
+    if (r.starveRisk || r.lowOnWake) {
+      const low = [];
+      if (r.hungerAfter < 20) low.push('饱食 '+r.hungerAfter);
+      if (r.thirstAfter < 20) low.push('水分 '+r.thirstAfter);
+      tips.push(`睡到 ${r.endClock}，${low.join('、')}。${r.starveRisk?'降到 0 后会掉血，先补充再睡。':'睡前记得补充。'}`);
+    }
+    return `<div class="modal-title">${lodging ? Locale.text(lodging.name)+' · '+Locale.text('借宿')+(lodging.heated?(Locale.current()==='en'?' · Heated':' · 已供暖'):'') : '睡眠方式'}${sharedRisk}</div>
       ${tips.length ? `<div class="sleep-warn">${tips.join('<br>')}</div>` : ''}
       <div class="modal-actions">
-        <button data-sleep="nap">😴 小睡一会 · 2小时<br><small>体力+${nr.sta} · 生命${nr.hp > 0 ? '+' + nr.hp : '不变'} · 精神+${nr.sp}</small></button>
-        <button data-sleep="normal" class="${r.hp < 0 ? 'danger-btn' : ''}">🌙 安稳睡觉 · ${r.hours}小时<br><small>体力+${r.sta} · 生命${r.hp >= 0 ? '+' : ''}${r.hp} · 精神+${r.sp}</small></button>
-        ${wu ? `<button data-sleep="watch">🔥 守夜 · 防备夜袭</button>` : ''}
-      </div>
-      <div class="overlay-text" style="font-size:12.5px;margin-top:10px">醒来约 ${r.endClock} · 届时饱食 ${r.hungerAfter} · 水分 ${r.thirstAfter}</div>`;
+        <button data-sleep="nap" class="${nr.hpAfter<nr.hpNow?'danger-btn':''}">😴 小睡一会 · 2小时${sharedRisk?'':shortRisk}<br><small>${sleepGains(st,nr)}<br>${wakeInfo(nr)}</small></button>
+        <button data-sleep="normal" class="${r.hpAfter<r.hpNow?'danger-btn':''}">🌙 ${r.raid?.story?'睡一觉':'安稳睡觉'} · ${r.hours}小时${sharedRisk?'':risk}<br><small>${sleepGains(st,r)}<br>${wakeInfo(r)}</small></button>
+        ${wu ? `<button data-sleep="watch">🔥 ${watchHint?'守夜 · 8小时':'守夜 · 防备夜袭'}${watchHint?'<br><small>'+watchHint+'</small>':''}<small>${watchInfo(Game.sleepForecast('watch'))}</small></button>` : ''}
+      </div>`;
   }
 
 function napRec() {
@@ -35,8 +72,19 @@ function sleepRec() {
     return f || { sta:0, hp:0, sp:5, hours:8, endClock:'--:--', hungerAfter:0, thirstAfter:0, hpNow:0, hpAfter:0, starveRisk:false };
   }
 
-function bedDesc() { const r = sleepRec(); return `睡 ${r.hours} 小时 · 体力+${r.sta} · 生命${r.hp >= 0 ? '+' : ''}${r.hp} · 精神+${r.sp}`; }
-    return Object.freeze({sleepModal,napRec,sleepRec,bedDesc});
+function bedDesc() { const r = sleepRec(); return `睡 ${r.hours} 小时 · ${sleepGains(S(),r)}`; }
+    function bindSleep(m) {
+      m.querySelectorAll('[data-sleep]').forEach(b => b.onclick = () => {
+        const k = b.dataset.sleep;
+        deps.closeModal();
+        if (k === 'watch' && !CoopSession.active()) { Game.sleep(k); return; }          // 守夜是清醒的，不放睡觉动画
+        const lbl = { nap:'小睡 2 小时', normal:'安稳睡觉 8 小时' }[k] || '睡觉';
+        const hours=k==='watch'?8:Game.sleepForecast(k)?.hours;
+        if (k==='watch') {deps.withAnimation('rest','守夜',()=>Game.sleep(k),'rest',hours*60);return;}
+        deps.withAnimation('sleep', lbl, () => Game.sleep(k), k==='nap'?'sleep_nap':'sleep_night',hours*60);
+      });
+    }
+    return Object.freeze({bindSleep,sleepModal,napRec,sleepRec,bedDesc});
   }
   return Object.freeze({create});
 })();

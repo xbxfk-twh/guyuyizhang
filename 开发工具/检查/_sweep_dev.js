@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* 开发者模式全流程扫查：跑遍场景/点位/配方/面板，抓异常显示与报错。
    用法：node 开发工具/检查/_sweep_dev.js
    产出：控制台报告 + 回归测试/_out/sweep-*.png + sweep-report.json */
@@ -95,7 +96,7 @@ async function main(){
     panels.push({name, len:t.length, head:t.slice(0,60).replace(/\n/g,' / ')});
     await shot('panel-'+name);
     if(name==='菜单'){
-      for(const k of ['sign','diary','col','settings','backup']){
+      for(const k of ['adshop','diary','col','settings','backup']){
         await ev(`(function(){const b=document.querySelector('[data-savemenu="${k}"]');if(b)b.click();})()`); await sleep(500);
         const t2=await ev(`(document.querySelector('#modal')||{}).innerText||''`);
         const b2=t2.match(BAD); if(b2) findings.push(`菜单→${k} 出现「${b2[0]}」`);

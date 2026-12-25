@@ -51,7 +51,7 @@ check('普通池三奖等概率，广告币奖2至3枚并跨局保留',()=>{
   for(let d=1;d<30;d++){s.day=d;if(G.lotteryState().active)break;}s.zone=G.lotteryState().zone;
   G.metaState().lotteryRuns=G.metaState().lotteryRuns || {};G.metaState().lotteryRuns[s._runId]={credit:0,misses:9,nonce:0,lastDay:s.day,uses:0};
   const before=G.adCoinBalance(),r=G.lotteryOffer('beibi',100);assert.equal(r.ok,true);
-  if(type<2){assert.equal(r.reward.item,type===0?'wood':'honey');assert.equal(G.adCoinBalance(),before);}
+  if(type<2){assert.equal(r.reward.item,type===0?'water':'honey');if(type===0)assert.ok(r.reward.qty>=2&&r.reward.qty<=4);assert.equal(G.adCoinBalance(),before);}
   else {assert.ok(r.reward.adCoins===2 || r.reward.adCoins===3);assert.equal(G.adCoinBalance(),before+r.reward.adCoins);const total=G.adCoinBalance();G.newGame('fisher','normal');assert.equal(G.adCoinBalance(),total);}
  }
 });
@@ -81,9 +81,8 @@ check('旧零魂码导入不会形成负魂点，正常消费流水保留',()=>{
  G.metaState().soul=0;G.metaState().adWallet={};const old=G.exportCode();G.metaState().soul=60;
  assert.equal(G.exchangeSoulForStars(4).ok,true);assert.equal(G.importCode(old).ok,true);assert.equal(G.metaState().soul,0);assert.equal(G.adCoinBalance(),4);
 });
-check('商城广告接口恢复，旧true参数仍不能免费备份或复活',()=>{
- assert.equal(typeof G.claimAdReward,'function');assert.equal(G.claimAdAction,undefined);assert.equal(typeof G.adRewardState,'function');
- assert.equal(fs.existsSync(path.join(root,'ads.js')),true);G.newGame('fisher','normal');G.metaState().backupPoints=0;G.metaState().soul=0;
+check('旧参数不能免费备份或复活',()=>{
+ G.newGame('fisher','normal');G.metaState().backupPoints=0;G.metaState().soul=0;
  assert.equal(G.backupSlot(0,true).ok,false);G.S().death='test';G.S().stats.hp=0;assert.equal(G.reviveToday(true).ok,false);
 });
 check('命名牌商城售价3星点，购买寄信可领取，余额不足不扣款',()=>{

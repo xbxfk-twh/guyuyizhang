@@ -20,27 +20,23 @@ function raidWolves() {
     return Math.max(1, Math.min(5, 1 + Math.floor(d / 12.5)));
   }
 
-function storyDay(ev) { return ev.id === 'e_wolfraid' ? raidDay() : ev.day; }
+function storyDay(ev) {
+    if(ev.id==='e_laochao')return gameState.run.laochao.arrived ? gameState.run.day : null;
+    return ev.id==='e_wolfraid' ? raidDay() : ev.day;
+  }
 
 function triggerStory(ev) {
-    if (ev.id === 'e_driftbottle') {
-      gainItem('driftbottle', 1);
-      showOverlay({
-        title:'漂流瓶', text:'你在漂流物里找到一个用蜡封口的瓶子。里面的信写着：\n\n"落难的朋友，每月商船会路过南岸。看到炊烟就靠岸。带上鱼干，换什么都行。——老潮"',
-        choices:[{ label:'把瓶子收好', ok:()=>{ log('你记下了这个名字：老潮。'); } }]
-      });
-    } else if (ev.id === 'e_laochao') {
-      gameState.run.laochao.arrived = true; gameState.run.laochao.arrivedDay = gameState.run.day; gameState.run.flags.flagSignal = 0;   // 剧情说老潮来了 → 确保交易按钮出现
-      showOverlay({
-        title:'商船靠岸', text:'一个戴斗笠的老头跳下船，嗓门洪亮："嚯！真有活人！我是老潮，走南闯北的小买卖人。有货换货，没货聊聊也成！"',
-        choices:[{ label:'欢迎，老潮', ok:()=>{ log('老潮在营地南岸支起了小摊。（今天 22 点前可交易）', 'good'); } }]
-      });
+    if (ev.id === 'e_laochao') {
+      const s=gameState.run;
+      s.laochao.firstDock=s.day;
+      diaryAdd('船进了湾。船家说大伙儿都叫他老潮，早上六点到晚上十点，他在营地摆摊。');
     } else if (ev.id === 'e_wolfraid') {
       gameState.run.flags.wolfRaidPending = 1;
-      showOverlay({ title:'不祥的预感', text:'入夜后，营地外的黑暗里似乎亮起了几双绿眼睛。今晚恐怕不太平。', choices:[
-        { label:'今晚提高警惕', ok:()=>{ log('今晚睡觉时可能遭遇夜袭。可以选择守夜，或靠围墙硬撑。', 'warn'); } }
-      ]});
-    } else if (ev.id === 'e_caveTip' || ev.id === 'e_storm' || ev.id === 'e_pirate' || ev.id === 'e_altar' || ev.id === 'e_bell' || ev.id === 'e_winter' || ev.id === 'e_newyear') {
+      diaryAdd('昨晚有狼来过。沙地上的爪印还很清楚，今晚得留神。');
+    } else if (ev.id === 'e_caveTip') {
+      // 幸存者的第一场夜袭也在这天。铁矿线索留在日志和日记，别让一条消息盖住另一条。
+      diaryAdd(ev.text);
+    } else if (ev.id === 'e_storm' || ev.id === 'e_pirate' || ev.id === 'e_winter' || ev.id === 'e_newyear') {
       showOverlay({ title:'消息', text: ev.text, choices:[{ label:'记在日记里', ok:()=>{} }] });
       diaryAdd(ev.text);
     }
@@ -59,8 +55,11 @@ function hintOf(c) {
     return parts.join(' · ');
   }
 
+// 首周内，同一处蜂群、涨水或漏雨当天只处理一次。选择付得起的做法后才记下。
+const localTroubles=new Set(['re_hive','re_flood','re_leak']);
 function randomEventPool(sceneId) {
     const condOk = (e) => {
+      if (gameState.run.day<=7 && localTroubles.has(e.id) && gameState.run.flags['choiceDay_'+e.id]===gameState.run.day)return false;
       if (!e.cond) return true;
       const c = e.cond;
       if (c.rain && !(gameState.run.weather === 'rain' || gameState.run.weather === 'storm')) return false;
@@ -77,7 +76,7 @@ function triggerRandomEvent(sceneId) {
     const pool = randomEventPool(sceneId);
     if (!pool.length) return;
     const total = pool.reduce((a,b)=>a+b.w,0);
-    let r = Math.random() * total;
+    let r = deps.rng.random() * total;
     let ev = pool[0];
     for (const e of pool) { r -= e.w; if (r <= 0) { ev = e; break; } }
     // 石龛：选项要按"你还没拿到哪些神物"现场生成，走不了下面那套通用 choices → 单独一条路
@@ -87,14 +86,18 @@ function triggerRandomEvent(sceneId) {
     //    于是「石龛」这类唯一神物事件错过即永失。改为**真正做出选择时才打标**，
     //    和 playPoint 那侧 "一次性点位在领奖时才 markDone" 的写法保持一致。
     log(`【奇遇】${ev.text}`, 'sys');
+    const run=gameState.run, day=run.day;
+    const resolved=day<=7 && localTroubles.has(ev.id)?'choiceDay_'+ev.id:null;
     const beeSafe = ev.id === 're_hive' && gameState.run.identity === 'beekeeper';
     showOverlay({ title:'遭遇', text: ev.text, choices: ev.choices.map(c => ({
       label: c.label,
       hint: beeSafe && c.dmg ? hintOf({...c, dmg:0, status:null}) + ' · 养蜂人免蜇' : hintOf(c),
       ok: () => {
+        if (resolved && (gameState.run!==run || day!==run.day || run.flags[resolved]===day)) return;
         if (ev.once) gameState.run.flags['re_'+ev.id] = 1;   // ← 选择之后才消耗
         log(`你选择了：${c.label}。`, 'sys');
         if (c.need) { if (!Object.keys(c.need).every(k => hasItem(k, c.need[k]))) { log('材料不够。', 'warn'); return; } Object.keys(c.need).forEach(k => removeItem(k, c.need[k])); }
+        if (resolved) run.flags[resolved]=day;
         if (c.fight) { log('一场遭遇战！'); startFight(ENEMIES[c.fight]); return; }
         if (c.relic) gainRandomRelic();
         if (beeSafe && c.dmg) log('你熟练地避开蜂群，取走蜂蜜，没有被蜇。', 'good');
@@ -102,14 +105,14 @@ function triggerRandomEvent(sceneId) {
         if (c.status && !beeSafe) { gameState.run.statuses[c.status] = Math.max(gameState.run.statuses[c.status]||0, 3); log('你中毒了。', 'danger'); }
         if (c.spirit) { gameState.run.stats.spirit = Math.max(0, Math.min(100, gameState.run.stats.spirit + c.spirit)); log(`精神${c.spirit > 0 ? '+' : ''}${c.spirit}。`, c.spirit < 0 ? 'warn' : 'good'); }
         if (c.items) for (const k in c.items) { if (c.chance === undefined || chance(c.chance)) { const q = typeof c.items[k] === 'number' ? c.items[k] : 1; if (gainItem(k, q)) log(`获得：${ITEMS[k].name}×${q}。`, 'good'); } }
-        if (c.noop) log('你选择了稳妥。');
+        if (c.noop) log('你退到了岸边的高处，等洪水过去。');
         if (c.time) { addMin(c.time); log(`（耗时 ${c.time} 分钟）`, 'sys'); }
         change();
       },
     }))});
   }
 
-function showOverlay(cfg) { if (deps.onOverlay) deps.onOverlay({ kind:'choice', ...cfg }); }
+function showOverlay(cfg) { if (deps.callbacks.onOverlay) deps.callbacks.onOverlay({ kind:'choice', ...cfg }); }
 
 function shrinePool() {
     return Object.keys(RELICS).filter(id => id !== 'atlantisSeed' && !(gameState.run.relics || []).includes(id));
@@ -117,14 +120,14 @@ function shrinePool() {
 
 function shrineChoices(ev) {
     const mark = () => { if (ev.once) gameState.run.flags['re_'+ev.id] = 1; };   // once 事件：**做选择之后**才消耗（P1-5）
-    const calm = () => { mark(); gameState.run.stats.spirit = Math.min(100, gameState.run.stats.spirit + 2); log('你退后一步，没有惊动这处供奉。（精神+2）', 'sys'); change(); };
+    const calm = () => { mark(); gameState.run.stats.spirit = Math.min(100, gameState.run.stats.spirit + 2); log('你轻轻退出了石龛，没碰里面的东西。精神 +2。', 'sys'); change(); };
     const pool = shrinePool();
     if (!pool.length) {
       return { title:'石龛', text: ev.text + '\n\n龛里那三件神物，你都已经有了。', choices:[{ label:'合十离开', hint:'精神 +2', ok: calm }] };
     }
     // 抽三件：在"事件触发的这一刻"抽定，之后弹窗重绘也不会换人
     const bag = pool.slice(), show = [];
-    while (bag.length && show.length < 3) show.push(bag.splice(Math.floor(Math.random() * bag.length), 1)[0]);
+    while (bag.length && show.length < 3) show.push(bag.splice(Math.floor(deps.rng.random() * bag.length), 1)[0]);
     const choices = show.map(id => ({
       label: `取走「${RELICS[id].name}」`,
       hint: RELICS[id].desc,
@@ -137,7 +140,7 @@ function shrineChoices(ev) {
       },
     }));
     choices.push({ label:'不敢妄动', hint:'精神 +2', ok: calm });
-    return { title:'石龛 · 三件神物', text: ev.text + '\n\n石龛只认一次供奉——拿了就再也不会有了，挑一件带走吧。', choices };
+    return { title:'石龛 · 三件神物', text: ev.text + '\n\n只能从石龛里拿走一件神物。选好以后就不能再换了。', choices };
   }
 
 function triggerShrine(ev) {

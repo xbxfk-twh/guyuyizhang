@@ -1,98 +1,15 @@
 /* Inventory contrast, reordered skill rows and travel opacity on two viewports. */
-const { spawn } = require('child_process'),
-  fs = require('fs'),
-  path = require('path'),
-  http = require('http'),
-  os = require('os'),
-  assert = require('node:assert/strict');
-const root = path.resolve(__dirname, '../..'),
-  out = path.join(root, '回归测试/_out'),
-  profile = fs.mkdtempSync(path.join(os.tmpdir(), 'guyu-mobile-')),
-  port = 9660;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const json = (url) =>
-  new Promise((res, rej) =>
-    http
-      .get(url, (r) => {
-        let s = '';
-        r.on('data', (x) => (s += x));
-        r.on('end', () => {
-          try {
-            res(JSON.parse(s));
-          } catch (e) {
-            rej(e);
-          }
-        });
-      })
-      .on('error', rej)
-  );
-let passed = 0,
-  fail = 0,
-  ws,
-  ch;
-const errors = [];
+const assert = require('node:assert/strict');
+const { openBrowser } = require('../../回归测试/helpers/browser');
+let passed = 0, fail = 0;
 (async () => {
+  let browser;
   try {
-    ch = spawn(
-      process.env.CHROME_PATH ||
-        'C:/Program Files/Google/Chrome/Application/chrome.exe',
-      [
-        '--headless=new',
-        '--disable-gpu',
-        '--no-first-run',
-        '--allow-file-access-from-files',
-        '--remote-debugging-port=' + port,
-        '--user-data-dir=' + profile,
-        'about:blank'
-      ],
-      { stdio: 'ignore', windowsHide: true }
-    );
-    let tab;
-    for (let i = 0; i < 80 && !tab; i++) {
-      await sleep(200);
-      try {
-        tab = (await json('http://127.0.0.1:' + port + '/json/list')).find(
-          (t) => t.type === 'page'
-        );
-      } catch {}
-    }
-    assert.ok(tab);
-    ws = new WebSocket(tab.webSocketDebuggerUrl);
-    await new Promise((r, j) => {
-      ws.onopen = r;
-      ws.onerror = j;
+    browser = await openBrowser({
+      width: 667, height: 375, init: "localStorage.setItem('guyuyizhang_logw','tiny');"
     });
-    let seq = 0;
-    const pending = new Map();
-    ws.onmessage = (e) => {
-      const m = JSON.parse(e.data);
-      if (m.id && pending.has(m.id)) {
-        pending.get(m.id)(m);
-        pending.delete(m.id);
-      }
-      if (m.method === 'Runtime.exceptionThrown')
-        errors.push(
-          m.params.exceptionDetails.exception?.description ||
-            m.params.exceptionDetails.text
-        );
-    };
-    const send = (method, params = {}) =>
-      new Promise((r, j) => {
-        const id = ++seq;
-        pending.set(id, (m) =>
-          m.error ? j(Error(JSON.stringify(m.error))) : r(m.result)
-        );
-        ws.send(JSON.stringify({ id, method, params }));
-      });
-    const ev = async (expression) => {
-      const r = await send('Runtime.evaluate', {
-        expression,
-        awaitPromise: true,
-        returnByValue: true
-      });
-      if (r.exceptionDetails) throw Error(JSON.stringify(r.exceptionDetails));
-      return r.result?.value;
-    };
+    const { ev, send, sleep, errors, shot, navigate } = browser;
+    const url = await ev('location.href');
     const waitRoomLayout = async () => {
       let last = '',
         stable = 0;
@@ -121,16 +38,6 @@ const errors = [];
       passed++;
       console.log('OK ' + name);
     };
-    const shot = async (name) => {
-      const r = await send('Page.captureScreenshot', { format: 'png' });
-      fs.writeFileSync(path.join(out, name), Buffer.from(r.data, 'base64'));
-    };
-    await send('Runtime.enable');
-    await send('Page.enable');
-    await send('Page.addScriptToEvaluateOnNewDocument', {
-      source: "localStorage.setItem('guyuyizhang_logw','tiny');"
-    });
-
     for (const [w, h] of [
       [667, 375],
       [1366, 768]
@@ -141,11 +48,7 @@ const errors = [];
         deviceScaleFactor: 1,
         mobile: w < 1000
       });
-      await send('Page.navigate', {
-        url: require('url').pathToFileURL(
-          path.join(root, '孤屿遗章-游戏 - 发布/index.html')
-        ).href
-      });
+      await navigate(url);
       await sleep(2500);
       await ev(
         `Locale.set('zh');Game.newGame('fisher','normal');const s=Game.S();s.tut=null;s._testNoAmbush=true;s.capacity=999;s.inv.bamboo=9;s.inv.wood=65;s.skill.combat=4;s.skillPicks.combat=['def','def','def','def'];s.exp.combat=5000;UI.begin()`
@@ -184,6 +87,9 @@ const errors = [];
         '首次打开仓库保留弹窗动画 ' + w,
         `getComputedStyle(document.querySelector('#modal .modal-content')).animationName==='modalin'`
       );
+      // 等本次打开动画真实结束，再判断存入是否重新播放；固定400ms在繁忙机器上可能仍处于上一动画的末帧。
+      await ev(`Promise.all(document.querySelector('#modal .modal-content').getAnimations().map(a=>a.finished))`);
+      await ev(`new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))`);
       await ev(
         `(()=>{const panes=[...document.querySelectorAll('.inventory-pane .work-scroll')];panes[0].scrollTop=10;panes[1].scrollTop=120;window.warehouseBefore=panes.map(p=>p.scrollTop);window.warehouseModalNode=document.querySelector('#modal .modal-content');document.querySelector('[data-item="bamboo"]').click();window.warehouseFrames=[];const sample=()=>{const m=document.querySelector('#modal .modal-content');warehouseFrames.push({sameNode:m===warehouseModalNode,animations:m.getAnimations().filter(a=>a.playState==='running'||a.pending).length,opacity:getComputedStyle(m).opacity,scroll:[...document.querySelectorAll('.inventory-pane .work-scroll')].map(p=>p.scrollTop)});if(warehouseFrames.length<4)requestAnimationFrame(sample);};sample();})()`
       );
@@ -210,7 +116,7 @@ const errors = [];
       await sleep(500);
       await check(
         '技能两排位置交换且刀刀暴击说明显示 ' + w,
-        `(()=>{const row=lv=>[...document.querySelectorAll('.st-row')].find(r=>r.querySelector('.st-lvname').textContent.startsWith('Lv '+lv));return row(3).textContent.includes('盾墙')&&row(3).textContent.includes('刀刀暴击')&&row(4).textContent.includes('复仇')&&row(4).textContent.includes('处决')&&row(3).textContent.includes('会心一击率 +20 个百分点');})()`
+        `(()=>{const row=lv=>[...document.querySelectorAll('.st-row')].find(r=>r.querySelector('.st-lvname').textContent.startsWith('Lv '+lv));return row(3).textContent.includes('盾墙')&&row(3).textContent.includes('刀刀暴击')&&row(4).textContent.includes('复仇')&&row(4).textContent.includes('处决')&&row(3).textContent.includes('暴击率提高 20 个百分点');})()`
       );
       await ev(
         `(()=>{const r=[...document.querySelectorAll('.st-row')].find(r=>r.querySelector('.st-lvname').textContent.startsWith('Lv 3'));r.scrollIntoView({block:'center'});})()`
@@ -237,7 +143,7 @@ const errors = [];
       await sleep(300);
       await check(
         '英文技能描述正确翻译 ' + w,
-        `document.querySelector('#modal').textContent.includes('Critical hit chance +20 percentage points')&&!document.querySelector('#modal').textContent.includes('会心一击率 +20 个百分点')`
+        `document.querySelector('#modal').textContent.includes('Increase critical chance by 20 percentage points.')&&!document.querySelector('#modal').textContent.includes('暴击率提高 20 个百分点')`
       );
     }
     assert.deepEqual(errors, []);
@@ -246,21 +152,12 @@ const errors = [];
   } catch (e) {
     fail++;
     console.error(e.stack);
-    console.error(JSON.stringify(errors));
-    if (ws) {
-      try {
-        ws.send(
-          JSON.stringify({
-            id: 9999,
-            method: 'Page.captureScreenshot',
-            params: { format: 'png' }
-          })
-        );
-      } catch {}
+    console.error(JSON.stringify(browser?.errors));
+    if (browser) {
+      try { await browser.shot('weapon-ui-failure.png'); } catch {}
     }
   } finally {
-    ws?.close();
-    ch?.kill();
+    await browser?.close();
     console.log(
       '通过 ' +
         passed +
@@ -271,4 +168,4 @@ const errors = [];
     );
     process.exitCode = fail ? 1 : 0;
   }
-})();
+})().catch(error => { console.error(error); console.log('RESULT:CRASH'); process.exitCode=1; });

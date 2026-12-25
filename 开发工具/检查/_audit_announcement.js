@@ -29,16 +29,19 @@ const has = (hay, needle) => hay.indexOf(needle) >= 0;
 console.log('=== 公告条目核对（v1.05）===');
 
 console.log('\n【界面手感】');
-ck('底部按钮：直角 + 无顶部高光 + 手机底栏 30px', /#nav button \{[\s\S]{0,400}?border-radius: 0;/.test(CSS) && !/#nav button \{[\s\S]{0,400}?inset 0 1px 0 rgba\(255,255,255/.test(CSS) && /:root \{ --navh: 30px; \}/.test(CSS));
+ck('浮动导航按钮共用一层背景，点击区适合手机，保留安全区',
+   /#nav button \{[^}]*min-width:44px;min-height:48px;/.test(CSS) &&
+   !/#nav button \{[^}]*box-shadow:/.test(CSS) &&
+   CSS.includes('env(safe-area-inset-right,0px)') && CSS.includes('--navh: env(safe-area-inset-bottom, 0px)'));
 ck('咔哒音效：清脆 clickTick + 独立音效总线', /function clickTick\(\)/.test(AUDIO) && /function toggleSfx\(\)/.test(AUDIO) && /if \(!ctx \|\| !sfxOn\) return;/.test(AUDIO));
 // 作者 2026-09-19：三个声音开关并成同一行（单按钮翻转）；皮肤包要花魂点解锁，所以是"切换/解锁"两种按钮
 ck('设置面板：音乐/音效/环境音三开关 + 日志三档 + 皮肤包（真按钮，不是占位符）',
    /function settingsModal\(\)/.test(UI) && /tgl\('audio:music'/.test(UI) && /tgl\('audio:sfx'/.test(UI) && /tgl\('audio:amb'/.test(UI) &&
    /btn\('log:always'/.test(UI) && /btn\('log:fade'/.test(UI) && /btn\('log:hidden'/.test(UI) &&
    /btn\('skin:' \+ s\.id/.test(UI) && /data-askin=/.test(UI) && !/敬请期待/.test(UI));
-ck('主界面菜单化：只留设置按钮，图鉴/签到收进设置里（真能点开）',
+ck('图鉴可达，签到已并入菜单下的商城每日赠礼',
    /id="btn-set"/.test(UI) && !/id="btn-codex"/.test(UI) && !/id="btn-sign"/.test(UI) &&
-   /data-open="collection"/.test(UI) && /data-open="sign"/.test(UI) && /querySelectorAll\('\[data-open\]'\)/.test(UI));
+   /data-open="collection"/.test(UI) && /data-shop-gift/.test(UI) && /data-savemenu="adshop"/.test(UI) && /querySelectorAll\('\[data-open\]'\)/.test(UI));
 ck('图鉴账号级、没存档也能看', /const st = S\(\) \|\| \{ seen: \{\}, killCount: \{\}, flags: \{\} \};/.test(UI) && /const seen = \(gameState\.run && gameState\.run\.seen\) \|\| \{\};/.test(GAME));
 
 console.log('\n【大地图】');
@@ -72,14 +75,25 @@ ck('潜水服保暖 +2', ITEMS.diveSuit.warm === 2 && ITEMS.diveSuit2.warm === 2
 ck('工具每高一级快 20%', /\(1 - \(tt - 1\) \* 0\.2\)/.test(GAME));
 // 作者 2026-09-19：造价略微提高（6藤蔓+3木 → 8藤蔓+4木；耐久仍 10）
 ck('渔网造价 藤蔓9+木材4、耐久 10（受 2026-09-22 配方配比调整影响：藤蔓≥5 份 ×1.1）', RECIPES.find(r => r.id === 'r_net').in.vine === 9 && RECIPES.find(r => r.id === 'r_net').in.wood === 4 && DURA.net === 10);
-ck('夜袭：首次之后才有随机 + 50 天 5 匹', /gameState\.run\.flags\.firstRaidDone \|\| gameState\.run\.day > raidDay\(\)/.test(GAME) && /1 \+ Math\.floor\(d \/ 12\.5\)/.test(GAME) && /Math\.min\(5, 1 \+ Math\.floor\(d \/ 12\.5\)\)/.test(GAME));
-ck('草药膏生命健康各15 / 绷带生命15+止血 / 大煎蛋10', ITEMS.herbPaste.heal === 15 && ITEMS.herbPaste.healthRestore === 15 && ITEMS.bandage.heal === 15 && !ITEMS.bandage.healthRestore && !!ITEMS.bandage.stopBleed && ITEMS.bigOmelette.heal === 10);
+{
+  Game.newGame('fisher','normal');
+  const r=Game.S();r.tut=null;r.scene='camp';r.minute=0;r.day=Game.raidDay();
+  r.flags.wolfRaidPending=0;r.flags.firstRaidDone=0;
+  const protectedNight=Game.sleepForecast('normal').raid===null;
+  r.flags.firstRaidDone=1;
+  const unlocked=Game.sleepForecast('normal').raid?.raid>0;
+  r.flags.firstRaidDone=0;r.day++;
+  const legacy=Game.sleepForecast('normal').raid?.raid>0;
+  const progression=[1,12,13,24,25,37,38,49,50,99].map(d=>{r.day=d;return Game.raidWolves();});
+  ck('夜袭：首次之后才有随机，保留旧档兜底，50 天到顶 5 匹',protectedNight && unlocked && legacy && progression.join(',')==='1,1,2,2,3,3,4,4,5,5');
+}
+ck('草药膏生命健康各5 / 绷带生命15+止血 / 大煎蛋10', ITEMS.herbPaste.heal === 5 && ITEMS.herbPaste.healthRestore === 5 && ITEMS.bandage.heal === 15 && !ITEMS.bandage.healthRestore && !!ITEMS.bandage.stopBleed && ITEMS.bigOmelette.heal === 10);
 ck('熏鱼/熏肉 需要 2 树枝', RECIPES.find(r => r.id === 'r_smokedfish').in.branch === 2 && RECIPES.find(r => r.id === 'r_smokedmeat').in.branch === 2);
 ck('精神恢复下调（床 6/7/9/10、提神茶 14）', ['bed1','bed2','bed3','bed4'].map(b => FURNITURE.find(f => f.id === b).spirit).join(',') === '6,7,9,10' && ITEMS.tea.spirit === 14);
-ck('河畔撒网 = 竭泽而渔 4 天', /riverNetBan/.test(GAME) && /先前竭泽而渔了/.test(GAME));
+ck('河畔撒网后隔一天恢复，鱼竿照常可用', /riverNetBan = gameState\.run\.day \+ 1;/.test(GAME) && /后天再来撒网.*还可以用鱼竿钓/.test(GAME) && /riverNetBan\)\+1.*天能再撒网.*仍可用鱼竿钓/.test(GAME));
 
 console.log('\n【邮箱】');
-ck('旧公告已撤下，新版仍待批准', PATCH_NOTES.every(n=>n.version==='v1.10' && !n.approved));
+ck('旧公告保持撤下，本轮公告已起草并待批准', PATCH_NOTES.some(n=>n.version==='v1.13-interface'&&n.body.length>=3)&&PATCH_NOTES.every(n=>!n.approved));
 {
   Game.newGame('fisher','normal');const m=Game.metaState();
   m.mailbox=[{notice:'v1.05'},{item:'namecard',qty:1},{notice:'v1.10'}];
@@ -90,7 +104,7 @@ console.log('\n【重要修复】');
 ck('死亡后继续游戏会清掉结算状态（结局按钮不再消失）', /function continueRun\(\)/.test(GAME) && /if \(gameState\.run\.ending\) gameState\.run\.ending = undefined;/.test(GAME) && /Game\.continueRun\(\)/.test(UI));
 ck('山顶祭坛热点会重新亮起 + 可直接举行仪式', /function altarReady\(p\)/.test(GAME) && /ritualReady/.test(UI) && /祭坛 · 举行仪式/.test(UI));
 ck('山顶祭坛：领奖才标记已搜刮（不会一点开就永久作废）',
-   /if \(p\.once && p\.type !== 'adventure'\) gameState\.run\.flags\['pt_'\+p\.id\] = 1;/.test(GAME) && /function onceRewardMissing\(p\)/.test(GAME) && /祭坛 · 取回遗物/.test(UI));
+   /if \(p\.once && p\.type !== 'adventure' && p\.type !== 'gather'\) gameState\.run\.flags\['pt_'\+p\.id\] = 1;/.test(GAME) && /function onceRewardMissing\(p\)/.test(GAME) && /祭坛 · 取回遗物/.test(UI));
 ck('存档日志截到 200 条（存档瘦身）', /const LOG_KEEP = 200;/.test(GAME) && /copy\.log\.length = LOG_KEEP/.test(GAME));
 ck('随机事件条件改成"全部满足"（雾天漏雨 bug 已修）',
    /function randomEventPool\(sceneId\)/.test(GAME) && /if \(c\.rain && !\(gameState\.run\.weather === 'rain' \|\| gameState\.run\.weather === 'storm'\)\) return false;/.test(GAME) && /if \(c\.houseBelow && !\(gameState\.run\.buildings\.house < c\.houseBelow\)\) return false;/.test(GAME));

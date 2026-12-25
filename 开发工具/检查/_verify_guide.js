@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* Inventory contrast, reordered skill rows and travel opacity on two viewports. */
 const { spawn } = require('child_process'),
   fs = require('fs'),
@@ -157,7 +158,7 @@ const errors = [];
       );
       await check(
         '攻略打开并暂停时间 ' + w,
-        `Game.timeFrozen()&&document.querySelectorAll('[data-guide-page] option').length===9`
+        `Game.timeFrozen()&&GUIDE.length===10&&document.querySelectorAll('[data-guide-page] option').length===10&&GUIDE[8].title==='噩梦里的守夜人'&&GUIDE[9].title==='图鉴、说明与保存'`
       );
       await ev(
         `var select=document.querySelector('[data-guide-page]');select.value='0';select.dispatchEvent(new Event('change',{bubbles:true}))`
@@ -166,15 +167,21 @@ const errors = [];
         '第一页不能向前翻 ' + w,
         `document.querySelector('[data-guide-step="-1"]').disabled`
       );
-      for (let i = 0; i < 9; i++) {
+      for (let i = 0; i < 10; i++) {
         await ev(
           `var select=document.querySelector('[data-guide-page]');select.value='${i}';select.dispatchEvent(new Event('change',{bubbles:true}))`
         );
         await check(
-          '第' + (i + 1) + '页标题正文一致无旧版本或特殊模式 ' + w,
-          `document.querySelector('.guide-page h3').textContent===GUIDE[${i}].title&&document.querySelectorAll('.guide-page p').length===GUIDE[${i}].steps.length&&!/旧版|版本|噩梦|梦魇|传奇/.test(document.querySelector('.guide-page').textContent)`
+          '第' + (i + 1) + '页与当前攻略匹配，无旧版本或过时模式 ' + w,
+          `document.querySelector('.guide-page h3').textContent===GUIDE[${i}].title&&document.querySelectorAll('.guide-page p').length===GUIDE[${i}].steps.length&&
+            (()=>{const text=document.querySelector('.guide-page').textContent;
+              if(/旧版|版本|传奇/.test(text)||!GUIDE[${i}].steps.every(step=>text.includes(step)))return false;
+              if(${i}===8)return ['守夜手记','惊惧','诱饵','梦魇'].every(k=>text.includes(k));
+              if(${i}===7)return text.includes('打败沉没之王后，选「重启灯塔」就能请侍卫带路。')&&text.includes('噩梦里跳过这一步，直接找侍卫。')&&!/噩梦|梦魇/.test(text.replace('噩梦里跳过这一步，直接找侍卫。',''));
+              return !/噩梦|梦魇/.test(text);
+            })()`
         );
-        if ([1, 3, 4, 8].includes(i)) {
+        if ([1, 3, 4, 8, 9].includes(i)) {
           await sleep(350);
           await shot('guide-page-' + i + '-' + w + '.png');
         }
@@ -186,14 +193,14 @@ const errors = [];
       await ev(`document.querySelector('[data-guide-step="-1"]').click()`);
       await check(
         '上一页操作生效 ' + w,
-        `document.querySelector('[data-guide-page]').value==='7'`
+        `document.querySelector('[data-guide-page]').value==='8'`
       );
       await ev(
-        `window.guideText=document.querySelector('.guide-page').textContent;UI.handleBack();document.querySelector('[data-nav="save"]').click();document.querySelector('[data-savemenu="mail"]').click();document.querySelector('[data-mailtab="guide"]').click()`
+        `window.guideText=document.querySelector('.guide-page').textContent;UI.handleBack();document.querySelector('[data-nav="save"]').click();document.querySelector('[data-savemenu="mail"]').click();if(document.querySelector('[data-mailtab="guide"]'))throw Error("邮箱仍有攻略页");UI.handleBack();document.querySelector('[data-savemenu="guide"]').click()`
       );
       await check(
-        '邮箱和菜单共用攻略当前页 ' + w,
-        `document.querySelector('.guide-page').textContent===guideText&&document.querySelector('[data-guide-page]').value==='7'`
+        '从邮箱返回菜单后攻略保留页码 ' + w,
+        `document.querySelector('.guide-page').textContent===guideText&&document.querySelector('[data-guide-page]').value==='8'`
       );
       await ev(
         `var select=document.querySelector('[data-guide-page]');select.value='1';select.dispatchEvent(new Event('change',{bubbles:true}));Locale.set('en')`
@@ -203,11 +210,11 @@ const errors = [];
         '英文分页和操作说明已翻译 ' + w,
         `document.querySelector('.guide-page').textContent.includes('Inventory and Storage')&&!/[\u3400-\u9fff]/.test(document.querySelector('.guide-page').textContent)`
       );
-      for (const i of [2, 5, 8]) {
+      for (let i = 0; i < 10; i++) {
         await ev(`var select=document.querySelector('[data-guide-page]');select.value='${i}';select.dispatchEvent(new Event('change',{bubbles:true}))`);
         await sleep(100);
         await check('新增攻略知识中英一致 ' + i + ' ' + w,
-          `(()=>{const text=document.querySelector('.guide-page').textContent;return GUIDE[${i}].enSteps.every(s=>text.includes(s));})()`);
+          `(()=>{const text=document.querySelector('.guide-page').textContent;const page=GUIDE[${i}];return page.steps.length===page.enSteps.length&&text.includes(page.enTitle)&&page.enSteps.every(s=>text.includes(s));})()`);
         if(i===2)await shot('guide-tools-en-'+w+'.png');
       }
       await ev(

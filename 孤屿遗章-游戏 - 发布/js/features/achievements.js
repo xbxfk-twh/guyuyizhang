@@ -26,6 +26,15 @@ function achUnlock(id) {
     return true;
   }
 
+function achCheckRefuge() {
+    const run = gameState.run;
+    if (!run) return;
+    const chapter = run.chapter3;
+    if ((run.killCount?.refugeBoss || 0) > 0) achUnlock('refugeWell');
+    if (chapter?.epilogue && chapter.outcome === 'stay') achUnlock('refugeStay');
+    if (chapter?.epilogue && chapter.outcome === 'leave' && chapter.arrived) achUnlock('refugeLeave');
+  }
+
 function achCheck() {
     if (!gameState.run || typeof ACHIEVEMENTS === 'undefined') return;
     const c = gameState.run.killCount || {};
@@ -45,6 +54,7 @@ function achCheck() {
       relicAll:   () => Object.keys(RELICS).every(id => (gameState.run.relics || []).includes(id)),
     };
     for (const id in tests) if (!achUnlocked(id) && tests[id]()) achUnlock(id);
+    achCheckRefuge();
   }
 
 function achClaim(id) {
@@ -57,7 +67,7 @@ function achClaim(id) {
     log(`领取了成就「${a.name}」的 ${a.reward} 魂点。`, 'good');
     return { ok:true, reward: a.reward };
   }
-    return Object.freeze({achState,achUnlocked,noteMissStreak,achUnlock,achCheck,achClaim});
+    return Object.freeze({achState,achUnlocked,noteMissStreak,achUnlock,achCheck,achCheckRefuge,achClaim});
   }
   return Object.freeze({create});
 })();

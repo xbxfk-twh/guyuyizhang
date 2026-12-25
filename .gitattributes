@@ -16,3 +16,5 @@
 *.docx binary
 *.pptx binary
 "孤屿遗章-游戏 - 发布/**" -text whitespace=cr-at-eol
+*.mp4 binary
+"电脑版/孤屿遗章-游戏 - 发布/**" -text whitespace=cr-at-eol

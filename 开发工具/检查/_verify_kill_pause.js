@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* 最后一击的"停一秒"要停在**结算之后**（作者 2026-09-25：
    "最后一击之后战斗不是会停一秒吗，改成结算伤害后再停啊（对面血量应该显示 0）"）
 
@@ -12,7 +13,7 @@ const path = require('path');
 const http = require('http');
 const os = require('os');
 const CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ROOT = process.env.GUYU_GAME_ROOT || 'C:\\Users\\34297\\Desktop\\孤屿遗章\\孤屿遗章-游戏 - 发布';
+const ROOT = process.env.GUYU_GAME_ROOT || path.resolve(__dirname, '../..', '孤屿遗章-游戏 - 发布');
 const OUT = path.join(__dirname, '_out', 'killpause');
 const PORT = 9507;
 const PROFILE = path.join(os.tmpdir(), 'guyu_kill_' + process.pid);
@@ -47,7 +48,7 @@ const ck = (l, c, e) => { if (c) { ok++; console.log('  OK   ' + l + (e ? '  —
       const clk = x => { const e = document.querySelector(x); if (e) e.click(); };
       const w = ms => new Promise(r => setTimeout(r, ms));
       for (let step = 0; step < 12 && !Game.S(); step++) {
-        const cf = [...document.querySelectorAll('#modal [data-choice], #modal .modal-actions button')].find(x => /开始新游戏/.test(x.textContent));
+        const cf = [...document.querySelectorAll('#modal [data-choice], #modal .modal-actions button')].find(x => /开始新旅程/.test(x.textContent));
         if (cf) { cf.click(); await w(700); continue; }
         if (!document.querySelector('.identity')) { clk('#btn-new'); await w(700); continue; }
         document.querySelector('.identity').click(); await w(700);

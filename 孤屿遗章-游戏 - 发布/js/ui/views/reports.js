@@ -34,29 +34,30 @@ function dailyReportModal() {
     if (!tp) {
       html += `<div class="help-item"><b>草地陷阱</b><span>没布陷阱。用「陷阱」道具去草地布一个，次日起每天清晨会汇报。</span></div>`;
     } else if (tp.waiting) {
-      html += `<div class="help-item"><b>草地陷阱</b><span>昨天刚布下（共 ${tp.placed} 处），还没到收获的时候——明天清晨再看。</span></div>`;
+      html += `<div class="help-item"><b>草地陷阱</b><span>陷阱已布好（${tp.placed} 处），明早再来看看。</span></div>`;
     } else if (tp.caught && !tp.done) {
-      html += `<div class="help-item"><b>草地陷阱 · 有收获！</b><span>你拨开草丛：陷阱里困着一头羊羔，正咩咩地叫。怎么处置？</span></div>`;
+      html += `<div class="help-item"><b>草地陷阱 · 有收获！</b><span>你拨开草丛，一只羊羔正咩咩叫，腿上缠着绳子。</span></div>`;
+    } else if (tp.done) {
+      html += `<div class="help-item"><b>草地陷阱</b><span>${Locale.current()==='en'?'Lamb collected. Traps left: '+(st.traps?.placed||0):'羊羔已带回。草地上还剩 '+(st.traps?.placed||0)+' 处陷阱。'}</span></div>`;
     } else {
       html += `<div class="help-item"><b>草地陷阱</b><span>还没被触发（共 ${tp.placed} 处），明天再来看看。</span></div>`;
     }
     html += '</div>';
     // 按钮：抢到羊羔时给两个选择，否则"知道了"
     const btns = (tp && tp.caught && !tp.done)
-      ? `<button data-dailytrap="kill">杀灭<span class="choice-hint">收获兽肉×2、兽皮×1</span></button><button data-dailytrap="pen">放回羊圈<span class="choice-hint">羊圈未满就能留下它</span></button>`
+      ? `<button data-dailytrap="kill">取肉<span class="choice-hint">收获兽肉×2、兽皮×1</span></button><button data-dailytrap="pen">放回羊圈<span class="choice-hint">羊圈未满就能留下它</span></button>`
       : `<button id="modal-close">知 道 了</button>`;
     return html + `<div class="modal-actions">${btns}</div>`;
   }
 
 function winterModal() {
     const st = S();
-    const fur = st.equipment.cloth && ITEMS[st.equipment.cloth] ? (ITEMS[st.equipment.cloth].warm || 0) : 0;
     return `<div class="modal-title">❄ 冬季来临 · 第 ${st.day} 天</div>
       <div class="help-list">
-        <div class="help-item"><b>① 采集只剩六成</b><span>野外产量 ×0.6，<strong>下雪天再 ×0.6</strong>。趁晴天囤木柴草药；兽皮反而 +50%。</span></div>
-        <div class="help-item"><b>② 采雪烧水</b><span>河畔取水点结冰，请改点<strong>【采雪】（每天3次）</strong>。采雪不受雨雪天气减产；带回营地篝火，用积雪×2 + 木材×1 →【烧雪水】= 淡水×1。</span></div>
-        <div class="help-item"><b>③ 冷会持续掉血</b><span>保暖不足<strong>每小时 -5 生命</strong>，营地也一样。${fur >= 2 ? '你这件衣服够暖。' : '草房+火塘或木屋，凑够 2 点即可。'}</span></div>
-        <div class="help-item"><b>④ 中毒 / 流血睡觉不会停</b><span>每睡 1 小时照样发作；带伤过夜前先解毒、止血。</span></div>
+        <div class="help-item"><b>河面结冰了</b><span>河畔每天能采雪 3 次。回到篝火旁选「烧雪水」，2 份积雪和 1 份木材能烧出 1 份淡水。</span></div>
+        <div class="help-item"><b>出门前看看体温</b><span>打开「状态」看体温。换衣缓冲结束后，体温还在 35.5℃ 或以下，<strong>${Locale.current()==='en'?' −5 HP per hour':'每小时 -5 生命'}</strong>。回营地后，房子和火堆都能帮你取暖。</span></div>
+        <div class="help-item"><b>趁天晴多囤一点</b><span>冬天采集的收成只剩六成，下雪时还会更少。采雪不受降雪影响。兽皮能卖个好价钱。</span></div>
+        <div class="help-item"><b>睡前先处理伤口</b><span>睡着了也会流血，中毒也不会停。先止血、解毒，再过夜。</span></div>
       </div>
       <div class="modal-actions"><button id="winter-go">去河畔采雪</button><button id="modal-close">知道了</button></div>`;
   }

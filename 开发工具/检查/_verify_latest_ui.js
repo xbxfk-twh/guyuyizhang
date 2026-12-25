@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* 独立 Chrome 手机触控/弹窗/启动故障测试；不访问玩家浏览器配置。 */
 const fs=require('fs'), path=require('path'), os=require('os'), http=require('http'), assert=require('node:assert/strict');
 const {spawn}=require('child_process');

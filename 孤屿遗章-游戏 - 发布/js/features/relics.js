@@ -15,13 +15,14 @@ const RelicRules = (() => {
 function devEnabled() { try { return localStorage.getItem('guyuyizhang_dev') === '1'; } catch(e){ return false; } }
 
 function unlockDev(pw) {
-    if (pw !== '1014679931') return { ok:false, reason:'密码错误' };
+    if (pw !== 'local-demo') return { ok:false, reason:'密码错误' };
     try { localStorage.setItem('guyuyizhang_dev','1'); } catch(e){}
     const meta = metaState();
     if (!meta.devBonus) { meta.soul += 10000; meta.devBonus = 1; metaSave(); }
     return { ok:true, soul: meta.soul };
   }
 
+// relicEquip 表示正在装备并生效的神物；relics 是拥有清单，不能互换旧档语义。
 function hasRelic(id) { return (gameState.run.relicEquip || []).includes(id); }
 
 function hpMax() { return 100 + (hasRelic('bloodvest') ? 20 : 0) + accessoryStat('hp') + buffV('hp') + 2 * ((gameState.run.permUsed && gameState.run.permUsed.tideVitalPill) || 0) + trainingHp(); }
@@ -74,7 +75,7 @@ function gainRandomRelic() {
     //    奇遇都可能把它随机掉出来——石龛改版时顺手把这条口子也堵上。
     const pool = Object.keys(RELICS).filter(id => id !== 'atlantisSeed' && !(gameState.run.relics || []).includes(id));
     if (!pool.length) { log('你已集齐所有神物。', 'sys'); return; }
-    const id = pool[Math.floor(Math.random() * pool.length)];
+    const id = pool[Math.floor(deps.rng.random() * pool.length)];
     gameState.run.relics.push(id);
     log(`你获得了神物【${RELICS[id].name}】——${RELICS[id].desc}`, 'good');
     change();
@@ -89,7 +90,7 @@ function atlVendor() {
     // 亚特兰蒂斯之种不进这台机器（走剧情/奇遇路线，属于特殊神物）
     const pool = Object.keys(RELICS).filter(id => id !== 'atlantisSeed' && !(gameState.run.relics || []).includes(id));
     const hasStock = pool.length > 0 && chance(deps.VENDOR_RELIC_CHANCE);
-    const id = hasStock ? pool[Math.floor(Math.random() * pool.length)] : null;
+    const id = hasStock ? pool[Math.floor(deps.rng.random() * pool.length)] : null;
     gameState.run.atlantis.vendor = { day: gameState.run.day, id, sold: false, rolled: true, noStock: !hasStock && pool.length > 0 };
     return gameState.run.atlantis.vendor;
   }
@@ -106,8 +107,7 @@ function buyRelicFromVendor() {
     const v = atlVendor();
     if (!v.id) return { ok:false, reason:'你已经集齐所有神物了。' };
     if (v.sold) return { ok:false, reason:'今天上架的神物已经被你买走了，明天再来看看。' };
-    if (invCount('beibi') < RELIC_VENDOR_PRICE) return { ok:false, reason:`贝壳币不足（需 ${RELIC_VENDOR_PRICE}）` };
-    removeItem('beibi', RELIC_VENDOR_PRICE);
+    if (!deps.payTrade('beibi',RELIC_VENDOR_PRICE)) return { ok:false, reason:`贝壳币不足（需 ${RELIC_VENDOR_PRICE}）` };
     gameState.run.relics.push(v.id);
     v.sold = true;
     log(`售卖机吐出一件神物【${RELICS[v.id].name}】——${RELICS[v.id].desc}`, 'good');

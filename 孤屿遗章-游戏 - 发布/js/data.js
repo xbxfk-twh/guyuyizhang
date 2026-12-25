@@ -12,14 +12,14 @@ const ITEMS = {
   reedPack:{name:'苇编背包',cat:'special',glyph:'包',stack:1,packCapacity:8,desc:'可装备背包，额外8格。'},
   leatherPack:{name:'皮革背包',cat:'special',glyph:'包',stack:1,packCapacity:16,desc:'可装备背包，额外16格。'},
   expeditionPack:{name:'远行背包',cat:'special',glyph:'包',stack:1,packCapacity:28,desc:'可装备背包，额外28格。'},
-  nightmareSoul2:{name:'二阶噩梦魂魄',cat:'mat',glyph:'魂',stack:99,desc:'凝结的梦魇残魂，可在噩梦汲取仪中作出选择。'},
-  nightmareSoul3:{name:'三阶噩梦魂魄',cat:'mat',glyph:'魂',stack:99,desc:'深渊中的梦魇残魂，可在噩梦汲取仪中作出选择。'},
-  nightmareSoul:{name:'噩梦魂魄',cat:'mat',glyph:'魂',stack:99,desc:'一阶梦魇魂魄，可用解魂器分解，或在噩梦汲取仪中作出选择。'},
+  nightmareSoul2:{name:'二阶噩梦魂魄',cat:'mat',glyph:'魂',stack:99,desc:'二阶魂魄。攒够 30 份就能在汲取仪上强化一次，也可以用解魂器分解。'},
+  nightmareSoul3:{name:'三阶噩梦魂魄',cat:'mat',glyph:'魂',stack:99,desc:'三阶魂魄。攒够 30 份就能在汲取仪上强化一次，也可以用解魂器分解。'},
+  nightmareSoul:{name:'噩梦魂魄',cat:'mat',glyph:'魂',stack:99,desc:'一阶魂魄。攒够 30 份就能在汲取仪上强化一次，也可以用解魂器分解。'},
   // ---- 货币 ----
   beibi:  { name:'贝壳币', cat:'currency', glyph:'贝', desc:'海边捡来的贝壳，岛上的通用零钱。', stack:9999 },
   coin:   { name:'金币',   cat:'currency', glyph:'币', desc:'沉船与遗迹里的古金币；老潮那儿 50 贝壳换 1 枚，1 枚也能换回 30 贝壳。', stack:9999 },
   // ---- T1 原料 ----
-  wood:    { name:'木材', cat:'mat', glyph:'木', desc:'从树林砍来的原木，一切建造的基础。', stack:20, price:2 },
+  wood:    { name:'木材', cat:'mat', glyph:'木', desc:'在树林里能捡枯木。带上斧子砍树，木材来得更快。', stack:20, price:2 },
   branch:  { name:'树枝', cat:'mat', glyph:'枝', desc:'细小的干枝，火把与燃料。', stack:20, price:1 },
   stone:   { name:'石头', cat:'mat', glyph:'石', desc:'坚硬的石块，工具与建材。', stack:20, price:2 },
   flint:   { name:'燧石', cat:'mat', glyph:'燧', desc:'可以打火的石头，制作石器。', stack:20, price:3 },
@@ -30,7 +30,7 @@ const ITEMS = {
   clay:    { name:'黏土', cat:'mat', glyph:'泥', desc:'河畔的黏土，烧陶砌砖。', stack:20, price:3 },
   // 作者 2026-09-25：冬天水不够喝 → 河畔新增「积雪」采集点，积雪在篝火上「烧雪水」就是淡水。
   // 冬天河流取水会同时吃"季节 0.6 × 雪天 0.6"两重折扣（一次只剩 1 份），所以冬天必须有第二条水源。
-  snow:    { name:'积雪', cat:'mat', glyph:'雪', desc:'冬季河畔每天可采3次，不受雨雪天气减产；营地篝火用积雪×2、木材×1烧成淡水×1。', stack:20, price:1 },
+  snow:    { name:'积雪', cat:'mat', glyph:'雪', desc:'冬天每天能去河畔采三次雪。下雪也不减产。两份积雪加一份木材，就能在篝火上烧出一份淡水。', stack:20, price:1 },
   herb:    { name:'草药', cat:'mat', glyph:'药', desc:'常见的草药，制药原料。', stack:20, price:4 },
   // ---- T2 原料 ----
   ironore:   { name:'铁矿石', cat:'mat', glyph:'铁', desc:'含铁的矿石，炼铁原料。', stack:20, price:15 },
@@ -40,7 +40,7 @@ const ITEMS = {
   wool:      { name:'羊毛', cat:'mat', glyph:'毛', desc:'羊群身上剪下的羊毛。', stack:20, price:10 },
   resin:     { name:'树脂', cat:'mat', glyph:'脂', desc:'松树的树脂，防水与引火。', stack:20, price:8 },
   honey:     { name:'蜂蜜', cat:'food', glyph:'蜜', food:15, water:1, sta:7, spoil:240, desc:'蜂巢里的野蜂蜜，甜而珍贵。', stack:20, price:35 },
-  mushroom:  { name:'蘑菇', cat:'food', glyph:'菇', food:6, water:3, spoil:48, negChance:0.2, negPoison:1, poisonHours:6, desc:'雨天生长的林间野菇。生吃饱食+6、水分+3，但有20%概率中毒6小时；煮成汤就安全了。', stack:20, price:5 },
+  mushroom:  { name:'蘑菇', cat:'food', glyph:'菇', food:6, water:3, spoil:48, negChance:0.2, negPoison:1, poisonHours:6, desc:'雨天能在树林里找到。生吃有 20% 的可能中毒 6 小时，煮成汤就放心了。', stack:20, price:5 },
   bambooShoot:{ id:'bambooShoot', name:'竹笋', cat:'food', glyph:'笋', food:8, water:2, spoil:72, desc:'鲜嫩的竹笋，春日限定。', stack:20, price:10 },
   niter:     { name:'硝石', cat:'mat', glyph:'硝', desc:'洞窟里的硝石，火药原料。', stack:20, price:10 },
   sulfur:    { name:'硫磺', cat:'mat', glyph:'硫', desc:'荒漠的硫磺，火药原料。', stack:20, price:10 },
@@ -48,11 +48,11 @@ const ITEMS = {
   tusk:      { name:'野猪獠牙', cat:'special', glyph:'牙', desc:'弯曲的獠牙，商队喜欢收。', stack:20, price:25 },
   horn:      { name:'牛角', cat:'special', glyph:'角', desc:'野牛的大角。', stack:20, price:30 },
   venom:     { name:'蝎毒', cat:'special', glyph:'毒', desc:'沙蝎尾针里的毒液，是配制淬毒剂的原料。', stack:20, price:40 },
-  poisonCoat:{ name:'淬毒剂', cat:'special', glyph:'淬', coatPoison:1, desc:'蝎毒调入树脂熬成的毒膏。战斗中使用可淬在武器上，接下来 3 次命中让敌人中毒（每回合掉血）。', stack:10, price:60 },
+  poisonCoat:{ name:'淬毒剂', cat:'special', glyph:'淬', coatPoison:1, desc:'在战斗中抹到武器上，接下来三次打中敌人，都能让它中毒。', stack:10, price:60 },
   silk:      { name:'蛛丝', cat:'mat', glyph:'丝', desc:'坚韧的蛛丝，可纺可卖。', stack:20, price:15 },
   // ---- T3 原料 ----
   goldore:   { name:'金矿石', cat:'mat', glyph:'金', desc:'闪着微光的金矿石；可在熔炉炼成金锭。', stack:20, price:55 },
-  goldIngot: { name:'金锭', cat:'mat', glyph:'金', desc:'八份金矿石精炼成的沉甸甸金锭。鱼人愿意收下。', stack:20, price:440 },
+  goldIngot: { name:'金锭', cat:'mat', glyph:'金', desc:'用 8 份金矿石炼成。沉船墓地的人鱼愿意用图纸或神物来换。', stack:20, price:440 },
   crystal:   { name:'水晶', cat:'mat', glyph:'晶', desc:'洞窟深处的水晶。', stack:20, price:120 },
   blackiron: { name:'玄铁矿', cat:'mat', glyph:'玄', desc:'山顶的黑色矿石，沉重而稀有。', stack:20, price:200 },
   mithril:   { name:'秘银矿', cat:'mat', glyph:'秘', desc:'雪线之下的银色矿石，极为稀有。', stack:20, price:250 },
@@ -90,7 +90,7 @@ const ITEMS = {
   wildveg:{ id:'wildveg', name:'野菜', cat:'food', glyph:'菜', food:6, water:1, spoil:36, desc:'河畔常见的野菜。', stack:20, price:2 },
   cactusfruit:{ id:'cactusfruit', name:'仙人掌果', cat:'food', glyph:'果', food:5, water:8, spoil:72, desc:'荒漠里的多汁果子。', stack:20, price:5 },
   water:  { name:'淡水', cat:'drink', glyph:'水', water:25, desc:'清澈的淡水。', stack:20, price:3 },
-  fish:   { name:'鱼', cat:'food', glyph:'鱼', food:14, water:3, spoil:24, desc:'新鲜的河鱼。', stack:20, price:5 },
+  fish:   { name:'鱼', cat:'food', glyph:'鱼', food:14, water:3, spoil:24, desc:'刚捞上来的鱼。生吃可能反胃，最好先烤熟。', stack:20, price:5 },
   roastFish:{ id:'roastFish', name:'烤鱼', cat:'food', glyph:'烤', food:25, water:2, sta:8, spoil:24, desc:'篝火上烤好的鱼，香气扑鼻。', stack:20, price:8 },
   roastMeat:{ id:'roastMeat', name:'烤肉', cat:'food', glyph:'炙', food:35, water:1, sta:8, spoil:24, desc:'大块的烤肉。', stack:20, price:15 },
   vegSoup:{ id:'vegSoup', name:'野菜汤', cat:'food', glyph:'汤', food:15, water:10, heal:8, spirit:2, sta:4, spoil:24, desc:'热乎乎的野菜汤。', stack:20, price:10 },
@@ -100,28 +100,29 @@ const ITEMS = {
   // ---- 作者 2026-09-23 点名要的三道菜（萝卜炖肉 / 面包 / 蛋糕）----
   // 都是"让种田有奔头"的料理：萝卜和小麦本来只能生啃/卖钱，现在有正经去处。
   carrotStew:{ id:'carrotStew', name:'萝卜炖肉', cat:'food', glyph:'煲', food:52, water:10, heal:20, sta:10, spoil:24, desc:'萝卜吸饱了肉汁，比纯炖肉更养人。', stack:20, price:40 },
-  bread:     { id:'bread',     name:'面包',     cat:'food', glyph:'包', food:34, water:2, heal:6, sta:6, spoil:240, desc:'面粉烤出来的主食，能存很久，出门带它最省心。', stack:20, price:26 },
-  cake:      { id:'cake',      name:'蛋糕',     cat:'food', glyph:'糕', food:62, water:10, heal:15, spirit:12, sta:10, spoil:168, desc:'蛋、蜜、面粉一起烤的甜点——吃完心情都好了（精神 +12）。', stack:20, price:75 },
+  mantou:    { id:'mantou', name:'馒头', cat:'food', glyph:'馍', food:27, water:4, spoil:72, desc:'掀开锅盖，热气扑了满脸。刚出锅的馒头最好吃。', stack:20, price:12 },
+  bread:     { id:'bread',     name:'面包',     cat:'food', glyph:'包', food:34, water:2, heal:6, sta:6, spoil:240, desc:'用面粉烤的面包，放上几天也不坏。出远门时带几个吧。', stack:20, price:26 },
+  cake:      { id:'cake',      name:'蛋糕',     cat:'food', glyph:'糕', food:62, water:10, heal:15, spirit:12, sta:10, spoil:168, desc:'鸡蛋、蜂蜜和面粉烤成的蛋糕。吃一块能恢复 12 点精神。', stack:20, price:75 },
   // 作者 2026-09-25："改成小麦做成面粉，面粉再做其他东西吧"
   //   → 小麦不再是"直接扔进锅"，先磨成面粉（灶台），面包/蛋糕都用面粉。
   //     换算：面粉×2 = 小麦×3（所以面包的小麦成本一分没变）。
-  flour:     { id:'flour',     name:'面粉',     cat:'mat', glyph:'粉', stack:20, price:6, desc:'小麦磨成的粉。面包、蛋糕都得先有它。' },
+  flour:     { id:'flour',     name:'面粉',     cat:'mat', glyph:'粉', stack:20, price:6, desc:'小麦磨成的粉。可以蒸馒头、烤面包或做蛋糕。' },
   honeyWater:{ id:'honeyWater', name:'蜂蜜水', cat:'drink', glyph:'蜜', food:10, water:15, heal:10, spirit:7, sta:7, spoil:24, desc:'甜润的蜂蜜水。', stack:20, price:20 },
   smokedFish:{ id:'smokedFish', name:'熏鱼', cat:'food', glyph:'熏', food:25, water:2, heal:5, spoil:84, desc:'烟熏过的鱼，能存七天。', stack:20, price:15 },
   // ---- 牧场与蛋料理 ----
   hay:      { id:'hay', name:'干草', cat:'mat', glyph:'草', desc:'晒干的茅草，羊的口粮（每只羊每天 1 份）。', stack:50, price:3 },
   egg:      { id:'egg', name:'鸡蛋', cat:'food', glyph:'蛋', food:8, water:2, spoil:84, desc:'母鸡下的蛋，能存一周；也能做成各种蛋料理。', stack:30, price:12 },
-  friedEgg: { id:'friedEgg', name:'煎蛋', cat:'food', glyph:'煎', food:15, spoil:36, desc:'一个煎蛋：饱食 +15，能存三天。', stack:20, price:15 },
-  bigOmelette:{ id:'bigOmelette', name:'大煎蛋', cat:'food', glyph:'卷', food:60, water:60, heal:10, spoil:120, desc:'五颗蛋摊成的一大张蛋卷：饱食+60、水分+60、生命+10，能存十天。', stack:20, price:60 },
-  superEgg: { id:'superEgg', name:'超级大蛋', cat:'food', glyph:'宴', food:100, water:100, sta:100, heal:30, spoil:1188, desc:'十二颗蛋堆成的蛋宴：饱食/水分/体力全满，还回 30 生命，能存 99 天。', stack:10, price:200 },
+  friedEgg: { id:'friedEgg', name:'煎蛋', cat:'food', glyph:'煎', food:15, spoil:36, desc:'蛋边煎得焦脆，蛋黄还是软的。能放三天。', stack:20, price:15 },
+  bigOmelette:{ id:'bigOmelette', name:'大煎蛋', cat:'food', glyph:'卷', food:60, water:60, heal:10, spoil:120, desc:'连磕五个鸡蛋，摊出来刚好铺满整口锅。能放十天。', stack:20, price:60 },
+  superEgg: { id:'superEgg', name:'超级大蛋', cat:'food', glyph:'宴', food:100, water:100, sta:100, heal:30, spoil:1188, desc:'整整十二个鸡蛋做成的大餐。饱食、水分和体力各恢复 100 点，生命恢复 30 点。能放 99 天。', stack:10, price:200 },
   chick:    { id:'chick', name:'小鸡', cat:'special', glyph:'雏', desc:'外岛买来的小鸡。放进鸡舍，连喂 5 天小麦就长成母鸡。', stack:6, price:80 },
-  smokedMeat:{ id:'smokedMeat', name:'熏肉', cat:'food', glyph:'腊', food:30, water:1, heal:8, spoil:168, desc:'烟熏过的肉。', stack:20, price:30 },
+  smokedMeat:{ id:'smokedMeat', name:'熏肉', cat:'food', glyph:'腊', food:30, water:1, heal:8, spoil:168, desc:'挂在烟熏炉里慢慢熏透的肉，能放两周。', stack:20, price:30 },
   saltedMeat:{ id:'saltedMeat', name:'腌肉', cat:'food', glyph:'腌', food:30, water:1, spoil:168, desc:'盐腌的肉，不易腐坏。', stack:20, price:25 },
   jerky:  { name:'肉干', cat:'food', glyph:'干', food:30, water:1, sta:6, spoil:720, desc:'彻底风干的肉，航海口粮。', stack:20, price:40 },
   mushroomSoup:{ id:'mushroomSoup', name:'蘑菇汤', cat:'food', glyph:'菇', food:20, water:10, heal:20, spoil:24, desc:'鲜美的蘑菇汤。', stack:20, price:12 },
   // ---- 工具（tool:{kind,tier}）----
   axeStone:{ id:'axeStone', name:'石斧', cat:'tool', glyph:'斧', tool:{kind:'axe',tier:1}, desc:'燧石斧，砍树的基本工具。', stack:1 },
-  axeIron: { name:'铁斧', cat:'tool', glyph:'斧', tool:{kind:'axe',tier:2}, desc:'二级伐木工具；比石斧略增收获，可采需要铁斧的资源。', stack:1 },
+  axeIron: { name:'铁斧', cat:'tool', glyph:'斧', tool:{kind:'axe',tier:2}, desc:'砍树比石斧多得些木材，还能砍更硬的树。', stack:1 },
   axeSteel:{ id:'axeSteel', name:'钢斧', cat:'tool', glyph:'斧', tool:{kind:'axe',tier:3}, desc:'钢斧，削木如泥。', stack:1 },
   pickStone:{ id:'pickStone', name:'石镐', cat:'tool', glyph:'镐', tool:{kind:'pick',tier:1}, desc:'石镐，能采浅层铁矿。', stack:1 },
   pickIron:{ id:'pickIron', name:'铁镐', cat:'tool', glyph:'镐', tool:{kind:'pick',tier:2}, desc:'铁镐，开采深层矿脉。', stack:1 },
@@ -131,10 +132,10 @@ const ITEMS = {
   ironDagger:{ id:'ironDagger', name:'铁匕首', cat:'weapon', glyph:'匕', atk:7, spd:13, dual:1, tool:{kind:'knife',tier:2}, desc:'轻快的铁匕首，出手又快又狠。', stack:1 },
   steelDagger:{ id:'steelDagger', name:'钢匕首', cat:'weapon', glyph:'匕', atk:9, spd:13, dual:1, tool:{kind:'knife',tier:3}, desc:'钢制短刃，适合双持；与另一把匕首搭配可触发嗜血狂刀。', stack:1 },
   blackDagger:{ id:'blackDagger', name:'玄铁匕首', cat:'weapon', glyph:'匕', atk:11, spd:13, dual:1, tool:{kind:'knife',tier:4}, desc:'玄铁短刃，双匕首流派的进阶武器；可触发嗜血狂刀。', stack:1 },
-  hoe:    { name:'锄头', cat:'tool', glyph:'锄', tool:{kind:'hoe',tier:1}, desc:'翻土的锄头（占工具栏）：在耕地可以「开垦新田」和给作物「松土」提前成熟。', stack:1 },
+  hoe:    { name:'锄头', cat:'tool', glyph:'带到耕地里开垦新田。给种下的作物松一次土，就能提前一天收。', tool:{kind:'hoe',tier:1}, desc:'翻土的锄头（占工具栏）：在耕地可以「开垦新田」和给作物「松土」提前成熟。', stack:1 },
   rod:    { name:'鱼竿', cat:'tool', glyph:'竿', tool:{kind:'rod',tier:1}, desc:'竹制鱼竿。', stack:1 },
   net:    { name:'渔网', cat:'tool', glyph:'网', tool:{kind:'net',tier:1}, desc:'藤编渔网：河畔、近海、海底鱼群都能撒。河畔撒网后次日网点休整，鱼竿仍可垂钓。', stack:1 },
-  trap:   { name:'陷阱', cat:'tool', glyph:'阱', desc:'木藤陷阱（消耗品）：在草地布下，次日再去草地有 50% 概率捕到羊羔。', stack:5 },
+  trap:   { name:'陷阱', cat:'tool', glyph:'阱', desc:'在草地布好，次日起看每日晨报。每个陷阱每天有一半机会捉到羊羔，每天最多带回一只。没捉到的留在原地。', stack:5 },
   lantern:{ name:'提灯', cat:'tool', glyph:'灯', desc:'装备在工具栏时，陆地移动与采集遇袭概率减半；每累计1小时消耗1耐久，海上和海底不生效。', stack:1, tool:{kind:'lantern',tier:1} },
   torch:  { name:'火把', cat:'tool', glyph:'炬', desc:'树脂火把，驱散黑暗。', stack:5 },
   tinder: { name:'火绒', cat:'tool', glyph:'绒', desc:'燧石与茅草做的火绒。', stack:5 },
@@ -166,28 +167,28 @@ const ITEMS = {
   leatherCloth:{ id:'leatherCloth', name:'皮衣', cat:'cloth', glyph:'衣', warm:3, desc:'皮革衣服。', stack:1 },
   furCoat:{ id:'furCoat', name:'毛皮大衣', cat:'cloth', glyph:'裘', warm:6, desc:'厚实的毛皮大衣，严寒时很有用；炎热地区应及时脱下。', stack:1 },
   shellAmulet:{ id:'shellAmulet', name:'贝壳护符', cat:'accessory', glyph:'贝', def:1, desc:'海贝串成的护符，替你挡一下擦伤。', stack:1, price:40 },
-  beastFang:{ id:'beastFang', name:'兽牙吊坠', cat:'accessory', glyph:'牙', atk:1, desc:'猎物的獠牙，给你下手的狠劲。', stack:1, price:50 },
+  beastFang:{ id:'beastFang', name:'兽牙吊坠', cat:'accessory', glyph:'牙', atk:1, desc:'磨尖后挂在脖子上的獠牙，动起手来更有底气。', stack:1, price:50 },
   pearlNeck:{ id:'pearlNeck', name:'珍珠项链', cat:'accessory', glyph:'珠', hp:10, desc:'佩戴后生命上限 +10；摘下即失去这项加成。', stack:1, price:120 },
   hornAmulet:{ id:'hornAmulet', name:'牛角护符', cat:'accessory', glyph:'角', crit:0.10, desc:'锋利的牛角提醒你抓住破绽；暴击率 +10%。', stack:1, price:80 },
   woodShield:{ id:'woodShield', name:'木盾', cat:'shield', glyph:'盾', def:2, block:0.15, desc:'木板拼的盾，能挡一下。', stack:1, price:20 },
   ironShield:{ id:'ironShield', name:'铁盾', cat:'shield', glyph:'盾', def:4, block:0.25, desc:'铸铁盾，可靠。', stack:1, price:60 },
   steelShield:{ id:'steelShield', name:'钢盾', cat:'shield', glyph:'盾', def:6, block:0.30, desc:'钢制塔盾，几乎无懈可击。', stack:1, price:140 },
   // ---- 药品 ----
-  herbPaste:{ id:'herbPaste', name:'草药膏', cat:'med', healthRestore:15, cureInfection:1, glyph:'膏', heal:15, desc:'生命+15、健康+15，治疗感染。兼顾伤势与体质。', stack:20, price:15 },
+  herbPaste:{ id:'herbPaste', name:'草药膏', cat:'med', healthRestore:5, cureInfection:1, glyph:'膏', heal:5, desc:'生命+5、健康+5，治疗感染。兼顾伤势与体质。', stack:20, price:15 },
   bandage:{ id:'bandage', name:'止血绷带', cat:'med', glyph:'绷', heal:15, stopBleed:1, desc:'生命+15并止血。不恢复健康，适合紧急包扎。', stack:20, price:12 },
   antidote:{ id:'antidote', name:'解毒剂', cat:'med', healthRestore:10, glyph:'解', curePoison:1, desc:'解除中毒、健康+10。不回血、不治疗感染。', stack:20, price:25 },
-  tea:    { name:'提神茶', cat:'med', glyph:'茶', spirit:14, desc:'草药蜂蜜煮的茶，恢复 14 点精神。', stack:20, price:18 },
+  tea:    { name:'提神茶', cat:'med', glyph:'茶', spirit:14, desc:'草药熬好，放凉一点再加蜜。喝下恢复 14 点精神。', stack:20, price:18 },
   lotusPill:{ id:'lotusPill', name:'不死丹', cat:'med', glyph:'丹', heal:60, revive:1, reviveHp:30, desc:'吃下回复 60 生命；若你倒下，它替你留住 30 点生命。每局最多炼制 3 颗。', stack:3 },
   tideVitalPill:{ name:'潮生丹', cat:'med', glyph:'丹', desc:'服用后本局生命上限永久 +2；每局最多制作 5 颗，服用不限次数。', stack:5 },
   abyssBreathPill:{ name:'渊息丹', cat:'med', glyph:'丹', desc:'服用后本局体力上限永久 +3；每局最多制作 5 颗，服用不限次数。', stack:5 },
   salve:{ id:'salve', name:'简易药膏', cat:'med', healthRestore:20, glyph:'膏', desc:'健康+20。不回血、不止血，适合便宜地调理体质。', stack:20, price:8 },
   blueBull:{ id:'blueBull', name:'蓝牛', cat:'med', glyph:'牛', sta:70, water:30, spirit:-10, desc:'腥甜的蓝色体力药水：体力+70、水分+30，代价是精神-10——药劲是透支来的。', stack:10 },
-  zhangLaoJi:{ id:'zhangLaoJi', name:'张老吉', cat:'med', glyph:'吉', sta:30, spirit:-10, desc:'草药熬出的苦茶，凉了更好喝：体力+30，但精神-10。一口就能再干小半天活。', stack:20 },
+  zhangLaoJi:{ id:'zhangLaoJi', name:'张老吉', cat:'med', glyph:'吉', sta:30, spirit:-10, desc:'这茶喝着苦，倒挺提神。体力 +30，精神 −10。', stack:20 },
   smokeBomb:{ id:'smokeBomb', name:'简易烟雾弹', cat:'special', glyph:'烟', stack:5, price:20, desc:'掷出浓烟，本场战斗中逃跑必定成功（只能战斗中使用）。' },
   // ---- 种子 ----
-  seedCarrot:{ id:'seedCarrot', name:'萝卜种子', cat:'seed', glyph:'种', desc:'萝卜种子，种在苗床。', stack:20, price:15 },
-  seedWheat:{ id:'seedWheat', name:'小麦种子', cat:'seed', glyph:'种', desc:'小麦种子，种在田垄。', stack:20, price:20 },
-  seedHerb:{ id:'seedHerb', name:'药草种子', cat:'seed', glyph:'种', desc:'药草种子，种在水田。', stack:20, price:30 },
+  seedCarrot:{ id:'seedCarrot', name:'萝卜种子', cat:'seed', glyph:'种', desc:'种在任意空田。收获的萝卜可以直接吃，也能炖肉。', stack:20, price:15 },
+  seedWheat:{ id:'seedWheat', name:'小麦种子', cat:'seed', glyph:'种', desc:'种在任意空田。收获的小麦可以在灶台磨成面粉。', stack:20, price:20 },
+  seedHerb:{ id:'seedHerb', name:'药草种子', cat:'seed', glyph:'种', desc:'种在任意空田。收获的药草可以制药。', stack:20, price:30 },
   carrot:{ id:'carrot', name:'萝卜', cat:'food', glyph:'卜', food:10, water:3, spoil:120, desc:'收获的萝卜。', stack:20, price:5 },
   wheat:{ id:'wheat', name:'小麦', cat:'food', glyph:'麦', food:8, spoil:240, desc:'收获的小麦。', stack:30, price:4 },
   // ---- 图纸 / 剧情 ----
@@ -197,26 +198,27 @@ const ITEMS = {
   bpBlack:    { name:'玄铁武器图纸', cat:'bp', glyph:'图', desc:'玄铁装备的锻造图纸。', stack:1 },
   bpLotus:    { name:'不死丹方', cat:'bp', glyph:'图', desc:'不死丹的古方。', stack:1 },
   slate:  { name:'石板', cat:'special', glyph:'碑', desc:'刻着古文字的石板。（集齐三块可解谜；没人肯收，别无他用）', stack:3, price:0, alwaysFit:1 },
-  relic:  { name:'遗物', cat:'special', glyph:'遗', desc:'山顶祭坛里的古老遗物。结局「秘辛」要把它放回祭坛（还需石板×3、龙骨×1）——不是那种加属性的「神物」，别混了。', stack:1, price:500, alwaysFit:1 },
-  rot: { name:'腐烂物', cat:'mat', glyph:'烂', desc:'过期食物变质而来。埋进田里能肥地：施肥一次，该地块收获 +50%。', stack:20, price:1 },
+  relic:  { name:'遗物', cat:'special', glyph:'遗', desc:'山顶祭坛的祭品，不能装进神物栏。带上它、三块石板和一根龙骨，举行「秘辛」仪式，就能找到通往海底城的路。', stack:1, price:500, alwaysFit:1 },
+  rot: { name:'腐烂物', cat:'mat', glyph:'烂', desc:'食物烂了也有用。攒两份去给一块田施肥，收成能多五成。', stack:20, price:1 },
   namecard:{ name:'命名牌', cat:'special', glyph:'铭', desc:'刻着名字的木牌，可让武器永久+1伤害。', stack:1, price:0 },
   dragonbone:{ id:'dragonbone', name:'龙骨', cat:'special', glyph:'骨', desc:'巨大的龙骨，既是船材也是祭品。', stack:1, price:600, alwaysFit:1 },
   seachart:{ id:'seachart', name:'海图', cat:'special', glyph:'图', desc:'通向故乡的航海图。', stack:1 },
   supplybox:{ id:'supplybox', name:'补给箱', cat:'special', glyph:'箱', desc:'远航用的补给箱。', stack:3 },
-  driftbottle:{ id:'driftbottle', name:'漂流瓶', cat:'special', glyph:'瓶', desc:'装着老潮的信的漂流瓶。', stack:1 },
+  driftbottle:{ id:'driftbottle', name:'漂流瓶', cat:'special', glyph:'瓶', desc:'瓶里有封信，落款是老潮。', stack:1 },
   // ---- 亚特兰蒂斯（第二章）物资 ----
   diveSuit:{ id:'diveSuit', name:'潜水服', cat:'cloth', glyph:'潜', warm:2, dive:1, stack:1, price:0, desc:'孤岛工作台可做的基础潜水服（占衣物），耐受水压、保暖 2；普通海底区域额外隔温，极深处效果下降。耐久 50。' },
   diveSuit2:{ id:'diveSuit2', name:'高级潜水服', cat:'cloth', glyph:'潜', warm:2, dive:2, stack:1, price:0, desc:'珠光工作台打造的高级潜水服，耐压更高、保暖 2；包括深海区域在内都有稳定隔温。耐久 200。' },
-  diveMask:{ id:'diveMask', name:'氧气罩', cat:'tool', glyph:'氧', tool:{kind:'o2',tier:1}, stack:1, price:0, diveO2:1, desc:'提供水下氧气（可装备到工具栏），可长期停留；耐久 100。' },
+  diveMask:{ id:'diveMask', name:'氧气罩', cat:'tool', glyph:'氧', tool:{kind:'o2',tier:1}, stack:1, price:0, diveO2:1, desc:'放在背包或工具栏里就能供氧。耐久 100。下水前记得穿潜水服。' },
   goggles:{ id:'goggles', name:'潜水护目镜', cat:'tool', glyph:'镜', stack:1, price:0, light:1, desc:'照明道具（拥有即生效）：可探索沉没之城与珊瑚带。' },
   lightWeak:{ id:'lightWeak', name:'弱光防水手电', cat:'tool', glyph:'灯', stack:1, price:0, light:2, desc:'照明道具：照亮海沟，可探索中层黑暗区域。' },
   lightStrong:{ id:'lightStrong', name:'防水强光潜水手电', cat:'tool', glyph:'灯', stack:1, price:0, light:3, desc:'照明道具：照亮深水圣殿，可探索深海区域。' },
-  sourceOre:{ id:'sourceOre', name:'源矿', cat:'mat', glyph:'源', stack:20, price:40, desc:'亚特兰蒂斯地层的能量矿石。' },
+  sourceOre:{ id:'sourceOre', name:'源矿', cat:'mat', glyph:'源', stack:20, price:40, desc:'亚克兰蒂斯人从封印周围开采的能量矿石，可精炼成源质锭。' },
+  taintedSourceOre:{ id:'taintedSourceOre', name:'轻微污染的源矿', cat:'mat', glyph:'染', stack:20, price:0, desc:'裂谷矿脉表面沾着黑色沉积。可在源质熔炉用淡水洗矿，2 份污染矿换 1 份源矿。' },
   sourceBar:{ id:'sourceBar', name:'源质锭', cat:'mat', glyph:'质', stack:20, price:260, desc:'源矿经源质熔炉精炼而成。' },
   tideSteel:{ id:'tideSteel', name:'潮鸣钢', cat:'mat', glyph:'潮', stack:20, price:80, desc:'深海高压把源矿反复挤压成的层纹钢。' },
   shipPlate:{ id:'shipPlate', name:'古船甲片', cat:'mat', glyph:'甲', stack:20, price:65, desc:'从沉船残骸上撬下的源质装甲片。' },
   deepCoral:{ id:'deepCoral', name:'深珊瑚', cat:'mat', glyph:'珊', stack:20, price:15, desc:'深海发光的珊瑚，可建可炼。' },
-  anctDevice:{ id:'anctDevice', name:'发光远古装置', cat:'special', glyph:'机', stack:5, price:120, desc:'远古文明的能量装置，可精炼为源质。' },
+  anctDevice:{ id:'anctDevice', name:'远古装置', cat:'special', glyph:'装', stack:5, price:120, desc:'从古代机械中拆下的能量调节装置，用于精炼源质锭和制造源能器材。' },
   pearlGranule:{ id:'pearlGranule', name:'珍珠粒', cat:'mat', glyph:'珠', stack:20, price:10, desc:'深海底的细碎珍珠。' },
   coralArmor:{ id:'coralArmor', name:'珊瑚甲', cat:'armor', glyph:'甲', def:6, dodge:0.15, stack:1, price:0, desc:'略低于玄铁，却提高 15% 闪避率。' },
   sourceArmor:{ id:'sourceArmor', name:'源质重甲', cat:'armor', glyph:'甲', def:10, stack:1, price:0, desc:'源质锻造的重甲，深海的守护。' },
@@ -224,7 +226,7 @@ const ITEMS = {
   sourceSpear:{ id:'sourceSpear', name:'源质长枪', cat:'weapon', glyph:'枪', atk:20, spd:9, stack:1, price:0, desc:'源质铸成的长枪。' },
   bpDive:{ id:'bpDive', name:'深海装备图纸', cat:'bp', glyph:'图', stack:1, desc:'潜水服与氧气罩的制造图纸。' },
   atlantisCore:{ id:'atlantisCore', name:'海底矿晶', cat:'special', glyph:'晶', stack:5, price:0, desc:'海底岩层里的致密矿晶；源质长枪、重甲及两种丹药需要它。与源能晶石不同。' },
-  thruster:{ id:'thruster', name:'推进器', cat:'accessory', glyph:'推', stack:1, price:0, desc:'亚克兰蒂斯的水下推进器（饰品）：在第二张图内移动时，时间与体力消耗减半。' },
+  thruster:{ id:'thruster', name:'推进器', cat:'accessory', glyph:'推', stack:1, price:0, desc:'戴在饰品栏。在亚克兰蒂斯赶路，时间和体力都只用一半。' },
   energyCrystal:{ id:'energyCrystal', name:'源能晶石', cat:'special', glyph:'能', stack:10, price:0, desc:'亚克兰蒂斯深层的能量晶石，比源矿更精纯，是源能武器与高阶装备的核心材料。' },
   // 新能源材料（作者 2026-09-22）：玩家反馈"矿一堆、发光装置太缺"。
   // 根因是死锁：强光手电要「源能晶石」，而晶石只产于**需要照明 3** 的深渊/源晶簇——
@@ -255,40 +257,40 @@ const ITEMS = {
 
 // ---------- 天赋 ----------
 const IDENTITIES = {
-  fisher:  { name:'渔夫', desc:'钓鱼收获 +50%，初始带鱼竿。', fishBonus:0.5, items:{ rod:1 } },
-  hunter:  { name:'猎人', desc:'基础命中率 +10 个百分点、暴击率 +5 个百分点；初始带石矛。', items:{ spear:1 } },
-  trainer: { name:'健身教练', desc:'可建跑步机与哑铃；每次锻炼需 6 小时，同日只能练一种器材，逐步提高生命与攻击。', items:{ meat:2, water:2 } },
-  woodcutter:{ id:'woodcutter', name:'樵夫', desc:'伐木收获 +50%，初始带石斧。', woodBonus:0.5, items:{ axeStone:1 } },
-  herbalist:{ id:'herbalist', name:'药师', desc:'草药采集翻倍，初始带药膏；使用道具的回复量 +50%。', herbBonus:1, medBonus:1, items:{ herb:3, herbPaste:1 } },
-  beekeeper:{ id:'beekeeper', name:'养蜂人', desc:'树林取蜜必定成功还能多拿，且不会被蛰；能造专属家具「蜂箱」（详情看营地·家具帮助）。', honeyBonus:1, items:{ honey:2, thatch:4 } },
-  smith:   { name:'铁匠学徒', desc:'制造耗时 -20%，额外带木材×4、燧石×3。', craftTime:0.8, items:{ wood:4, flint:3 } },
-  linghui: { id:'linghui', name:'灵灰', desc:'从北方海域漂来的鲸鱼娘，没什么本事却很可爱，每天都会跟你说说话，偶尔还带点小东西回来。', items:{} },
+  fisher:  { name:'渔夫', desc:'带着鱼竿，每次能多钓些鱼。', fishBonus:0.5, items:{ rod:1 } },
+  hunter:  { name:'猎人', desc:'带着一支石矛。打猎时看得准，也知道往哪儿下手。', items:{ spear:1 } },
+  trainer: { name:'健身教练', desc:'带了些肉和水。安顿好以后，能做哑铃和跑步机，在家练力气。', items:{ meat:2, water:2 } },
+  woodcutter:{ id:'woodcutter', name:'樵夫', desc:'石斧没丢。同一棵树，你总能多砍些好木头。', woodBonus:0.5, items:{ axeStone:1 } },
+  herbalist:{ id:'herbalist', name:'药师', desc:'包里有草药和药膏。你认得林下的药草，也更懂怎么用药。', herbBonus:1, medBonus:1, items:{ herb:3, herbPaste:1 } },
+  beekeeper:{ id:'beekeeper', name:'养蜂人', desc:'知道怎么取蜜不挨蜇。带上几把茅草，回营地还能自己养蜂。', honeyBonus:1, items:{ honey:2, thatch:4 } },
+  smith:   { name:'铁匠学徒', desc:'带了些木材和燧石。在铁匠铺干过几年，做起东西来手快。', craftTime:0.8, items:{ wood:4, flint:3 } },
+  linghui: { id:'linghui', name:'灵灰', desc:'灵灰把旧书护在怀里，书页居然没湿。她每天都会来找你，有时还带点小东西。', items:{} },
 };
 
 const DIFFICULTIES = {
   easy:   { name:'求生者', resMul:1.5, enemyMul:0.6, drainMul:0.7, raidWolf:2, defEff:1.0, death:'day', stamina:0, start:{ food:12, spear:1 }, recommend:1,
-            desc:'资源丰富、怪物更弱、饥渴更慢；防御 100% 生效，夜袭强度也最低。新手推荐从这里开始。开局获得 12 份随机食物和一支长矛。' },
+            desc:'有石矛防身，吃的也带得足。饿得慢，可以四处逛逛。' },
   normal: { name:'冒险家', resMul:1.15, enemyMul:0.85, drainMul:0.85, raidWolf:2, defEff:0.9, death:'day', stamina:0, start:{ food:6 },
-            desc:'标准体验：资源略多、怪物略弱，防御 90% 生效。开局获得 6 份随机食物。' },
-  hard:   { name:'幸存者', resMul:1.0, enemyMul:1.3, defEff:0.8, death:'day', stamina:0, start:{}, desc:'资源不再打折，怪物更强（×1.3），防御只有 80% 生效；享受历代遗章传承，开局物资由传承决定。' },
-  legend: { name:'传奇', resMul:1.0, enemyMul:1.6, defEff:0.7, death:'perm', stamina:0, start:{}, desc:'仅携带职业自带物品，无基础补给、空营地开局，帐篷、储物箱和篝火都要自行建造；怪物极强（×1.6），防御只有 70% 生效，死亡不可回退，不享受历代遗章传承。' },
-  nightmare: { name:'噩梦', resMul:1, enemyMul:1.3, defEff:0.8, death:'day', stamina:0, start:{}, desc:'岛上出现了不可名状的怪物。享受历代遗章传承；移动与采集可能遭遇逐日增强的梦魇，击败沉没之王后，在深水圣殿挑战噩梦之源通关。' },
-  dev:    { name:'开发者', resMul:1, enemyMul:1, defEff:1, death:'day', stamina:500, start:{}, desc:'调试用：初始全部资源×100，背包 200 格。（隐藏）' },
+            desc:'带了几顿吃的。白天尽管走远些，记得留点力气回家。' },
+  hard:   { name:'幸存者', resMul:1.0, enemyMul:1.3, defEff:0.8, death:'day', stamina:0, start:{}, desc:'野兽咬一口就够你受的了。带好药，打不过就跑。' },
+  legend: { name:'传奇', resMul:1.0, enemyMul:1.6, defEff:0.7, death:'perm', stamina:0, start:{}, desc:'只带随身的家当，帐篷得自己搭。没有传承，死了就得从头来。' },
+  nightmare: { name:'噩梦', resMul:1, enemyMul:1.3, defEff:0.8, death:'day', stamina:0, start:{}, desc:'每天出门前，先看看守夜手记。追着你的东西天天换花样。想醒来，只有一条路，去深海打败噩梦之源。' },
+  dev:    { name:'开发者', resMul:1, enemyMul:1, defEff:1, death:'day', stamina:500, start:{}, desc:'用来试做东西和看地图，物资都备好了。' },
 };
 
 // ---------- 场景 ----------
 // unlockWatch: 需要瞭望台等级；needBoat/needWarm: 额外条件；distMin: 赶路分钟
 const SCENES = [
-  { id:'camp', name:'营地', img:'assets/img/build/camp-ground-bw-v2.png', distMin:0, danger:1, unlockWatch:0,
+  { id:'camp', name:'营地', img:'assets/img/build/camp-ground-bw-v2.webp', distMin:0, danger:1, unlockWatch:0,
     desc:{
-      intro:'你的营地。篝火的余温还在，晾绳上的鱼干轻轻摇晃。这里是全岛唯一能安心喘口气的地方。',
-      night:'篝火噼啪作响，把黑夜挡在营地之外。远处传来不知名的叫声。',
+      intro:'林子边留着一小片空地。把背包往地上一搁，肩膀就轻松多了。',
+      night:'火堆里啪地响了一声。过了一会儿，林子里也响了一声。',
       rain:'雨点打在帐篷上，营地一片泥泞，火光忽明忽暗。',
     },
     points:[], events:[], travelFrom:'你沿着熟悉的小路回到营地。', travelTo:'' },
-  { id:'farm', name:'耕地', img:'assets/img/farm.png', distMin:5, danger:1, unlockWatch:0,
+  { id:'farm', name:'耕地', img:'assets/img/map-pack/island/farm.jpg', distMin:5, danger:1, unlockWatch:0,
     desc:{
-      intro:'帐篷前的苗床，土刚翻过，等着种子。',
+      intro:'溪水从田边绕过，草叶上还挂着水珠。',
       night:'苗床在月光下静悄悄的，像睡着了一样。',
       rain:'雨水顺着田垄流进小渠，苗床喝饱了水。',
     },
@@ -296,7 +298,7 @@ const SCENES = [
       { id:'farm_veg', name:'野菜丛', type:'gather', time:20, energy:10, need:{}, yields:[{ id:'wildveg', min:1, max:2 }], daily:3, text:'你弯腰摘下一把野菜，根上还带着泥。' },
       { id:'farm_plant', name:'苗床', type:'farm', time:15, energy:10, text:'' },
     ], events:[], travelFrom:'你穿过营地前的空地，来到耕地。', travelTo:'' },
-  { id:'river', name:'河畔', img:'assets/img/river.png', distMin:10, danger:2, unlockWatch:0,
+  { id:'river', name:'河畔', img:'assets/img/river.webp', distMin:10, danger:2, unlockWatch:0,
     desc:{
       intro:'河水从山里流来，向海而去。浅滩上散着鹅卵石，芦苇丛沙沙作响。',
       night:'夜色下的河面泛着冷光，水声比白天更响。',
@@ -309,30 +311,31 @@ const SCENES = [
       // 采雪保留冬季产量折扣，但不再因正在降雪而额外减产；回篝火烧雪取水：
       // 一天 3 次 → 约 3~6 份积雪 →「烧雪水」2 积雪 + 1 木材 = **1** 淡水 → 每天多出 1~3 份淡水。
       { id:'river_snow', name:'采雪', type:'gather', time:15, energy:6, need:{}, yields:[{ id:'snow', min:3, max:5 }], daily:3, cond:{ season:['冬'] }, text:'你拨开表层，把底下干净的积雪压实装进袋子。' },
-      { id:'river_fish', name:'垂钓点', type:'fish', time:40, energy:15, need:{ item:'rod' }, yields:[{ id:'fish', min:1, max:2 }], daily:3, text:'浮漂轻点，鱼线绷直——上钩了！' },
+      { id:'river_fish', name:'垂钓点', type:'fish', time:40, energy:15, need:{ item:'rod' }, yields:[{ id:'fish', min:1, max:2 }], daily:3, text:'浮漂一沉，你赶紧收线。' },
   { id:'river_net', name:'撒网点', type:'gather', time:55, energy:18, need:{ item:'net' }, yields:[{ id:'fish', min:3, max:5 }], daily:1, text:'你一扬手，渔网在水面铺开，兜起了不少鱼。' },
       { id:'river_clay', name:'黏土滩', type:'gather', time:25, energy:12, need:{}, yields:[{ id:'clay', min:2, max:3 }], daily:2, text:'你挖起一团细腻的河泥。' },
       { id:'river_reeds', name:'芦苇丛', type:'gather', time:20, energy:8, need:{}, yields:[{ id:'thatch', min:2, max:3 }], daily:3, text:'你割下一捆芦苇。' },
       { id:'river_drift', name:'漂流物', type:'drift', time:20, energy:5, need:{}, once:true, text:'你在河边仔细翻找上游漂来的东西。' },
       { id:'river_stones', name:'寻找可用石头', type:'gather', time:60, energy:0, need:{}, yields:[{ id:'flint', min:1, max:1 }, { id:'stone', min:1, max:2, chance:0.5 }], daily:2, firstDays:10, text:'你在河畔的浅滩上慢慢翻找能用的石头。' },
     ], events:[], travelFrom:'你顺着下坡小路来到河边。', travelTo:'' },
-  { id:'forest', name:'树林', img:'assets/img/forest.png', distMin:15, danger:2, unlockWatch:0,
+  { id:'forest', name:'树林', img:'assets/img/forest.webp', distMin:15, danger:2, unlockWatch:0,
     desc:{
       intro:'林子里很静，松脂的气味混着露水。鸟在头顶的枝桠间跳来跳去。',
       night:'林子黑得伸手不见五指，只有风声在树梢游荡。',
       rain:'雨水从叶尖滴落，整片树林都在滴水。',
     },
     points:[
+      { id:'forest_deadwood', name:'捡枯木', type:'gather', time:45, energy:13, need:{}, yields:[{id:'wood',min:2,fixed:true},{id:'branch',min:2,fixed:true}], daily:2, text:'你把倒木上朽掉的部分掰开，挑出两段结实的木头，顺手捆了几根树枝。' },
       { id:'forest_tree', name:'老松树', type:'gather', time:25, energy:15, need:{ tool:'axe' }, yields:[{ id:'wood', min:2, max:4 }, { id:'branch', min:1, max:2, chance:0.5 }], daily:4, text:'你抡起斧子，木屑飞溅，树干轰然倒下。' },
       { id:'forest_berry', name:'灌木丛', type:'gather', time:20, energy:8, need:{}, yields:[{ id:'berry', min:1, max:2 }], daily:2, text:'你摘下一捧紫黑的浆果。' },
       { id:'forest_vine', name:'藤蔓坡', type:'gather', time:20, energy:8, need:{}, yields:[{ id:'vine', min:4, max:6 }], daily:2, text:'你割下一段柔韧的藤蔓。' },
       { id:'forest_mushroom', name:'蘑菇圈', type:'gather', time:20, energy:8, need:{}, yields:[{ id:'mushroom', min:1, max:2 }], daily:2, cond:{ rain:true }, hideWhenDry:true, text:'雨中新出的蘑菇，沾着水珠。' },
       { id:'forest_herb', name:'草药丛', type:'gather', time:20, energy:8, need:{}, yields:[{ id:'herb', min:1, max:2 }, { id:'wood', min:1, max:1, chance:0.3 }], daily:2, text:'你认出几株草药的叶子。' },
-      { id:'forest_resin', name:'老松树(割脂)', type:'gather', time:20, energy:8, need:{ tool:'knife', tier:1 }, yields:[{ id:'resin', min:1, max:2 }], daily:1, text:'你用石质匕首在松树上割开一道口子。' },
+      { id:'forest_resin', name:'老松树(割脂)', type:'gather', time:20, energy:8, need:{ tool:'knife', tier:1 }, yields:[{ id:'resin', min:1, max:2 }], daily:1, text:'你在树皮上划了个口子，树脂顺着刀尖滴下来。' },
       { id:'forest_hive', name:'蜂巢', type:'adventure', time:30, energy:15, need:{}, daily:1, text:'树杈上挂着一个蜂巢，蜂蜜诱人，蜂群凶悍。' },
       { id:'forest_hunt', name:'兽径', type:'hunt', time:30, energy:20, need:{}, daily:2, enemies:['boar'], text:'你顺着野兽的脚印摸过去。' },
     ], events:[], travelFrom:'你走进树林，光线暗了下来。', travelTo:'' },
-  { id:'bamboo', name:'竹林', img:'assets/img/bamboo.png', distMin:15, danger:2, unlockWatch:0,
+  { id:'bamboo', name:'竹林', img:'assets/img/bamboo.webp', distMin:15, danger:2, unlockWatch:0,
     desc:{
       intro:'竹林密不透风，竹影在地上织成网。风一过，满林沙沙。',
       night:'夜里的竹林一片漆黑，竹影晃动，像有活物穿行。',
@@ -341,11 +344,11 @@ const SCENES = [
     points:[
       { id:'bamboo_mushroom', name:'竹根蘑菇', type:'gather', time:20, energy:8, need:{}, yields:[{id:'mushroom',min:1,max:2}], daily:2, cond:{rain:true}, hideWhenDry:true, text:'雨水浸透了地面，成簇的新蘑菇冒了出来。' },
       { id:'bamboo_cut', name:'竹丛', type:'gather', time:25, energy:15, need:{ tool:'axe' }, yields:[{ id:'bamboo', min:6, max:8 }], daily:3, text:'你砍倒几根粗竹，竹节脆响。' },
-      { id:'bamboo_fiber', name:'剖竹', type:'gather', time:25, energy:10, need:{ tool:'knife' }, yields:[{ id:'fiber', min:2, max:3 }], daily:2, text:'你用石质匕首把竹片剖成细条。' },
+      { id:'bamboo_fiber', name:'剖竹', type:'gather', time:25, energy:10, need:{ tool:'knife' }, yields:[{ id:'fiber', min:2, max:3 }], daily:2, text:'你顺着竹子的纹路，一刀刀剖出细丝。' },
       { id:'bamboo_shoot', name:'竹笋', type:'gather', time:20, energy:8, need:{}, yields:[{ id:'bambooShoot', min:1, max:2 }], daily:2, cond:{ season:['春','夏'] }, text:'你刨出一根带着晨露的竹笋。' },
       { id:'bamboo_deep', name:'竹林深处', type:'hunt', time:30, energy:20, need:{}, daily:1, enemies:['snake'], text:'你拨开竹枝，向深处走去。' },
     ], events:[], travelFrom:'你沿着坡地走入竹海。', travelTo:'' },
-  { id:'quarry', name:'采石场', img:'assets/img/quarry.png', distMin:20, danger:3, unlockWatch:0,
+  { id:'quarry', name:'采石场', img:'assets/img/quarry.webp', distMin:20, danger:3, unlockWatch:0,
     desc:{
       intro:'山脚的石料堆得像小山，崖壁上矿脉的纹理清晰可见。',
       night:'夜里的采石场阴森森的，碎石在脚下哗哗作响。',
@@ -355,11 +358,11 @@ const SCENES = [
       { id:'quarry_stone', name:'石堆', type:'gather', time:25, energy:15, need:{ tool:'pick' }, yields:[{ id:'stone', min:2, max:4 }], daily:3, text:'你从石堆里挑出合适的石块。' },
       { id:'quarry_flint', name:'燧石层', type:'gather', time:25, energy:12, need:{ tool:'pick' }, yields:[{ id:'flint', min:1, max:2 }], daily:2, text:'你敲下一块锋利的燧石。' },
       { id:'quarry_clay', name:'黏土堆', type:'gather', time:25, energy:12, need:{}, yields:[{ id:'clay', min:2, max:3 }], daily:2, text:'你挖走一捧黏土。' },
-      { id:'quarry_ironShallow', name:'铁矿石露头', type:'gather', time:40, energy:20, need:{ tool:'pick', tier:1 }, yields:[{ id:'ironore', min:1, max:2 }], daily:2, text:'你用石镐一点点凿下含铁的矿石。' },
+      { id:'quarry_ironShallow', name:'铁矿石露头', type:'gather', time:40, energy:20, need:{ tool:'pick', tier:1 }, yields:[{ id:'ironore', min:1, max:2 }], daily:2, text:'敲开表面的碎石，底下露出了红褐色的铁矿。' },
       { id:'quarry_deep', name:'深层矿脉', type:'gather', time:40, energy:20, need:{ tool:'pick', tier:2 }, yields:[{ id:'ironore', min:2, max:4 }], daily:3, text:'铁镐凿进矿层，铁矿石应声而落。' },
       { id:'quarry_pit', name:'废弃矿坑', type:'adventure', time:40, energy:25, need:{ tool:'pick', tier:2 }, daily:1, text:'矿坑深处黑黢黢的，有蛛网在晃动。' },
     ], events:[], travelFrom:'你绕过山脚，来到采石场。', travelTo:'' },
-  { id:'grassland', name:'草地', img:'assets/img/grassland.png', distMin:40, danger:3, unlockWatch:1,
+  { id:'grassland', name:'草地', img:'assets/img/grassland.webp', distMin:40, danger:3, unlockWatch:1,
     desc:{
       intro:'草浪一直铺到天边，野牛群在远处缓缓移动，风声很大。',
       night:'夜里的草原没有遮蔽，狼嚎从四面八方传来。',
@@ -368,14 +371,14 @@ const SCENES = [
     points:[
       { id:'grass_mushroom', name:'雨生蘑菇', type:'gather', time:20, energy:8, need:{}, yields:[{id:'mushroom',min:1,max:2}], daily:2, cond:{rain:true}, hideWhenDry:true, text:'雨水浸透了地面，成簇的新蘑菇冒了出来。' },
       { id:'grass_wool', name:'羊群(剪毛)', type:'gather', time:30, energy:12, need:{ tool:'knife' }, yields:[{ id:'wool', min:1, max:2 }], daily:2, text:'你悄悄靠近羊群，割下一团羊毛。' },
-      { id:'grass_hay', name:'干草丛', type:'gather', time:20, energy:8, need:{ tool:'knife' }, yields:[{ id:'hay', min:1, max:2 }], daily:2, text:'你割下几捆晒得干透的野草——正好当羊的饲料。' },
+      { id:'grass_hay', name:'干草丛', type:'gather', time:20, energy:8, need:{ tool:'knife' }, yields:[{ id:'hay', min:1, max:2 }], daily:2, text:'野草晒得透干，割下来正好拿回去喂羊。' },
       { id:'grass_herb', name:'草药丛', type:'gather', time:20, energy:8, need:{}, yields:[{ id:'herb', min:1, max:2 }], daily:2, text:'草原上的草药长得更壮。' },
       { id:'grass_hunt', name:'狩猎', type:'hunt', time:35, energy:25, need:{}, daily:3, enemies:['wolf','ox'], text:'你压低身子，循着兽迹前进。' },
       { id:'grass_trap', name:'布设陷阱', type:'trap', time:25, energy:10, need:{ item:'trap' }, daily:2, text:'你在兽径上布下陷阱。' },
-      { id:'grass_horse', name:'孤树下野马', type:'adventure', time:40, energy:20, need:{}, text:'一匹野马在孤树下吃草，它似乎不怕你。' },
-      { id:'grass_wolfden', name:'狼穴', type:'hunt', time:40, energy:25, need:{}, enemies:['wolfKing'], text:'山丘下传来低沉的呜咽，狼王的目光比月亮还冷。' },
+      { id:'grass_horse', name:'草坡上的野马', type:'adventure', time:70, energy:20, daily:1, need:{}, text:'风一吹，草坡上露出一匹马。你往前走了两步，它就竖起了耳朵。' },
+      { id:'grass_wolfden', name:'狼穴', type:'hunt', time:40, energy:25, need:{}, enemies:['wolfKing'], text:'草里一阵窸窣。一头比同伴高出半个头的狼走上山坡，整个狼群都安静了。' },
     ], events:[], travelFrom:'你翻过丘陵，草原在眼前展开。', travelTo:'' },
-  { id:'desert', name:'荒漠', img:'assets/img/desert.png', distMin:45, danger:4, unlockWatch:1,
+  { id:'desert', name:'荒漠', img:'assets/img/desert.webp', distMin:45, danger:4, unlockWatch:1,
     desc:{
       intro:'沙丘连绵，一棵枯树立在天地之间，白骨半埋沙中。',
       night:'月光下的白骨泛着惨白，沙地里像有东西在爬。',
@@ -389,7 +392,7 @@ const SCENES = [
       { id:'desert_remains', name:'前人遗骸', type:'adventure', time:30, energy:15, need:{}, once:true, text:'沙丘旁半埋着一具骸骨，旁边有个破旧的包裹。' },
       { id:'desert_guard', name:'白骨守卫出没处', type:'hunt', time:30, energy:20, need:{}, daily:1, nightOnly:true, enemies:['boneguard','scorpion'], text:'沙地里插着一把锈刀，风从白骨间穿过。' },
     ], events:[], travelFrom:'你走进荒漠，风沙扑面。', travelTo:'' },
-  { id:'cave', name:'山洞', img:'assets/img/cave.png', distMin:35, danger:4, unlockWatch:1,
+  { id:'cave', name:'山洞', img:'assets/img/cave.webp', distMin:35, danger:4, unlockWatch:1,
     desc:{
       intro:'拱形的洞口像一张嘴，向外吐着凉气。洞里有微光闪烁。',
       night:'黑夜让洞口更加深不可测，蝙蝠振翅声此起彼伏。',
@@ -404,7 +407,7 @@ const SCENES = [
       { id:'cave_queen', name:'蛛巢', type:'hunt', time:40, energy:30, need:{ item:'torch' }, daily:1, enemies:['spider','spiderQueen'], text:'深处的通道挂满蛛网，有什么东西在网中央。' },
       { id:'cave_guard', name:'黑暗中的兽吼', type:'hunt', time:35, energy:25, need:{ item:'torch' }, daily:1, enemies:['bats','cavebear'], text:'火把惊动了黑暗中的居民。' },
     ], events:[], travelFrom:'你沿着山道攀到洞口，凉气扑面而来。', travelTo:'' },
-  { id:'peak', name:'山顶', img:'assets/img/peak.png', distMin:60, danger:5, unlockWatch:2, needWarm:4,
+  { id:'peak', name:'山顶', img:'assets/img/peak.webp', distMin:60, danger:5, unlockWatch:2, needWarm:4,
     desc:{
       intro:'云海在脚下翻涌，风像刀子一样割脸。一座石阵祭坛矗立在雪线上。',
       night:'星子近得像能摘下来，但风比白天更狠。',
@@ -419,20 +422,20 @@ const SCENES = [
       { id:'peak_hunt', name:'雪线兽迹', type:'hunt', time:35, energy:25, need:{}, daily:1, enemies:['leopard'], text:'雪地上的爪印还很新鲜。' },
       { id:'peak_slate', name:'石碑残迹', type:'hunt', time:40, energy:20, need:{}, enemies:['slateGuard'], text:'山顶立着一块残碑，碑前跪着一尊石像守卫，似在沉睡。' },
     ], events:[], travelFrom:'你贴着山脊向上攀登，空气越来越冷。', travelTo:'' },
-  { id:'sea', name:'海域', img:'assets/img/sea.png', distMin:90, danger:4, unlockWatch:2, needBoat:'raft',
+  { id:'sea', name:'海域', img:'assets/img/sea.webp', distMin:90, danger:4, unlockWatch:2, needBoat:'raft',
     zones:{
       sea:  { name:'近海', hotspots:[
-        { x:58, y:50, point:'sea_fish', label:'撒网' },
-        { x:30, y:80, point:'sea_shell', label:'拾贝' },
-        { x:80, y:55, point:'sea_salt', label:'晒盐' },
-        { x:88, y:38, point:'sea_deep', label:'深水' },
-    { x:29, y:42, point:'sea_rescue', label:'求救信' },   // 右移：别被左侧日志栏压住
-        { x:64, y:26, point:'sea_pirate', label:'海盗' },
-        { x:72, y:78, point:'sea_oyster', label:'退潮礁石' },
+        { x:52, y:57, point:'sea_fish', label:'撒网' },
+        { x:27, y:72, point:'sea_shell', label:'拾贝' },
+        { x:83, y:40, point:'sea_salt', label:'晒盐' },
+        { x:69, y:53, point:'sea_deep', label:'深水' },
+        { x:21, y:42, point:'sea_rescue', label:'求救信号' },
+        { x:37, y:34, point:'sea_pirate', label:'海盗' },
+        { x:79, y:70, point:'sea_oyster', label:'退潮礁石' },
       ], points:[
         { id:'sea_fish', name:'撒网捕鱼', type:'gather', time:70, energy:20, need:{ item:'net' }, rareFishChance:0.3, yields:[{ id:'fish', min:4, max:6 }], daily:2, text:'你撒下渔网，拉上来一网银亮的鱼。' },
         { id:'sea_shell', name:'拾贝壳', type:'gather', time:30, energy:10, need:{}, yields:[{ id:'beibi', min:3, max:8 }], daily:2, text:'你弯腰捡起几枚好看的贝壳。' },
-        { id:'sea_oyster', name:'撬牡蛎', type:'gather', time:35, energy:15, need:{ tool:'knife', tier:1 }, daily:2, yields:[{ id:'pearl', min:1, max:1, chance:0.32 },{ id:'beibi', min:1, max:3 }], text:'退潮后礁石露出来，牡蛎密密麻麻嵌在上面——你拿刀把它撬开。' },
+        { id:'sea_oyster', name:'撬牡蛎', type:'gather', time:35, energy:15, need:{ tool:'knife', tier:1 }, daily:2, yields:[{ id:'pearl', min:1, max:1, chance:0.32 },{ id:'beibi', min:1, max:3 }], text:'潮水退了，礁石上密密麻麻全是牡蛎。你用刀尖撬开了壳。' },
       { id:'sea_salt', name:'晒盐', type:'gather', time:40, energy:12, need:{}, yields:[{ id:'salt', min:1, max:2 },{ id:'salt', min:1, max:1, chance:0.35 }], daily:2, cond:{ season:['夏','秋'] }, text:'海水在盐田里晒成雪白的盐，你把结晶收拢起来。' },
         { id:'sea_deep', name:'深水区(捕大鱼)', type:'gather', time:55, energy:25, need:{ item:'net' }, yields:[{ id:'fish', min:2, max:4 }, { id:'sharkfin', min:1, max:1, chance:0.25 }], daily:1, cond:{ boat:'boat' }, risk:'shark', text:'你划到深水区，海面下暗流涌动。' },
         { id:'sea_rescue', name:'求救信号', type:'adventure', time:30, energy:10, need:{}, once:true, cond:{ day:12 }, text:'礁石上绑着一面破布条，像有人来过这里。' },
@@ -440,33 +443,33 @@ const SCENES = [
     //    以前只有 text（写着"是海盗头目！"），非头目日却刷两只小喽啰 —— 日志在骗人
     //    （作者 2026-09-23 反馈"普通海盗的文案和海盗头目的文案一样"）。
     { id:'sea_pirate', name:'海盗出没', type:'hunt', time:40, energy:20, need:{}, daily:1, cond:{ day:20, dayMod:5 }, enemies:['pirateBoss','pirate','pirate'],
-      text:'海面上飘来一艘挂着骷髅旗的战船，船长站在船头磨刀——是海盗头目！',
-      textMinion:'海面上飘来一艘挂着骷髅旗的战船，甲板上跳下来两个拎着弯刀的海盗——头目不在船上。' },
+      text:'骷髅旗底下站着个磨刀的男人。有人喊了声「船长」，他一抬头，你认出来了。是海盗头目！',
+      textMinion:'两个海盗拎着弯刀翻过船舷。他们的头目不在船上。' },
       ]},
       cove: { name:'沉船湾', hotspots:[
         { x:38, y:62, point:'cove_wood', label:'拆船木' },
     { x:22, y:56, point:'cove_chest', label:'宝箱' },   // 右移：别被左侧日志栏压住
         { x:28, y:38, point:'cove_black', label:'独眼(夜)' },
-        { x:52, y:82, point:'cove_atlantis', label:'远方的海沟' },
+        { x:58, y:72, point:'cove_atlantis', label:'远方的海沟' },
       ], points:[
         { id:'cove_wood', name:'拆船木', type:'gather', time:40, energy:20, need:{}, yields:[{ id:'shipwood', min:1, max:2 }, { id:'plank', min:1, max:2, chance:0.5 }], daily:2, text:'你从残破的船体上拆下好木头。' },
         { id:'cove_chest', name:'船长宝箱', type:'adventure', time:30, energy:15, need:{}, daily:1, text:'半埋在沙里的铁箱，锁已经锈死了。' },
-    { id:'cove_black', name:'夜访独眼', type:'trade', time:30, energy:5, need:{}, nightOnly:true, text:'沉船湾的夜里，有人提着灯等你。' },
+    { id:'cove_black', name:'夜访独眼', type:'trade', time:30, energy:5, need:{}, nightOnly:true, text:'有人把油灯晃了两下。是独眼，他在沉船边招呼你过去。' },
         { id:'cove_atlantis', name:'远方的海沟', type:'atlantisGate', time:90, energy:20, need:{}, text:'沉船湾的尽头，海床裂开一道幽深的沟壑，深处透出一点微光。' },
       ]},
     },
     desc:{
       intro:'海风咸湿，浪一下下拍着船身。这里是岛的另一半世界。',
-      night:'夜色里的大海黑得没有边界，只有浪声如呼吸。',
+      night:'海上静了，能听见浪花拍打船舷的声音。',
       rain:'雨点砸在海面上，天海之间灰茫茫一片。',
     },
-    events:[], travelFrom:'你划着木筏离开海岸，陆地渐渐变小。', travelTo:'' },
-  { id:'shore', name:'对岸', img:'assets/img/shore.png', distMin:120, danger:5, unlockWatch:2, needBoat:'boat',
+    events:[], travelFrom:'你离开岸边，回头还能看见营地上空的一缕炊烟。', travelTo:'' },
+  { id:'shore', name:'对岸', img:'assets/img/shore.webp', distMin:120, danger:5, unlockWatch:2, needBoat:'boat',
     zones:{
       saltTown:{ name:'盐镇', hotspots:[
-        { x:46, y:60, point:'town_market', label:'集市' },
-        { x:52, y:44, point:'town_mission', label:'告示板' },
-        { x:40, y:50, point:'town_info', label:'酒馆' },
+        { x:79, y:60, point:'town_market', label:'集市' },
+        { x:52, y:55, point:'town_mission', label:'告示板' },
+        { x:25, y:56, point:'town_info', label:'酒馆' },
       ], points:[
     // 面板类点位（集市/告示板/酒馆/黑市）不再限制"每天几次"——看一眼或交易一次不该被次数卡住。
     // 真正的限制交给各自面板内部（委托只能接一次、商品由库存/金币决定）。
@@ -475,10 +478,9 @@ const SCENES = [
     { id:'town_info', name:'酒馆情报', type:'townInfo', time:20, energy:5, need:{}, text:'酒馆里烟雾缭绕，一个戴兜帽的人向你招手。' },
       ]},
       ruins:{ name:'遗迹', hotspots:[
-    // 这一格原来三个热点都挤在左边（12/15/22），全被 250px 宽的日志栏压住 —— 整体右移
-    { x:18, y:30, point:'ruins_slate', label:'遗迹石板' },
-    { x:26, y:42, point:'ruins_explore', label:'深入废墟' },
-    { x:19, y:54, point:'ruins_guard', label:'石门守卫' },
+        { x:24, y:56, point:'ruins_slate', label:'遗迹石板' },
+        { x:52, y:51, point:'ruins_explore', label:'深入废墟' },
+        { x:79, y:53, point:'ruins_guard', label:'石门守卫' },
       ], points:[
         { id:'ruins_slate', name:'遗迹石板', type:'adventure', time:40, energy:20, need:{}, once:true, text:'断柱之间立着一块完好的石板，字迹清晰。' },
         { id:'ruins_explore', name:'深入废墟', type:'adventure', time:40, energy:25, need:{}, daily:2, text:'废墟深处传来机关转动的声响。' },
@@ -491,48 +493,49 @@ const SCENES = [
       rain:'雨中的码头人影匆匆，帆都收了。',
     },
     events:[], travelFrom:'你扬帆渡海，对岸的轮廓越来越近。', travelTo:'' },
-  { id:'atlantis', name:'亚特兰蒂斯', img:'assets/img/atlantis_map.png', distMin:150, danger:5, unlockWatch:0, atlantis:1,
+  { id:'atlantis', name:'亚克兰蒂斯', img:'assets/img/atlantis_map.webp', distMin:150, danger:5, unlockWatch:0, atlantis:1,
     desc:{
       intro:'沉在海底的失落之城，珊瑚在幽微的光里缓缓摇曳。',
-      night:'海渊沉沉，只有远古装置睁着幽蓝的眼。',
-      rain:'雨点落不进海里，世界安静得能听见自己的心跳。',
+      night:'海渊沉沉，残破的远古装置透出幽蓝的光。',
+      rain:'海面上落着雨。从水下往上看，密密麻麻的雨点全挤在头顶。',
     },
     zones:{
-      habitat:{ name:'礁石栖息地', img:'assets/img/atlantis/habitat.png', hotspots:[ { x:40, y:62, label:'礁石驻地' } ], points:[ { id:'atl_rest', name:'礁石驻地', type:'camp', time:0, energy:0, text:'' } ] },
-      city:{ name:'沉没之城', img:'assets/img/atlantis/city.png', hotspots:[ { x:44, y:58, label:'遗迹残柱', point:'atl_ruin' }, { x:62, y:70, label:'遗迹石台', point:'atl_altar' }, { x:52, y:42, label:'遗失的交易机', point:'atl_vendor' } , { x:74, y:30, label:'遗物箱', point:'atl_pistol' }], points:[
-        { id:'atl_ruin', name:'遗迹残柱', type:'gather', time:30, energy:15, need:{}, yields:[{ id:'deepCoral', min:1, max:2 },{ id:'pearlGranule', min:1, max:2, chance:0.5 }], daily:3, text:'你在断柱间摸索，找到发光的珊瑚。' },
+      habitat:{ name:'礁石栖息地', img:'assets/img/atlantis/habitat.webp', hotspots:[ { x:40, y:62, label:'礁石驻地' } ], points:[ { id:'atl_rest', name:'礁石驻地', type:'camp', time:0, energy:0, text:'' } ] },
+      city:{ name:'沉没之城', img:'assets/img/atlantis/city.webp', hotspots:[ { x:62, y:70, label:'遗迹石台', point:'atl_altar' }, { x:79, y:70, label:'遗失的交易机', point:'atl_vendor', sprite:'assets/img/atlantis/vendor-sprite.webp' } , { x:74, y:30, label:'城防器材箱', point:'atl_pistol' }, { x:26, y:37, label:'废弃泵房', point:'atl_pumphouse' }], points:[
+        { id:'atl_pumphouse', name:'废弃泵房', type:'gather', time:30, energy:12, need:{}, once:true, yields:[{ id:'anctDevice', min:2, max:2, fixed:true },{ id:'sourceOre', min:4, max:4, fixed:true }], text:'泵房配电柜里还留着维修用的远古装置与燃料。' },
         { id:'atl_altar', name:'遗迹石台', type:'hunt', time:30, energy:20, need:{}, daily:2, enemies:['deepGuard'], text:'石台后的阴影里，深海卫兵睁开了眼。' },
-        { id:'atl_vendor', name:'遗失的交易机', type:'atlTrade', time:20, energy:5, need:{}, text:'街角立着一台还在微光闪烁的远古交易机。' }, { id:'atl_pistol', name:'船长遗物箱', type:'gather', time:45, energy:22, need:{}, once:true, yields:[{ id:'bpPistol', min:1, max:1 }], text:'你撬开一只锈死的箱子，里面是一张手枪图纸。' } ] },
-      coral:{ name:'珊瑚生长带', img:'assets/img/atlantis/coral.png', hotspots:[ { x:36, y:60, label:'珊瑚丛', point:'atl_coral' }, { x:62, y:44, label:'淡化残罐', point:'atl_pearl' }, { x:46, y:76, label:'海葵丛', point:'atl_anemone' } , { x:58, y:84, label:'深殿核心', point:'atl_dcore_coral' }, { x:70, y:70, label:'深海鱼群', point:'atl_fishschool' }], points:[
-        { id:'atl_coral', name:'珊瑚丛', type:'gather', time:25, energy:12, need:{}, yields:[{ id:'deepCoral', min:1, max:2 },{ id:'shipPlate', min:1, max:1, chance:0.3 }], daily:3, text:'你采下一丛发光的珊瑚。' },
-        { id:'atl_pearl', name:'淡化残罐', type:'gather', time:30, energy:15, need:{}, yields:[{ id:'water', min:2, max:3, chance:0.7 }], daily:3, text:'检查浅水区古老的密封淡化罐，寻找仍可饮用的淡水。' },
-        { id:'atl_anemone', name:'海葵丛', type:'gather', time:30, energy:15, need:{}, guard:['tentacle'], guardChance:0.6, yields:[{ id:'pearlGranule', min:1, max:2 },{ id:'glowCrystal', min:1, max:1, chance:0.5 },{ id:'atlantisCore', min:1, max:1, chance:0.15 }], daily:2, text:'海葵丛里结着发光的硬粒，但触手也会缠上来。' }, { id:'atl_dcore_coral', name:'深殿核心·珊瑚', type:'gather', time:45, energy:22, need:{}, once:true, guard:['deepGuard','tentacle','mechGuard'], guardChance:1, yields:[{ id:'deepCore', min:1, max:1 }], text:'珊瑚深处嵌着一块温热的核心。' }, { id:'atl_fishschool', name:'深海鱼群', type:'gather', time:40, energy:18, need:{ item:'net' }, daily:2, yields:[{ id:'fish', min:1, max:3 },{ id:'rareFishA', min:1, max:1, chance:0.18 },{ id:'rareFishB', min:1, max:1, chance:0.12 }], text:'鱼群里有几条从没见过的鱼。' } ] },
-      trench:{ name:'海沟', img:'assets/img/atlantis/trench.png', needLight:2, hotspots:[ { x:60, y:62, label:'沟壁矿脉', point:'atl_source' }, { x:40, y:50, label:'深渊怪影', point:'atl_deep' }, { x:78, y:34, label:'无光深渊', point:'atl_dark' } , { x:25, y:68, label:'深殿核心', point:'atl_dcore_trench' }, { x:82, y:62, label:'暗流鱼群', point:'atl_deepfish' }], points:[
-        { id:'atl_source', name:'沟壁矿脉', type:'gather', time:40, energy:22, need:{ tool:'pick', tier:3 }, needLight:2, guard:['tentacle','mechGuard'], guardChance:1, yields:[{ id:'sourceOre', min:1, max:2 },{ id:'tideSteel', min:1, max:1, chance:0.35 }], daily:2, text:'你凿下几块发光的源矿。' },
-        { id:'atl_deep', name:'深渊怪影', type:'hunt', time:35, energy:25, need:{}, needLight:2, daily:1, enemies:['tentacle','mechGuard'], text:'黑暗中，触手与机械在你周围游弋。' },
-        { id:'atl_dark', name:'无光深渊', type:'gather', time:45, energy:25, need:{ tool:'pick', tier:3 }, needLight:3, guard:['mechGuard'], guardChance:0.8, yields:[{ id:'sourceOre', min:1, max:2 },{ id:'tideSteel', min:1, max:2, chance:0.6 },{ id:'atlantisCore', min:1, max:1, chance:0.2 },{ id:'energyCrystal', min:1, max:1, chance:0.5 }], daily:1, text:'更深的沟底漆黑一片，海底矿晶反射出一点微光——机械守卫守在那里。' }, { id:'atl_dcore_trench', name:'深殿核心·海沟', type:'gather', time:45, energy:22, need:{}, once:true, guard:['deepGuard','tentacle','mechGuard'], guardChance:1, yields:[{ id:'deepCore', min:1, max:1 }], text:'沟底的石匣里封着一块核心。' }, { id:'atl_deepfish', name:'暗流鱼群', type:'gather', time:45, energy:20, need:{ item:'net' }, needLight:2, daily:2, guard:['tentacle'], guardChance:0.3, yields:[{ id:'fish', min:1, max:3 },{ id:'rareFishC', min:1, max:1, chance:0.15 },{ id:'rareFishD', min:1, max:1, chance:0.1 },{ id:'rareFishE', min:1, max:1, chance:0.08 }], text:'暗流里藏着发光的鱼影。' } ] },
-      sanctum:{ name:'深水圣殿', img:'assets/img/atlantis/sanctum.png', needLight:3, hotspots:[ { x:42, y:60, label:'圣殿之门', point:'atl_device' }, { x:62, y:72, label:'守护者祭坛', point:'atl_boss' }, { x:29, y:42, label:'符文密室', point:'atl_runelab' } ], points:[
-        { id:'atl_device', name:'圣殿之门', type:'gather', time:40, energy:22, need:{}, needLight:3, guard:['deepGuard','tentacle','mechGuard'], guardChance:1, yields:[{ id:'anctDevice', min:1, max:1 }], daily:1, text:'圣殿之门旁，躺着一件发光远古装置。' },
-        { id:'atl_boss', name:'守护者祭坛', type:'hunt', time:45, energy:30, need:{}, needLight:3, needCore:4, daily:1, enemies:['sunkenKing'], text:'沉没之王在祭坛中央缓缓起身。' },
-        { id:'atl_runelab', name:'符文密室', type:'gather', time:45, energy:25, need:{}, needLight:3, guard:['tentacle','mechGuard'], guardChance:1, yields:[{ id:'anctDevice', min:1, max:2 },{ id:'atlantisCore', min:1, max:1, chance:0.35 },{ id:'energyCrystal', min:1, max:1, chance:0.4 }], daily:1, text:'密室的门要懂符文才开；门后是远古装置与一块源晶。' } ] },
-      shipwreck:{ name:'沉船墓地', img:'assets/img/atlantis/shipwreck.png', hotspots:[ { x:38, y:62, label:'沉船残骸', point:'atl_wreck' }, { x:64, y:70, label:'船舱深处', point:'atl_wreckhunt' }, { x:25, y:38, label:'船长室', point:'atl_cabin' } , { x:78, y:52, label:'深殿核心', point:'atl_dcore_wreck' }, { x:70, y:84, label:'神秘人鱼', point:'atl_fishman' }], points:[
-        { id:'atl_wreck', name:'沉船残骸', type:'gather', time:30, energy:15, need:{}, yields:[{ id:'shipwood', min:1, max:2 },{ id:'ironpart', min:1, max:1, chance:0.4 },{ id:'shipPlate', min:1, max:1, chance:0.5 }], daily:3, text:'你从沉船里拆下可用的船木与铁件。' },
-        { id:'atl_wreckhunt', name:'船舱深处', type:'hunt', time:30, energy:20, need:{}, daily:2, enemies:['deepGuard','tentacle'], text:'船舱深处，有东西在动。' },
-        { id:'atl_cabin', name:'船长室', type:'gather', time:35, energy:18, need:{}, needLight:2, guard:'deepGuard', guardChance:0.7, yields:[{ id:'coin', min:2, max:4 },{ id:'anctDevice', min:1, max:1, chance:0.25 }], daily:1, text:'船长室里还锁着东西——也有不欢迎你的东西。' }, { id:'atl_dcore_wreck', name:'深殿核心·沉船', type:'gather', time:45, energy:22, need:{}, once:true, guard:['deepGuard','tentacle','mechGuard'], guardChance:1, yields:[{ id:'deepCore', min:1, max:1 }], text:'船骸的龙骨下压着一块核心。' }, { id:'atl_fishman', name:'神秘人鱼', type:'trade', time:0, energy:0, need:{}, text:'蒙面的人鱼女子坐在沉船龙骨旁，银发与鳞片泛着微光。她收金锭与深海材料，不收贝壳。' } ] },
-      coralForest:{ name:'珊瑚森林', img:'assets/img/atlantis/coralForest.png', hotspots:[ { x:40, y:62, label:'珊瑚林', point:'atl_cforest' }, { x:66, y:56, label:'发光丛', point:'atl_glow' }, { x:27, y:72, label:'幽光花', point:'atl_deepbloom' } ], points:[
+        { id:'atl_vendor', name:'遗失的交易机', type:'atlTrade', time:20, energy:5, need:{}, text:'街角立着一台还在微光闪烁的远古交易机。' }, { id:'atl_pistol', name:'城防器材箱', type:'gather', time:45, energy:22, need:{}, once:true, yields:[{ id:'bpPistol', min:1, max:1 }], text:'你撬开一只锈死的箱子，里面是一张手枪图纸。' } ] },
+      coral:{ name:'珊瑚生长带', img:'assets/img/atlantis/coral.webp', hotspots:[ { x:36, y:60, label:'珊瑚丛', point:'atl_coral' }, { x:62, y:44, label:'旧淡化罐', point:'atl_pearl' }, { x:46, y:76, label:'海葵丛', point:'atl_anemone' } , { x:58, y:84, label:'深殿核心', point:'atl_dcore_coral' }, { x:70, y:70, label:'深海鱼群', point:'atl_fishschool' }], points:[
+        { id:'atl_coral', name:'珊瑚丛', type:'gather', time:25, energy:12, need:{}, yields:[{ id:'deepCoral', min:1, max:2 }], daily:3, text:'你采下一丛发光的珊瑚。' },
+        { id:'atl_pearl', name:'旧淡化罐', type:'gather', time:30, energy:15, need:{}, yields:[{ id:'water', min:2, max:3, chance:0.7 }], daily:3, dailyFirstYield:{ id:'water', qty:2 }, text:'检查浅水区古老的密封淡化罐，寻找仍可饮用的淡水。' },
+        { id:'atl_anemone', name:'海葵丛', type:'gather', time:30, energy:15, need:{}, guard:['tentacle'], guardChance:0.6, yields:[{ id:'pearlGranule', min:1, max:2 },{ id:'glowCrystal', min:1, max:1, chance:0.5 }], daily:2, text:'海葵丛里结着发光的硬粒，但触手也会缠上来。' }, { id:'atl_dcore_coral', name:'深殿核心·珊瑚', type:'gather', time:45, energy:22, need:{}, once:true, guard:['deepGuard','tentacle','mechGuard'], guardChance:1, yields:[{ id:'deepCore', min:1, max:1, fixed:true }], text:'珊瑚深处嵌着一块温热的核心。' }, { id:'atl_fishschool', name:'深海鱼群', type:'gather', time:40, energy:18, need:{ item:'net' }, daily:2, yields:[{ id:'fish', min:1, max:3 },{ id:'rareFishA', min:1, max:1, chance:0.18 },{ id:'rareFishB', min:1, max:1, chance:0.12 }], text:'鱼群里有几条从没见过的鱼。' } ] },
+      trench:{ name:'海沟', img:'assets/img/atlantis/trench.webp', needLight:2, hotspots:[ { x:60, y:62, label:'沟壁矿脉', point:'atl_source' }, { x:40, y:50, label:'深渊怪影', point:'atl_deep' }, { x:78, y:34, label:'无光深渊', point:'atl_dark' } , { x:25, y:68, label:'深殿核心', point:'atl_dcore_trench' }, { x:82, y:62, label:'暗流鱼群', point:'atl_deepfish' }], points:[
+        { id:'atl_source', name:'沟壁矿脉', type:'gather', time:40, energy:22, need:{ tool:'pick', tier:3 }, needLight:2, guard:['tentacle','mechGuard'], guardChance:0.5, yields:[{ id:'sourceOre', min:1, max:2, chance:0.8 },{ id:'taintedSourceOre', min:1, max:2, chance:0.6 }], daily:2, text:'你凿下几块发光的源矿。' },
+        { id:'atl_deep', name:'深渊怪影', type:'hunt', time:35, energy:25, need:{}, needLight:2, daily:1, enemies:['tentacle','mechGuard'], huntDrops:{mechGuard:[{ id:'energyCrystal', qty:1, ch:0.25 }]}, text:'一条触手从身边滑过。远处又响起了齿轮转动的声音。' },
+        { id:'atl_dark', name:'无光深渊', type:'gather', time:45, energy:25, need:{ tool:'pick', tier:3 }, needLight:3, guard:['mechGuard'], guardChance:0.8, yields:[{ id:'tideSteel', min:1, max:2 },{ id:'taintedSourceOre', min:1, max:2 },{ id:'energyCrystal', min:1, max:1, chance:0.5 }], daily:1, text:'沟底有块发亮的矿晶。你刚靠近，旁边那具机械守卫就转过了头。' }, { id:'atl_dcore_trench', name:'深殿核心·海沟', type:'gather', time:45, energy:22, need:{}, once:true, guard:['deepGuard','tentacle','mechGuard'], guardChance:1, yields:[{ id:'deepCore', min:1, max:1, fixed:true }], text:'沟底的石匣里封着一块核心。' }, { id:'atl_deepfish', name:'暗流鱼群', type:'gather', time:45, energy:20, need:{ item:'net' }, needLight:2, daily:2, guard:['tentacle'], guardChance:0.3, yields:[{ id:'fish', min:1, max:3 },{ id:'rareFishC', min:1, max:1, chance:0.15 },{ id:'rareFishD', min:1, max:1, chance:0.1 },{ id:'rareFishE', min:1, max:1, chance:0.08 }], text:'暗流里藏着发光的鱼影。' } ] },
+      sanctum:{ name:'深水圣殿', img:'assets/img/atlantis/sanctum.webp', needLight:3, hotspots:[ { x:62, y:72, label:'守护者祭坛', point:'atl_boss' }, { x:29, y:42, label:'符文密室', point:'atl_runelab' },
+        { x:79, y:62, label:'石门旁的人鱼', point:'atl_escort' }, { x:63, y:35, label:'灯塔值守席', point:'atl_watch' } ], points:[
+        { id:'atl_escort', name:'石门旁的人鱼', type:'story', story:'escort', afterStory:'villageInvitation', time:0, energy:0, need:{} },
+        { id:'atl_watch', name:'灯塔值守席', type:'story', story:'watch', afterStory:'king', time:0, energy:0, need:{} },
+        { id:'atl_boss', name:'守护者祭坛', type:'hunt', time:45, energy:30, need:{}, needLight:3, needCore:4, daily:1, enemies:['sunkenKing'], text:'王座上的人睁开眼。「传令，封门。一个人也不准出去。」' },
+        { id:'atl_runelab', name:'符文密室', type:'gather', time:45, energy:25, need:{}, needLight:3, guard:['tentacle','mechGuard'], guardChance:1, yields:[{ id:'anctDevice', min:1, max:2 },{ id:'atlantisCore', min:1, max:1, chance:0.35 },{ id:'energyCrystal', min:1, max:1, chance:0.6 }], daily:1, text:'密室的控制台还嵌着待换的远古装置与晶石。' } ] },
+      shipwreck:{ name:'沉船墓地', img:'assets/img/atlantis/shipwreck.webp', hotspots:[ { x:38, y:62, label:'沉船残骸', point:'atl_wreck' }, { x:25, y:38, label:'船长室', point:'atl_cabin' } , { x:78, y:52, label:'深殿核心', point:'atl_dcore_wreck' }, { x:70, y:84, label:'神秘人鱼', point:'atl_fishman' }, { x:54, y:77, label:'旧西闸', point:'atl_westgate' }], points:[
+        { id:'atl_westgate', name:'旧西闸', type:'hunt', time:0, energy:18, need:{}, needLight:2, onceBoss:'westgateCrab', enemies:['westgateCrab'], text:'半截锚链忽然绷直。铜闸下面，一只巨钳缓缓张开。' },
+        { id:'atl_wreck', name:'沉船残骸', type:'gather', time:30, energy:15, need:{}, yields:[{ id:'shipwood', min:1, max:2 },{ id:'ironpart', min:1, max:1, chance:0.4 },{ id:'shipPlate', min:1, max:1, fixed:true }], daily:3, text:'你从沉船里拆下可用的船木与铁件。' },
+        { id:'atl_cabin', name:'船长室', type:'gather', time:35, energy:18, need:{}, needLight:2, guard:'deepGuard', guardChance:0.7, firstYield:{ id:'anctDevice', qty:1 }, yields:[{ id:'coin', min:2, max:4 },{ id:'anctDevice', min:1, max:1, chance:0.25 }], daily:1, text:'船长室的门卡住了。你试着推了一把，门里传来金属擦过地板的声音。' }, { id:'atl_dcore_wreck', name:'深殿核心·沉船', type:'gather', time:45, energy:22, need:{}, once:true, guard:['deepGuard','tentacle','mechGuard'], guardChance:1, yields:[{ id:'deepCore', min:1, max:1, fixed:true }], text:'船骸的龙骨下压着一块核心。' }, { id:'atl_fishman', name:'神秘人鱼', type:'trade', time:0, energy:0, need:{}, text:'一位蒙着面纱的人鱼坐在沉船的龙骨旁。她不收贝壳币，只拿东西跟你换。' } ] },
+      coralForest:{ name:'珊瑚森林', img:'assets/img/atlantis/coralForest.webp', hotspots:[ { x:40, y:62, label:'珊瑚林', point:'atl_cforest' }, { x:66, y:56, label:'发光丛', point:'atl_glow' } ], points:[
         { id:'atl_cforest', name:'珊瑚林', type:'gather', time:25, energy:12, need:{}, yields:[{ id:'deepCoral', min:2, max:4 }], daily:3, text:'珊瑚林里资源丰饶。' },
-        { id:'atl_glow', name:'发光丛', type:'gather', time:30, energy:15, need:{}, guard:'tentacle', guardChance:0.7, yields:[{ id:'anctDevice', min:1, max:1, chance:0.3 },{ id:'glowCrystal', min:1, max:2 },{ id:'pearlGranule', min:1, max:3 }], daily:2, text:'你在发光丛里翻找。' },
-        { id:'atl_deepbloom', name:'幽光花', type:'gather', time:35, energy:18, need:{}, needLight:1, guard:'tentacle', guardChance:0.7, yields:[{ id:'anctDevice', min:1, max:1, chance:0.4 },{ id:'atlantisCore', min:1, max:1, chance:0.1 }], daily:2, text:'幽光花会发光，也会招来触手。' } ] },
-      pearlCave:{ name:'珍珠洞窟', img:'assets/img/atlantis/pearlCave.png', needLight:1, hotspots:[ { x:42, y:64, label:'珍珠壁', point:'atl_pearlcave' }, { x:64, y:52, label:'晶簇', point:'atl_crystal' }, { x:52, y:30, label:'珍珠之心', point:'atl_pearlheart' } , { x:34, y:44, label:'古匠工坊', point:'atl_bullet' }], points:[
-        { id:'atl_pearlcave', name:'珍珠壁', type:'gather', time:30, energy:15, need:{}, needLight:1, yields:[{ id:'pearlGranule', min:3, max:5 }], daily:3, text:'洞壁上嵌满珍珠。' },
-        { id:'atl_crystal', name:'晶簇', type:'gather', time:35, energy:18, need:{ tool:'pick', tier:2 }, needLight:1, yields:[{ id:'crystal', min:1, max:2 },{ id:'sourceOre', min:1, max:2, chance:0.5 }], daily:2, text:'你凿下发光晶簇。' },
-        { id:'atl_pearlheart', name:'珍珠之心', type:'gather', time:40, energy:20, need:{}, needLight:1, guard:['deepGuard'], guardChance:0.7, yields:[{ id:'pearlGranule', min:4, max:6 },{ id:'atlantisCore', min:1, max:1, chance:0.2 },{ id:'energyCrystal', min:1, max:1, chance:0.5 }], daily:1, text:'洞窟最深处嵌着一颗"珍珠之心"，卫兵守在那里。' }, { id:'atl_bullet', name:'古匠工坊', type:'gather', time:45, energy:22, need:{}, once:true, yields:[{ id:'bpBullet', min:1, max:1 }], text:'工坊的台面上压着一张画满弹丸的图纸。' } ] },
-      abyss:{ name:'深渊裂谷', img:'assets/img/atlantis/abyss.png', needLight:3, hotspots:[ { x:44, y:64, label:'裂谷深处', point:'atl_abyssore' }, { x:64, y:52, label:'机械残骸', point:'atl_mech' }, { x:56, y:78, label:'源晶簇', point:'atl_sourcecore' } , { x:32, y:34, label:'深殿核心', point:'atl_dcore_abyss' }], points:[
-        { id:'atl_abyssore', name:'裂谷深处', type:'gather', time:40, energy:22, need:{ tool:'pick', tier:3 }, needLight:3, yields:[{ id:'sourceOre', min:2, max:3 }], daily:2, text:'裂谷深处，源矿遍布。' },
-        { id:'atl_mech', name:'机械残骸', type:'hunt', time:40, energy:25, need:{}, needLight:3, daily:1, enemies:['mechGuard'], text:'残骸中，机械守卫缓缓站起。' },
-        { id:'atl_sourcecore', name:'源晶簇', type:'gather', time:50, energy:28, need:{ tool:'pick', tier:3 }, needLight:3, guard:['mechGuard'], guardChance:1, yields:[{ id:'sourceOre', min:2, max:4 },{ id:'atlantisCore', min:1, max:1, chance:0.5 },{ id:'energyCrystal', min:1, max:1, chance:0.6 }], daily:1, text:'裂谷最底的源晶簇，机械守卫寸步不离。' }, { id:'atl_dcore_abyss', name:'深殿核心·深渊', type:'gather', time:45, energy:22, need:{}, once:true, guard:['deepGuard','tentacle','mechGuard'], guardChance:1, yields:[{ id:'deepCore', min:1, max:1 }], text:'裂谷最暗处，核心静静发光。' } ] },
+        { id:'atl_glow', name:'发光丛', type:'gather', time:30, energy:15, need:{}, yields:[{ id:'glowCrystal', min:1, max:2 },{ id:'pearlGranule', min:1, max:3 }], daily:2, text:'你在发光丛里翻找。' } ] },
+      pearlCave:{ name:'珍珠洞窟', img:'assets/img/atlantis/pearlCave.webp', needLight:1, hotspots:[ { x:42, y:64, label:'珍珠壁', point:'atl_pearlcave' }, { x:64, y:52, label:'晶簇', point:'atl_crystal' }, { x:34, y:44, label:'旧军械工坊', point:'atl_bullet' }, { x:24, y:60, label:'工匠的铜板', point:'atl_decree' }], points:[
+        { id:'atl_decree', name:'工匠的铜板', type:'story', story:'decree', time:0, energy:0, need:{} },
+        { id:'atl_pearlcave', name:'珍珠壁', type:'gather', time:30, energy:15, need:{}, needLight:1, yields:[{ id:'pearlGranule', min:3, max:5 }], daily:2, text:'洞壁上嵌满珍珠。' },
+        { id:'atl_crystal', name:'晶簇', type:'gather', time:35, energy:18, need:{ tool:'pick', tier:2 }, needLight:1, yields:[{ id:'crystal', min:1, max:2 },{ id:'sourceOre', min:1, max:1, fixed:true }], daily:2, text:'你凿下发光晶簇。' },
+        { id:'atl_bullet', name:'旧军械工坊', type:'gather', time:45, energy:22, need:{}, once:true, firstYield:{ id:'anctDevice', qty:1 }, yields:[{ id:'bpBullet', min:1, max:1 }], text:'工坊的台面上压着一张画满弹丸的图纸。' } ] },
+      abyss:{ name:'深渊裂谷', img:'assets/img/atlantis/abyss.webp', needLight:3, hotspots:[ { x:44, y:64, label:'裂谷深处', point:'atl_abyssore' }, { x:56, y:78, label:'源晶簇', point:'atl_sourcecore' } , { x:32, y:34, label:'深殿核心', point:'atl_dcore_abyss' }], points:[
+        { id:'atl_abyssore', name:'裂谷深处', type:'gather', time:40, energy:22, need:{ tool:'pick', tier:3 }, needLight:3, yields:[{ id:'sourceOre', min:1, max:2 },{ id:'taintedSourceOre', min:1, max:2, chance:0.6 }], daily:2, text:'裂谷深处，源矿遍布。' },
+        { id:'atl_sourcecore', name:'源晶簇', type:'gather', time:50, energy:28, need:{ tool:'pick', tier:3 }, needLight:3, guard:['mechGuard'], guardChance:1, yields:[{ id:'taintedSourceOre', min:1, max:2 },{ id:'atlantisCore', min:1, max:1 },{ id:'energyCrystal', min:1, max:1 }], daily:1, text:'裂谷最底的源晶簇，机械守卫寸步不离。' }, { id:'atl_dcore_abyss', name:'深殿核心·深渊', type:'gather', time:45, energy:22, need:{}, once:true, guard:['deepGuard','tentacle','mechGuard'], guardChance:1, yields:[{ id:'deepCore', min:1, max:1, fixed:true }], text:'裂谷最暗处，核心静静发光。' } ] },
     },
-    events:[], travelFrom:'你潜入水下，向失落的亚特兰蒂斯游去。', travelTo:'你浮出水面，回到了孤岛。' },
+    events:[], travelFrom:'你顺着旧航路下潜。水底露出亚克兰蒂斯的第一排石柱。', travelTo:'你浮出水面，回到了孤岛。' },
 ];
 
 // ---------- 配方 ----------
@@ -540,6 +543,7 @@ const SCENES = [
 // 解锁: needCraft(制造经验等级) / needBp(图纸id)
 const RECIPES = [
   // ----- 亚特兰蒂斯（第二章）配方：源质熔炉精炼 / 珠光工作台制造 -----
+  { id:'r_filter_source', name:'清洗污染源矿', out:{ sourceOre:1 }, in:{ taintedSourceOre:2, water:1 }, station:'sourceForge', time:20, fixedMats:true },
   { id:'r_sourcebar', name:'源质锭', out:{ sourceBar:1 }, in:{ sourceOre:2, anctDevice:1 }, station:'sourceForge', time:30 },
   { id:'r_divesuit', name:'潜水服', out:{ diveSuit:1 }, in:{ leather:4, resin:4, canvas:2, ironpart:2 }, station:'work2', time:240, needBp:'bpDive' },
   { id:'r_divesuit2', name:'高级潜水服', out:{ diveSuit2:1 }, in:{ deepCoral:6, sourceBar:2, tideSteel:2, canvas:2, glowCrystal:3 }, station:'pearlWork', time:300, needBp:'bpDive' },
@@ -553,9 +557,9 @@ const RECIPES = [
   { id:'r_coralblade', name:'珊瑚刺刃', out:{ coralBlade:1 }, in:{ deepCoral:8, sourceBar:1 }, station:'pearlWork', time:150, needBp:'bpCoralBlade' },
   { id:'r_sourcearmor', name:'源质重甲', out:{ sourceArmor:1 }, in:{ sourceBar:6, shipPlate:4, deepCoral:6, energyCrystal:2, atlantisCore:2 }, station:'pearlWork', time:300, needBp:'bpSourceArmor' },
   { id:'r_sourcespear', name:'源质长枪', out:{ sourceSpear:1 }, in:{ sourceBar:4, tideSteel:4, anctDevice:2, energyCrystal:2, atlantisCore:1 }, station:'pearlWork', time:240, needBp:'bpSourceSpear' },
-  { id:'r_thruster', name:'推进器', out:{ thruster:1 }, in:{ sourceBar:3, anctDevice:2, deepCoral:6, energyCrystal:2 }, station:'pearlWork', time:180, needBp:'bpThruster' },
+  { id:'r_thruster', name:'推进器', out:{ thruster:1 }, in:{ sourceBar:2, anctDevice:1, deepCoral:6, shipPlate:2 }, station:'pearlWork', time:180, needBp:'bpThruster' },
   { id:'r_pistol', name:'源能手枪', out:{ pistol:1 }, in:{ sourceBar:6, energyCrystal:3, anctDevice:3, ironpart:4 }, station:'pearlWork', time:300, needBp:'bpPistol' },
-  { id:'r_bullet', name:'源能子弹×2', out:{ bullet:2 }, in:{ energyCrystal:1, gunpowder:1, ironingot:1 }, station:'pearlWork', time:30, needBp:'bpBullet' },
+  { id:'r_bullet', name:'源能子弹×3', out:{ bullet:3 }, in:{ sourceOre:1, gunpowder:1, ironingot:1 }, station:'pearlWork', time:30, needBp:'bpBullet' },
   // 加工
   { id:'r_plank', name:'削木板', out:{ plank:2 }, in:{ wood:4 }, station:'none', time:30, text:'你用斧子把原木削成木板。' },
   { id:'r_pole', name:'削木杆', out:{ pole:1 }, in:{ branch:2 }, station:'none', time:15 },
@@ -668,6 +672,7 @@ const RECIPES = [
   //     不用为了磨粉再去做一件家具（研钵虽然更像"研磨"，但它的配方都归在「药品」页，放吃的不合适）。
   //   · 换算：小麦×3 → 面粉×2；面包 面粉×2（≡小麦×3，成本没变）；蛋糕 面粉×3（≈小麦 4.5，原来 4，略贵一点点）。
   { id:'r_flour', name:'面粉', out:{ flour:2 }, in:{ wheat:3 }, station:'stove', time:20 },
+  { id:'r_mantou', name:'馒头', out:{ mantou:1 }, in:{ flour:1, water:1 }, station:'stove', needItem:'claypot', time:15 },
   { id:'r_bread', name:'面包', out:{ bread:2 }, in:{ flour:2, water:1, wood:1 }, station:'stove', time:30 },
   { id:'r_cake', name:'蛋糕', out:{ cake:1 }, in:{ flour:3, egg:3, honey:2 }, station:'stove', time:45, needItem:'claypot', needBp:'bpCake' },
   { id:'r_mushroomsoup', name:'蘑菇汤', out:{ mushroomSoup:1 }, in:{ mushroom:1, water:1, wood:1 }, station:'fire', time:20, needItem:'claypot' },
@@ -709,38 +714,38 @@ const CROPS = {
 // 建筑链：house/fire/storage/wall/watch/dock/farm；家具：furniture 列表
 const BUILDING_CHAINS = {
   cellar: [
-    { tier:0, name:'地窖', mats:{ stonebrick:30, plank:20, ironpart:8, clay:20 }, time:240, cap:20, desc:'营地地下的20格独立食物储藏空间，仅存食物和饮品，腐坏速度降至三分之一。存取不会刷新保鲜；食之包可远程取食。' },
+    { tier:0, name:'地窖', mats:{ stonebrick:30, plank:20, ironpart:8, clay:20 }, time:240, cap:20, desc:'能放 20 格吃的和喝的，腐坏速度只有平时的三分之一。存取不会让食物变新鲜。带上食之包，出门也能取。' },
   ],
   house: [
-    { tier:0, name:'帐篷', mats:{ wood:4, branch:4, thatch:6 }, time:60, storage:30, rest:0.6, warm:0, slots:1, desc:'海难后搭起的第一个家。传奇难度需自行建造。' },
+    { tier:0, name:'帐篷', mats:{ wood:4, branch:4, thatch:6 }, time:60, storage:30, rest:0.6, warm:0, slots:1, desc:'第一晚有个挡风的地方就好。传奇难度得自己搭。' },
     { tier:1, name:'草房', mats:{ plank:10, thatch:20, vine:6 }, time:240, storage:60, rest:0.8, warm:1, slots:2, desc:'铺着茅草顶的小屋，风雨不侵。' },
     { tier:2, name:'木屋', mats:{ plank:30, nail:15 }, time:480, storage:100, rest:1.0, warm:2, slots:4, desc:'结实的木屋，像个真正的家。' },
     { tier:3, name:'砖瓦房', mats:{ stonebrick:30, tile:20, nail:20 }, time:960, storage:150, rest:1.2, warm:3, slots:7, desc:'砖瓦房，全岛最体面的房子。' },
   ],
   fire: [
-    { tier:0, name:'篝火', mats:{ wood:2, stone:3, flint:1 }, time:30, cook:1, warm:0, desc:'石与木搭的篝火，炊烟能招来商船。传奇难度需自行建造。' },
+    { tier:0, name:'篝火', mats:{ wood:2, stone:3, flint:1 }, time:30, cook:1, warm:0, desc:'能烤肉、烤鱼，还能烧雪水。传奇难度得自己生火。' },
     // 火塘起要一份火绒（tinder）——把「火绒」这个原本没处用的物品接进生火链路。
     // 火绒是手工制作（燧石×1+茅草×2，station none），不卡工作台；旧档已建过火的不追缴。
-    { tier:1, name:'火塘', mats:{ stonebrick:8, clay:4, tinder:1 }, time:120, cook:2, warm:1, desc:'石砌火塘，寒冷时温和供暖。' },
-    { tier:2, name:'壁炉', mats:{ stonebrick:12, ironpart:2 }, time:240, cook:3, warm:2, desc:'屋内的壁炉，寒冷时供暖更强，不会因供暖过热。' },
+    { tier:1, name:'火塘', mats:{ stonebrick:8, clay:4, tinder:1 }, time:120, cook:2, warm:1, desc:'天冷时，围着火塘能暖和些。' },
+    { tier:2, name:'壁炉', mats:{ stonebrick:12, ironpart:2 }, time:240, cook:3, warm:2, desc:'比火塘更暖和。天热时不用担心屋里太烫。' },
   ],
   storage: [
-    { tier:0, name:'储物箱', mats:{ wood:4, branch:4 }, time:45, cap:15, desc:'初级木箱，独立储存15格物品。传奇难度需自行建造。' },
-    { tier:1, name:'大木箱', mats:{ plank:6, nail:2 }, time:120, cap:40, desc:'更大的木箱。' },
-    { tier:2, name:'储物棚', mats:{ plank:12, nail:6 }, time:240, cap:80, desc:'木棚里整齐摆放着箱子，遮风挡雨。' },
-    { tier:3, name:'仓库', mats:{ plank:16, nail:8 }, time:360, cap:120, desc:'仓库，家底厚实起来。' },
+    { tier:0, name:'储物箱', mats:{ wood:4, branch:4 }, time:45, cap:15, desc:'能放 15 格东西。传奇难度得自己做。' },
+    { tier:1, name:'大木箱', mats:{ plank:6, nail:2 }, time:120, cap:40, desc:'有 40 格，木头和石料终于有地方放了。' },
+    { tier:2, name:'储物棚', mats:{ plank:12, nail:6 }, time:240, cap:80, desc:'棚里能放 80 格东西，下雨也淋不着。' },
+    { tier:3, name:'仓库', mats:{ plank:16, nail:8 }, time:360, cap:120, desc:'足足 120 格，留点地方放过冬的粮食吧。' },
   ],
   wall: [
     { tier:0, name:'无围墙', mats:{}, time:0, def:0, raid:0.15, desc:'营地毫无遮拦。' },
-    { tier:1, name:'栅栏', mats:{ wood:20 }, time:60, def:10, raid:0.09, desc:'木栅栏，能拦住野猪。' },
-    { tier:2, name:'木墙', mats:{ plank:30 }, time:180, def:30, raid:0.03, desc:'厚实的木墙。' },
-    { tier:3, name:'石墙', mats:{ stonebrick:40 }, time:480, def:80, raid:0.015, desc:'石墙，海盗来了也要掂量。' },
+    { tier:1, name:'栅栏', mats:{ wood:20 }, time:60, def:10, raid:0.12, desc:'先围上一圈木栅栏，夜里野兽就没那么常来了。' },
+    { tier:2, name:'木墙', mats:{ plank:30 }, time:180, def:30, raid:0.09, desc:'木墙比栅栏结实，夜里能睡得踏实些。' },
+    { tier:3, name:'石墙', mats:{ stonebrick:40 }, time:480, def:80, raid:0.06, desc:'石墙，海盗来了也要掂量。' },
   ],
   watch: [
     { tier:0, name:'未建造', mats:{}, time:0, desc:'营地旁的小丘空着。' },
     { tier:1, name:'一级瞭望台', mats:{ pole:8, plank:8, vine:4 }, time:120, unlock:['grassland','desert','cave'], desc:'能望见草原、荒漠与山洞口。' },
     { tier:2, name:'二级瞭望台', mats:{ plank:16, nail:8, rope:2 }, time:240, unlock:['peak','sea','shore'], weather12:1, desc:'能望见山顶、海域与对岸岛影。' },
-    { tier:3, name:'三级瞭望台', mats:{ stonebrick:16, ironpart:8, canvas:2, spyglass:1 }, time:480, unlock:['ruins'], weather24:1, info:1, desc:'解锁海域的遗迹分区，显示全岛情报与 24 小时天气；前往海域仍需造船。' },
+    { tier:3, name:'三级瞭望台', mats:{ stonebrick:16, ironpart:8, canvas:2, spyglass:1 }, time:480, unlock:['ruins'], weather24:1, info:1, desc:'能看清对岸的遗迹、全岛的动静和未来一天的天气。去对岸还得造好船。' },
   ],
   dock: [
     { tier:0, name:'未建造船坞', mats:{}, time:0, boat:'none', desc:'河边还没有码头。' },
@@ -751,15 +756,15 @@ const BUILDING_CHAINS = {
     { tier:5, name:'远洋船', mats:{ plank:40, ironpart:10, canvas:4, dragonbone:1, shipwood:5 }, time:720, boat:'ocean', needBp:'bpShip', desc:'能跨越大海的远洋船。' },
   ],
   farm: [
-    { tier:0, name:'苗床', mats:{}, time:0, plots:1, desc:'帐篷前的小苗床。' },
-    { tier:1, name:'田垄', mats:{ wood:8, clay:4 }, time:120, plots:2, desc:'整整齐齐的田垄。' },
-    { tier:2, name:'水田', mats:{ clay:8, stone:8 }, time:240, plots:3, desc:'引了河水的水田。' },
+    { tier:0, name:'苗床', mats:{}, time:0, plotLimit:3, desc:'可逐块开垦至三块田，畜牧位一个。' },
+    { tier:1, name:'田垄', mats:{ wood:8, clay:4 }, time:120, plotLimit:4, desc:'修好田埂，可开第四块田，畜牧位增至两个。' },
+    { tier:2, name:'水田', mats:{ clay:8, stone:8 }, time:240, plotLimit:5, desc:'引水入渠，可开第五块田，畜牧位增至三个。' },
   ],
 };
 
 // 家具（独立建造，占家具位）
 const FURNITURE = [
-  {id:'nightmareExtractor',name:'噩梦汲取仪',onlyDifficulty:'nightmare',station:'nightmareInfusion',mats:{plank:16,steelingot:12,mithrilingot:6,energyCrystal:4,anctDevice:4},time:360,desc:'以30份同阶魂魄作出不可撤回的选择；每阶魂魄仅可选择两次。'},
+  {id:'nightmareExtractor',name:'噩梦汲取仪',onlyDifficulty:'nightmare',station:'nightmareInfusion',mats:{plank:16,steelingot:12,mithrilingot:6,energyCrystal:4,anctDevice:4},time:360,desc:'集齐 30 份同阶魂魄，就能选一次强化。每阶能选两次，选定后不能改。'},
   {id:'soulSeparator',name:'解魂器',onlyDifficulty:'nightmare',station:'soul',mats:{wood:8,stone:6,ironpart:2},time:120,desc:'分解噩梦魂魄，获得物资；每份独立有20%概率获得1魂点、3%概率获得1星之点。'},
   // ⚠️ 作者 2026-09-21：原来的「工作台」拆成两条线——
   //   · 工具台（wb1/wb2/wb3，station 仍是 work1/2/3）：沿用旧 ID 语义，负责工具/武器原配方
@@ -792,27 +797,27 @@ const FURNITURE = [
   { id:'mortar', name:'研钵', station:'mortar', mats:{ stone:2 }, time:15, desc:'研磨药材。' },
   { id:'medPot', name:'药炉', station:'medPot', mats:{ clay:4, stone:4 }, time:60, needPrev:'mortar', desc:'炼制丹药。' },
   // 水壶系（储水）——家具，但**不占家具位**（在既有家具上加装的次级工位）
-  { id:'tank', name:'水壶', mats:{ clay:6 }, time:60, desc:'储水罐：造好后口渴消耗 -20%，长期有效、不占家具位。' },
-  { id:'rainfilter', name:'滤雨器', mats:{ clay:8, stonebrick:4, charcoal:2 }, time:120, needPrev:'tank', desc:'在水壶上加装滤网：保留 -20% 口渴效果。雨天将 2~4 份淡水存入滤雨器，去营地点击取水；储水上限 20。不占家具位。' },
-  { id:'shelf', name:'书架', mats:{ plank:30, leather:10, ironpart:6 }, time:240, desc:'点击选择制造、采集或战斗集中，只能生效一种。获得对应经验时，有50%概率获得双倍经验；可随时切换。' },
-  { id:'flag', name:'信号旗', mats:{ wood:4, cloth:2 }, time:30, desc:'升起旗帜，次日商船必来。' },
+  { id:'tank', name:'水壶', mats:{ clay:6 }, time:60, desc:'有了水壶，口渴值消耗减少 20%。不占家具位。' },
+  { id:'rainfilter', name:'滤雨器', mats:{ clay:8, stonebrick:4, charcoal:2 }, time:120, needPrev:'tank', desc:'给水壶装上滤网，口渴值仍少消耗 20%。下雨能接 2～4 份淡水，最多存 20 份。回营地取水，不占家具位。' },
+  { id:'shelf', name:'书架', mats:{ plank:30, leather:10, ironpart:6 }, time:240, desc:'从制造、采集、战斗里选一项。每次获得这项经验时，有一半机会翻倍。随时能换。' },
+  { id:'flag', name:'信号旗', mats:{ wood:4, cloth:2 }, time:30, desc:'升旗后烧 5 份木材发信号，老潮明天靠岸。赶上风雨，船期会推迟两天。' },
   { id:'signpost', name:'路标', travelBonus:0.1, mats:{ wood:4 }, time:30, desc:'赶路时间-10%。' },
-  { id:'grindstone', name:'磨刀石', station:'grind', mats:{ stone:4, flint:1 }, time:40, desc:'磨刀/修补武器的石台。', grind:1 },
-  { id:'coop', name:'鸡舍', mats:{ wood:10, vine:4 }, time:60, farmOnly:1, desc:'最多养 3 只鸡（在鸡舍管理里可以扩建两次：3 → 4 → 5 只）：外岛买的小鸡连喂 5 天小麦就长成母鸡，母鸡每天吃 1 份小麦、下一颗蛋，20~30 天后寿终（留 1 份兽肉）。**建在农田**，占 1 个农田畜牧位（不占住房家具位）。' },
-  { id:'pen', name:'羊圈', mats:{ wood:12, vine:6 }, time:90, farmOnly:1, desc:'最多养 3 只羊：每只每天吃 1 份干草、产 1 份羊毛，40~60 天后寿终（留 3 份兽肉）。**建在农田**，占 1 个农田畜牧位（不占住房家具位）。' },
+  { id:'grindstone', name:'磨刀石', station:'grind', mats:{ stone:4, flint:1 }, time:40, desc:'在这儿磨刀，也能修补武器。', grind:1 },
+  { id:'coop', name:'鸡舍', mats:{ wood:10, vine:4 }, time:60, farmOnly:1, desc:'占 1 个农田畜牧位。能养 3 只鸡，扩建两次能养 5 只。小鸡喂满 5 天就长大。母鸡每天吃 1 份小麦，下 1 个蛋。产蛋 20～30 天后寿终，留下 1 份兽肉。' },
+  { id:'pen', name:'羊圈', mats:{ wood:12, vine:6 }, time:90, farmOnly:1, desc:'占 1 个农田畜牧位，能养 3 只羊。每只每天吃 1 份干草，产 1 份羊毛。喂养 40～60 天后寿终，留下 3 份兽肉。' },
   // 养蜂人专属：每天清晨自动产 1 份蜂蜜（走 newDay 的 dailyItems 通用机制）；占 1 个家具位
-  { id:'beehive', name:'蜂箱', mats:{ wood:8, thatch:6 }, time:90, onlyIdentity:'beekeeper', desc:'养蜂人专属。每天清晨储存蜂蜜×1，最多储存 12 份；点击蜂箱收取。占 1 个家具位。' },
+  { id:'beehive', name:'蜂箱', mats:{ wood:8, thatch:6 }, time:90, onlyIdentity:'beekeeper', desc:'养蜂人每天清早能收 1 份蜂蜜。蜂箱能攒 12 份，占 1 个家具位。' },
   { id:'treadmill', name:'跑步机', mats:{ ironingot:10, ironpart:8, plank:10, leather:4 }, time:360, onlyIdentity:'trainer', desc:'健身教练专属。每天可选一种器材锻炼 6 小时；跑步最多 16 次，前 6 次生命上限各 +5，之后各 +2。占 1 个家具位。' },
   { id:'dumbbell', name:'哑铃架', mats:{ ironingot:8, ironpart:6, stonebrick:8, leather:3 }, time:300, onlyIdentity:'trainer', desc:'健身教练专属。每天可选一种器材锻炼 6 小时；举重最多 16 次，前 6 次攻击各 +0.5，之后各 +0.2。占 1 个家具位。' },
 ];
 
 // 亚特兰蒂斯 · 礁石栖息地专属家具（独立家具位，与第一章互不干扰）
 const ATLANTIS_FURNITURE = [
-  {id:'seaStorage1',name:'海底储物箱',station:'seaStorage',mats:{deepCoral:4,stonebrick:2},time:45,capacity:20,desc:'独立储存20格物品，只能在礁石栖息地存取。'},
-  {id:'seaStorage2',name:'加固海底储物箱',station:'seaStorage',mats:{deepCoral:6,sourceBar:2,pearlGranule:4},time:90,capacity:40,upgradeFrom:'seaStorage1',desc:'将海底储物箱升级为40格，原库存保留，替换原家具位。'},
+  {id:'seaStorage1',name:'海底储物箱',station:'seaStorage',mats:{deepCoral:4,stonebrick:2},time:45,capacity:20,desc:'能放 20 格东西，只能在礁石栖息地存取。'},
+  {id:'seaStorage2',name:'加固海底储物箱',station:'seaStorage',mats:{deepCoral:6,sourceBar:2,pearlGranule:4},time:90,capacity:40,upgradeFrom:'seaStorage1',desc:'海底储物箱从 20 格扩到 40 格。箱里的东西都在，不多占家具位。'},
   { id:'pearlWork', name:'珠光工作台', station:'pearlWork', mats:{ deepCoral:8, pearlGranule:10 }, time:120, desc:'制造潜水与源质装备。' },
   { id:'sourceForge', name:'源质熔炉', station:'sourceForge', mats:{ sourceOre:10, stonebrick:8 }, time:180, desc:'把源矿精炼成源质锭。' },
-  { id:'repairBench', name:'修补台', station:'repair', mats:{ deepCoral:4, sourceBar:1 }, time:60, desc:'用亚特兰蒂斯材料修补潜水服/氧气罩。', repairDive:1 },
+  { id:'repairBench', name:'修补台', station:'repair', mats:{ deepCoral:4, stonebrick:2 }, time:60, desc:'潜水服或氧气罩磨损了，带上海底的材料来修。', repairDive:1 },
 ];
 
 // 礁石栖息地可点击热点
@@ -859,21 +864,27 @@ const ATLANTIS_MAP_ARROWS_COLOR = {
 
 // 深海区（要摸黑/开灯才敢走的海底区域）：在这些区域附近游动，40% 会被海底怪物拦截
 // 注意：不包含 礁石栖息地（安全营地）、沉没之城、珊瑚生长带（较浅）
-const ATLANTIS_DEEP_ZONES = ['coralForest','pearlCave','shipwreck','trench','abyss','sanctum'];
+const ATLANTIS_SWIM_ENCOUNTERS = {
+  coralForest:{ chance:0.25, enemies:[['deepGuard',0.5],['tentacle',0.5]] },
+  pearlCave:{ chance:0.25, enemies:[['deepGuard',0.5],['tentacle',0.5]] },
+  shipwreck:{ chance:0.25, enemies:[['deepGuard',0.5],['tentacle',0.5]] },
+  trench:{ chance:0.35, enemies:[['deepGuard',0.25],['tentacle',0.45],['mechGuard',0.3]] },
+  abyss:{ chance:0.45, enemies:[['tentacle',0.4],['mechGuard',0.6]] },
+  sanctum:{ chance:0.45, enemies:[['tentacle',0.4],['mechGuard',0.6]] },
+};
 
 // ---------- 敌人 ----------
 // traits: charge首回合×2 / poison / flee高逃跑 / pack成群 / enrage狂暴 / evade高闪避 /
 //         first先手 / water水中不可防御 / summon召唤 / gun火枪
-//         （⛔ ironImmune「免疫铁器」已按作者 2026-09-23 要求**整个移除**：金属武器数值本身就高，
-//           再给它们豁免减免等于双重优势。三个曾经的"铁甲"敌人 traits 已清空，别再恢复。）
+//         金属武器走通用伤害公式。旧 ironImmune 会额外放大高攻击武器的优势，已移除。
 const ENEMIES = {
-  nightmare1:{id:'nightmare1',name:'梦魇·窃影',img:'assets/img/enemies/nightmare1.png',nightmare:1,hp:28,atk:7,def:1,spd:9,traits:['dread'],drops:[{id:'nightmareSoul',qty:'1-4',ch:1}],desc:'它伏在你的影子里，却比影子多出一张脸。'},
-  nightmare2:{id:'nightmare2',name:'梦魇·枯行',img:'assets/img/enemies/nightmare2.png',nightmare:2,hp:48,atk:10,def:2,spd:10,traits:['dread'],drops:[{id:'nightmareSoul',qty:'1-4',ch:1}],desc:'细长的脚踩过落叶，声音却从你的耳后响起。'},
-  nightmare3:{id:'nightmare3',name:'梦魇·缠骸',img:'assets/img/enemies/nightmare3.png',nightmare:3,hp:75,atk:13,def:4,spd:11,traits:['dread','enrage'],drops:[{id:'nightmareSoul2',qty:'1-4',ch:1}],desc:'骨架间的空洞里，另一副骨架正在缓慢爬动。'},
-  nightmare4:{id:'nightmare4',name:'梦魇·空面',img:'assets/img/enemies/nightmare4.png',nightmare:4,hp:110,atk:16,def:5,spd:12,traits:['dread','nightStun'],drops:[{id:'nightmareSoul2',qty:'1-4',ch:1}],desc:'你看不见它的脸，却知道它一直在看你。'},
-  nightmare5:{id:'nightmare5',name:'梦魇·百目',img:'assets/img/enemies/nightmare5.png',nightmare:5,hp:160,atk:20,def:7,spd:13,traits:['dread','enrage'],drops:[{id:'nightmareSoul3',qty:'1-4',ch:1}],desc:'每只眼睛里，都映着一个尚未发生的死亡。'},
-  nightmare6:{id:'nightmare6',name:'梦魇·裂渊',img:'assets/img/enemies/nightmare6.png',nightmare:6,hp:225,atk:24,def:9,spd:14,traits:['dread','nightStun'],drops:[{id:'nightmareSoul3',qty:'1-4',ch:1}],desc:'裂口深处没有尽头。连风吹过它时，也会停下来。'},
-  nightmareBoss:{id:'nightmareBoss',name:'噩梦之源',img:'assets/img/enemies/nightmare7.png',nightmare:7,boss:1,hp:580,atk:29,def:12,spd:13,traits:['nightSplit','dread','nightStun'],drops:[{id:'nightmareSoul',qty:'1-4',ch:1}],desc:'整个岛的恶梦，正在这张王座上醒来。分裂、恐吓与晕眩将轮流降临；防御可抵挡恐吓和晕眩。'},
+  nightmare1:{id:'nightmare1',name:'梦魇·窃影',img:'assets/img/enemies/nightmare1.webp',nightmare:1,hp:28,atk:7,def:1,spd:9,traits:['dread'],drops:[{id:'nightmareSoul',qty:'1-4',ch:1}],desc:'它伏在你的影子里，却比影子多出一张脸。'},
+  nightmare2:{id:'nightmare2',name:'梦魇·枯行',img:'assets/img/enemies/nightmare2.webp',nightmare:2,hp:48,atk:10,def:2,spd:10,traits:['dread'],drops:[{id:'nightmareSoul',qty:'1-4',ch:1}],desc:'细长的脚踩过落叶，声音却从你的耳后响起。'},
+  nightmare3:{id:'nightmare3',name:'梦魇·缠骸',img:'assets/img/enemies/nightmare3.webp',nightmare:3,hp:75,atk:13,def:4,spd:11,traits:['dread','enrage'],drops:[{id:'nightmareSoul2',qty:'1-4',ch:1}],desc:'骨架间的空洞里，另一副骨架正在缓慢爬动。'},
+  nightmare4:{id:'nightmare4',name:'梦魇·空面',img:'assets/img/enemies/nightmare4.webp',nightmare:4,hp:110,atk:16,def:5,spd:12,traits:['dread','nightStun'],drops:[{id:'nightmareSoul2',qty:'1-4',ch:1}],desc:'你看不见它的脸，却知道它一直在看你。'},
+  nightmare5:{id:'nightmare5',name:'梦魇·百目',img:'assets/img/enemies/nightmare5.webp',nightmare:5,hp:160,atk:20,def:7,spd:13,traits:['dread','enrage'],drops:[{id:'nightmareSoul3',qty:'1-4',ch:1}],desc:'每只眼睛里，都映着一个尚未发生的死亡。'},
+  nightmare6:{id:'nightmare6',name:'梦魇·裂渊',img:'assets/img/enemies/nightmare6.webp',nightmare:6,hp:225,atk:24,def:9,spd:14,traits:['dread','nightStun'],drops:[{id:'nightmareSoul3',qty:'1-4',ch:1}],desc:'裂口深处没有尽头。连风吹过它时，也会停下来。'},
+  nightmareBoss:{id:'nightmareBoss',name:'噩梦之源',img:'assets/img/enemies/nightmare7.webp',nightmare:7,boss:1,hp:580,atk:29,def:12,spd:13,traits:['nightSplit','dread','nightStun'],drops:[{id:'nightmareSoul',qty:'1-4',ch:1}],desc:'王座上的东西睁开了眼睛。离远些，或用盾挡住恐吓和晕眩。脚下有红纹时，赶紧躲开。'},
 
   boar: { id:'boar',  name:'野猪', img:'assets/img/enemies/boar.png', hp:30, atk:8, def:2, spd:8, traits:['charge'], drops:[{ id:'meat', qty:'1-2', ch:0.7 },{ id:'hide', qty:1, ch:0.5 },{ id:'tusk', qty:1, ch:0.4 },{ id:'sinew', qty:1, ch:0.3 }], desc:'一头鬃毛竖起的野猪，獠牙对着你。' },
   goat: { id:'goat',  name:'岩羊', img:'assets/img/enemies/goat.png', hp:26, atk:8, def:2, spd:12, traits:['charge'], drops:[{ id:'meat', qty:'1-2', ch:0.7 },{ id:'hide', qty:1, ch:0.5 },{ id:'horn', qty:1, ch:0.35 }], desc:'长着一对厚重弯角的岩羊，站在峭壁上打量你。' },
@@ -901,12 +912,14 @@ const ENEMIES = {
   // 海底远程精英（作者 2026-09-19）：攻击距离 20，玩家近战要贴到它身边才打得着；它只在中层黑暗（照明 ≥2）出没。
   // 经验固定 +5（比普通怪高、比首领低）。
   atlSentry:{ id:'atlSentry', name:'深海哨兵', img:'assets/img/enemies/mechGuard.png', elite:1, exp:5, range:20,
-    hp:110, atk:21, def:8, spd:9, traits:['pierce'], drops:[{ id:'sourceOre', qty:'1-2', ch:0.6 },{ id:'energyCrystal', qty:1, ch:0.35 }],
+    hp:110, atk:21, def:8, spd:9, traits:['pierce'], drops:[{ id:'anctDevice', qty:1, ch:0.30 },{ id:'energyCrystal', qty:1, ch:0.35 }],
     desc:'悬在暗水里的机械哨兵，枪口始终对着你——它会在你靠近之前先开火。' },
   deepGuard:{ id:'deepGuard', name:'深海卫兵', img:'assets/img/enemies/deepGuard.png', hp:70, atk:16, def:6, spd:9, traits:[], drops:[{ id:'sourceOre', qty:1, ch:0.6 },{ id:'deepCoral', qty:1, ch:0.4 }], desc:'手持远古长矛的深海卫兵，眼灯幽蓝。' },
   tentacle:{ id:'tentacle', name:'触手哨兵', img:'assets/img/enemies/tentacle.png', hp:55, atk:14, def:4, spd:12, traits:['pack'], packAlways:1, drops:[{ id:'pearlGranule', qty:'1-2', ch:0.7 }], desc:'从深暗中伸出的触手哨兵，一下一下地收缩——而且从来不单独出现。' },
   mechGuard:{ id:'mechGuard', name:'机械守卫', img:'assets/img/enemies/mechGuard.png', hp:120, atk:20, def:8, spd:7, traits:[], drops:[{ id:'anctDevice', qty:1, ch:0.5 },{ id:'sourceBar', qty:1, ch:0.3 }], desc:'远古机械守卫，在尘埃中缓缓苏醒。' },
-  sunkenKing:{ id:'sunkenKing', name:'沉没之王', img:'assets/img/boss_sunken.png', boss:1, hp:220, atk:28, def:10, spd:11, traits:['summon','pierce'], drops:[{ id:'sourceArmor', qty:1, ch:1 },{ id:'anctDevice', qty:3, ch:1 }], desc:'失落文明的最后守护者：它的必中一击，能撕裂深海。' },
+  lampEel:{ id:'lampEel', name:'斑鳃鳗', img:'assets/img/enemies/lamp-eel.webp', backdrop:'assets/img/story/refuge-after.webp', storyOnly:true, hp:58, atk:15, def:4, spd:8, traits:[], drops:[], desc:'白纹贴着鳃一明一灭。它循着灯柱下的白光追上了石桥。' },
+  westgateCrab:{ id:'westgateCrab', name:'背闸巨蟹', img:'assets/img/enemies/westgate-crab.webp', boss:1, hp:150, atk:20, def:9, spd:8, traits:[], drops:[{ id:'anctDevice', qty:1, ch:1 },{ id:'deepCoral', qty:2, ch:1 }], desc:'铆在背上的旧闸环随它呼吸起伏。大钳要合拢时，先离开它盯住的那一列。' },
+  sunkenKing:{ id:'sunkenKing', name:'沉没之王', img:'assets/img/boss_sunken.png', boss:1, hp:220, atk:28, def:10, spd:11, traits:['summon','pierce'], drops:[{ id:'sourceArmor', qty:1, ch:1 },{ id:'anctDevice', qty:3, ch:1 }], desc:'下令抽取护罩源能的国王。他召来旧日卫兵，出手能穿透防护。' },
 };
 
 // 采集遇袭怪表（按场景当地怪；低危用野兔缓和，采石场为岩羊）
@@ -934,9 +947,9 @@ const LAOCHAO = {
   commissions: [
     { id:'c1', name:'熏鱼订单', need:{ smokedFish:20 }, reward:{ ironingot:5, beibi:50 }, from:5, text:'老潮要 20 条熏鱼，运去对岸卖。' },
     { id:'c2', name:'兽皮订单', need:{ hide:10 }, reward:{ steelingot:2, beibi:80, fame:0.5 }, from:8, text:'对岸的裁缝要 10 张兽皮。' },
-    { id:'c3', name:'珍珠委托', need:{ pearl:3 }, reward:{ coin:10, beibi:50, fame:0.5 }, from:14, text:'有人高价求 3 颗珍珠。' },
-    { id:'c4', name:'剿灭海盗', type:'kill', target:'pirateBoss', reward:{ coin:30, steelingot:3, fame:0.5 }, from:20, text:'海岸海盗为祸，悬赏海盗头目！' },
-    { id:'c5', name:'古生物收藏', need:{ fossil:3 }, reward:{ coin:20, blackingot:2, fame:0.5 }, from:22, text:'对岸的学者想收三块骨化石做研究——石板那种东西，他让你自己留着。' },
+    { id:'c3', name:'珍珠委托', need:{ pearl:3 }, reward:{ coin:10, beibi:50, fame:0.5 }, from:14, text:'盐镇有人出高价收 3 颗珍珠。' },
+    { id:'c4', name:'剿灭海盗', type:'kill', target:'pirateBoss', reward:{ coin:30, steelingot:3, fame:0.5 }, from:20, text:'头目每五天出一次海。那天可以直接上船找他。要是提前开始追踪，在近海赶路时也有机会撞见他。' },
+    { id:'c5', name:'古生物收藏', need:{ fossil:3 }, reward:{ coin:20, blackingot:2, fame:0.5 }, from:22, text:'对岸的学者想收 3 块骨化石做研究。别拿成了哨站石板。' },
   ],
 };
 
@@ -994,21 +1007,18 @@ const BLACKMARKET = {
 
 // ---------- 事件 ----------
 const STORY_EVENTS = [
-  { day:3, id:'e_driftbottle', text:'你在河畔的漂流物里发现一个瓶子，瓶口用蜡封着。', scene:'river', once:1 },
-  { day:5, id:'e_laochao', text:'海平线上出现一面帆。一个戴斗笠的老头把船靠上南岸，朝你的炊烟挥手。', scene:'camp', once:1 },
-  { day:7, id:'e_wolfraid', text:'入夜后，营地外的黑暗里亮起几双绿眼睛。狼群来了。', scene:'camp', once:1 },
-  { day:10, id:'e_caveTip', text:'老潮临走前说："山里那个洞，有富铁矿。不过夜里别去，里头有东西。"', scene:'camp', once:1 },
+  { day:5, id:'e_laochao', text:'一条小船靠了岸。船上的老头朝你招手。「叫我老潮就行！早上六点开摊，晚上十点我就走。」', scene:'camp', once:1 },
+  { day:7, id:'e_wolfraid', text:'营地边有一串新鲜的狼爪印，一直延伸到火堆旁。', scene:'camp', once:1 },
+  { day:10, id:'e_caveTip', text:'想起船上老水手说过的话。「山洞里有铁矿。要挖就赶早，天黑前一定得出来。」', scene:'camp', once:1 },
   { day:15, id:'e_storm', text:'一场风暴横扫海岸。风停之后，沉船湾的方向露出更多残骸。', scene:'camp', once:1 },
-  { day:20, id:'e_pirate', text:'对岸传来消息：海盗船常在近海出没，盐镇贴出了悬赏。', scene:'camp', once:1 },
-  { day:25, id:'e_altar', text:'深夜，山顶方向亮起微光，像有人在云海之上点灯。', scene:'camp', once:1 },
-  { day:30, id:'e_bell', text:'对岸的方向传来遥远的钟声，像隔着海在呼唤什么。', scene:'camp', once:1 },
-  { day:45, id:'e_winter', text:'第一场雪落下来。冬天到了，这是孤岛最漫长的季节。', scene:'camp', once:1 },
-  { day:60, id:'e_newyear', text:'新的一年。海还是那片海，而你已经不是刚漂来时的你了。', scene:'camp', once:0 },
+  { day:20, id:'e_pirate', text:'盐镇贴了悬赏。海盗头目今天在近海，下回露面得再等五天。', scene:'camp', once:1 },
+  { day:45, id:'e_winter', text:'明天就入冬了。趁河面还没结冰，再去打一趟水吧。', scene:'camp', once:1 },
+  { day:60, id:'e_newyear', text:'又到新年了。我翻到日记第一页，上面还沾着刚上岸那天的沙。', scene:'camp', once:0 },
 ];
 
 // 随机事件：scene 触发，带选择
 const RANDOM_EVENTS = [
-  { id:'re_hive', scene:'forest', w:10, text:'砍树的动静惊动了一窝野蜂！', choices:[
+  { id:'re_hive', scene:'forest', w:10, text:'树洞里嗡声大作，一群野蜂迎面扑来！', choices:[
       { label:'抢蜂蜜', items:{ honey:1 }, dmg:8, status:'poison' },
       { label:'抱头逃跑', time:10 },
   ]},
@@ -1020,7 +1030,7 @@ const RANDOM_EVENTS = [
       { label:'翻找漂流物', items:{ wood:2 }, chance:0.7, time:10 },
       { label:'远离河岸', noop:1 },
   ]},
-  { id:'re_migration', scene:'grassland', w:10, text:'草原远处烟尘滚滚——兽群在迁徙！', choices:[
+  { id:'re_migration', scene:'grassland', w:10, text:'草原那头扬起一大片尘土，成群的野兽正往这边跑。', choices:[
       { label:'趁机捡漏', items:{ hide:2, meat:2 }, chance:0.6, dmg:15 },
       { label:'远远观望', spirit:-3 },
   ]},
@@ -1048,19 +1058,13 @@ const RANDOM_EVENTS = [
       { label:'收网快撤', time:10 },
       { label:'跟它搏一搏', fight:'shark' },
   ]},
-  { id:'re_pirates', scene:'sea', w:8, cond:{ zone:'sea', day:20 }, text:'一艘挂着黑帆的旗舰切进你的航线——甲板上站着的，正是盐镇悬赏的海盗头目！', choices:[
+  { id:'re_pirates', scene:'sea', w:8, cond:{ zone:'sea', day:20 }, text:'一艘黑帆船横在了前头。甲板上那个人，你在盐镇的悬赏画像上见过。是海盗头目！', choices:[
       { label:'调头逃跑', time:30 },
       { label:'迎战', fight:'pirateBoss' },
   ]},
   // ⚠️ 送神物的奇遇：作者 2026-09-19 要求"获得概率减半" → 出现权重砍半（4→2、5→2.5）
-  // ⚠️ 石龛的选项在 game.js 的 triggerShrine() 里**动态生成**（作者 2026-09-25：
-  //    "文案写着供着三件神物，却只让你看一眼、不让你选" → 改成真·三选一），
-  //    所以这里 choices 是空的，别往这里加选项，加了也不会被读到。
-  //    另外：石龛的池子里**没有**亚特兰蒂斯之种（之种可从海底神秘鱼人交换或商城购买，见 triggerShrine）。
-  { id:'re_shrine', scene:'cave', w:2, once:1, text:'洞壁暗处，一扇被藤蔓掩埋的石龛微微发光，里面供着三件神物。', choices:[] },
-  // ⛔ 「神秘商人」(re_peddler) 已按作者 2026-09-23 要求**删除**。
-  //    亚特兰蒂斯之种可通过商城购买或海底「神秘鱼人」交换获得（见沉船墓地 atl_fishman），
-  //    不再有"对岸遇到神秘人 30 金币换神物"这条线。不要再把它加回来。
+  // 石龛的三件神物由 triggerShrine 动态生成，亚特兰蒂斯之种不在石龛奖池。
+  { id:'re_shrine', scene:'cave', w:2, once:1, text:'你拨开洞壁上的藤蔓，发现一座发着微光的石龛，里面供着三件神物。', choices:[] },
 ];
 
 // ---------- 天气 / 季节 ----------
@@ -1096,7 +1100,7 @@ const MAP_ARROWS = {
   grassland:{ x:78, y:44, label:'草地' },
   river:    { x:34, y:60, label:'河畔' },
   camp:     { x:48, y:88, label:'营地' },
-  farm:     { x:68, y:88, label:'耕地' },
+  farm:     { x:62, y:88, label:'耕地' },
   sea:      { x:82, y:64, label:'海域' },   // 原来 x=90 太贴右边缘：热点标签左右各占约 110px，x=90 时在最右也滑不到、
                                             // 标签必被裁掉（实测 2340 宽屏下差 85px）。挪到 82 让它完整可见。
   shore:    { x:76, y:30, label:'对岸' },
@@ -1110,8 +1114,8 @@ const CAMP_HOTSPOTS = [
   { id:'honey', x:46, y:46, glyph:'⬡', label:'蜂箱 · 收蜜', needFurn:['beehive'] },
   { id:'warehouse',  x:66, y:55, glyph:'➤', label:'仓库', needBuild:'storage', lvl:0 },
   { id:'cellar', x:79, y:68, glyph:'▣', label:'地窖', needBuild:'cellar', lvl:0 },
-  { id:'fire', x:49, y:66, glyph:'➤', label:'篝火 · 烹饪', needBuild:'fire', lvl:0 },   // 烹饪区位于营地内部，入口通道留空
-  { id:'atlantis', x:80, y:28, glyph:'◈', label:'传送石 · 亚特兰蒂斯', needFlag:'ended_C' },
+  { id:'fire', x:49, y:74, glyph:'➤', label:'篝火 · 烹饪', needBuild:'fire', lvl:0 },   // 烹饪区位于营地内部，入口通道留空
+  { id:'atlantis', x:80, y:28, glyph:'◈', label:'传送石 · 亚克兰蒂斯', needFlag:'ended_C' },
 ];
 
 // 营地场景铺地上的建筑精灵位置（% 坐标，均为中心；宽度按背景宽度百分比）
@@ -1124,15 +1128,16 @@ const CAMP_BUILD_POS = {
 // ---------- 各场景可点击热点（point = 对应交互点 id，直接点击图片触发） ----------
 const SCENE_HOTSPOTS = {
   forest: [
+    { x:16, y:72, point:'forest_deadwood', label:'捡枯木' },
     { x:21, y:44, point:'forest_tree',   label:'砍伐' },   // 右移：别被左侧日志栏压住
-    { x:30, y:28, point:'forest_hive',   label:'蜂巢' },
+    { x:30, y:38, point:'forest_hive',   label:'蜂巢' },
     { x:62, y:52, point:'forest_vine',   label:'藤蔓' },
     { x:74, y:76, point:'forest_mushroom', label:'蘑菇' },
     { x:50, y:82, point:'forest_herb',   label:'草药' },
     // 作者 2026-09-19：兽径挪到「草药」和「蘑菇」中间，三个采集点看着成一条线
     { x:62, y:79, point:'forest_hunt',   label:'兽径' },
     { x:28, y:64, point:'forest_resin',  label:'割脂' },
-    { x:46, y:76, point:'forest_berry',  label:'野莓' },
+    { x:40, y:74, point:'forest_berry',  label:'野莓' },
   ],
   bamboo: [
     {x:80,y:72,point:'bamboo_mushroom',label:'蘑菇'},
@@ -1160,42 +1165,40 @@ const SCENE_HOTSPOTS = {
     { x:66, y:42, point:'desert_guard',  label:'白骨守卫' },
   ],
   river: [
-    {x:72,y:78,point:'river_mushroom',label:'蘑菇'},
-    { x:48, y:50, point:'river_water', label:'取水' },
-    { x:37, y:42, point:'river_snow',  label:'采雪' },   // 冬季才亮；贴着取水点，冬天一眼能看到第二条水源
-    { x:53, y:62, point:'river_fish',  label:'垂钓' },
-    { x:64, y:44, point:'river_net',   label:'撒网' },
-    { x:24, y:60, point:'river_reeds', label:'芦苇丛' },
-    { x:20, y:74, point:'river_clay',  label:'黏土滩' },   // 右移：别被左侧日志栏压住
-    { x:24, y:86, point:'river_drift', label:'漂流物' },   // 右移：别被左侧日志栏压住
-    { x:86, y:64, point:'river_stones', label:'找石头' },
+    {x:80, y:75, point:'river_mushroom',label:'蘑菇'},
+    { x:46, y:49, point:'river_water', label:'取水' },
+    { x:32, y:60, point:'river_snow',  label:'采雪' },   // 冬日河岸上覆雪的踏石，避开流水和渔网
+    { x:59, y:52, point:'river_fish',  label:'垂钓' },
+    { x:83, y:39, point:'river_net',   label:'撒网' },
+    { x:16, y:42, point:'river_reeds', label:'芦苇丛' },
+    { x:19, y:59, point:'river_clay',  label:'黏土滩' },   // 右移：别被左侧日志栏压住
+    { x:22, y:77, point:'river_drift', label:'漂流物' },   // 右移：别被左侧日志栏压住
+    { x:72, y:63, point:'river_stones', label:'找石头' },
   ],
   farm: [
-    { x:62, y:58, point:'farm_veg',   label:'野菜' },
-    { x:45, y:72, point:'farm_plant', label:'苗床' },
-    // 作者 2026-09-25：鸡舍/羊圈搬到农田 → 农田多一个「农场管理」热点（农事 + 畜牧位都在这里）
-    { id:'ranch', x:78, y:46, glyph:'⛭', label:'农场管理' },
+    { x:64, y:44, point:'farm_veg', label:'野菜' },
+    { x:43, y:51, point:'farm_plant', label:'苗床' },
+    { id:'till', x:20, y:39, label:'开垦新田' },
+    { id:'ranch', x:86, y:27, label:'农场管理' },
   ],
   grassland: [
-    {x:78,y:82,point:'grass_mushroom',label:'蘑菇'},
-    { x:74, y:62, point:'grass_wool',  label:'剪羊毛' },
-    { x:52, y:42, point:'grass_hunt',  label:'狩猎' },
-    { x:30, y:72, point:'grass_herb',  label:'草药' },
-    { x:82, y:32, point:'grass_horse', label:'野马' },
-    { x:40, y:58, point:'grass_trap',  label:'布陷阱' },
-    { x:58, y:74, point:'grass_hay',   label:'干草' },
-    { x:20, y:62, point:'grass_wolfden', label:'狼穴' },   // 右移：别被左侧日志栏压住
+    {x:79, y:74, point:'grass_mushroom',label:'蘑菇'},
+    { x:80, y:53, point:'grass_wool',  label:'剪羊毛' },
+    { x:47, y:46, point:'grass_hunt',  label:'狩猎' },
+    { x:16, y:75, point:'grass_herb',  label:'草药' },
+    { x:77, y:28, point:'grass_horse', label:'野马' },
+    { x:33, y:62, point:'grass_trap',  label:'布陷阱' },
+    { x:60, y:69, point:'grass_hay',   label:'干草' },
+    { x:16, y:53, point:'grass_wolfden', label:'狼穴' },   // 右移：别被左侧日志栏压住
   ],
   cave: [
-    { x:18, y:40, point:'cave_iron',   label:'洞壁铁矿' },
-    { x:62, y:30, point:'cave_bats',   label:'蝙蝠粪' },
-    { x:84, y:54, point:'cave_moss',   label:'发光苔藓' },
-    { x:18, y:72, point:'cave_deep',   label:'深处矿脉' },
-    // 作者 2026-09-22：蛛巢移到「中央偏下」，与深处矿脉/发光苔藓拉开（保证不遮挡）
-    { x:84, y:78, point:'cave_queen',  label:'蛛巢' },
-    // 作者 2026-09-22：黑暗兽吼放到「洞穴中央」（原来在 28,72 太靠左下，和深处矿脉挤在一角）
-    { x:48, y:62, point:'cave_guard',  label:'黑暗兽吼' },
-    { x:40, y:16, point:'cave_slate',  label:'遗迹石板' },
+    { x:16, y:43, point:'cave_iron',   label:'洞壁铁矿' },
+    { x:49, y:25, point:'cave_bats',   label:'蝙蝠粪' },
+    { x:71, y:41, point:'cave_moss',   label:'发光苔藓' },
+    { x:24, y:67, point:'cave_deep',   label:'深处矿脉' },
+    { x:84, y:62, point:'cave_queen',  label:'蛛巢' },
+    { x:53, y:56, point:'cave_guard',  label:'黑暗兽吼' },
+    { x:33, y:44, point:'cave_slate',  label:'遗迹石板' },
   ],
   peak: [
     { x:56, y:66, point:'peak_blackiron', label:'玄铁矿' },
@@ -1221,6 +1224,8 @@ const REDEEM_CODES = {
   // 已下架，仅保留旧邮件回执迁移所需的奖励定义。
   'GUOQING2026': { retired:true, mails:[{ soul:200 }, { item:'namecard', qty:1 }] },
   'GUYU2026': { soul: 50 },
+  // 群礼与 Tap 1.19 线上邮件共用一个公开回执，离线领过后互导存档也只计一次。
+  'DEMO30': { adCoins: 30, receipt: 'remote:00000000000000000000000000000000' },
   'QQ1014679931': { item: 'namecard', qty: 1 },
   'NEICEWANJIA': { retired:true, soul: 300 },   // 内部秘密码：300魂点（不展示在活动页）
   'HAPPY1': { item: 'namecard', qty: 1 },
@@ -1240,184 +1245,216 @@ const REDEEM_CODES = {
 // ---------- 全流程攻略（主页右上角「攻略」按钮）----------
 // ⚠️ 作者要求写明"版本每天变化，仅供参考" —— 数值/配方/门槛每个版本都可能动，
 //    所以顶部那句免责声明必须保留，改攻略时也要顺手核对里面的数字。
-const GUIDE_NOTE = '按页查看流程与操作，具体材料和属性可在制作页、图鉴查看。';
+const GUIDE_NOTE = '找不到下一步？从上面的目录选一章。配方看制作页，物品和怪物看图鉴。';
 const GUIDE = [
   {
     "title": "基础知识",
     "enTitle": "Basic Knowledge",
     "steps": [
-      "先打开背包，查看已有的食物、工具和武器；点击物品看详情，食物和药品从详情页使用。",
-      "先保证淡水、食物和休息。河畔取水，树林和河畔采集食物；生鱼、生肉可能引起反胃，优先烹饪。",
-      "准备石斧、石镐，收集木材、燧石、石头和茅草，再发展工具台、熔炉和床。所需材料看制作与营地建造页。",
-      "点击营地建筑进入管理；床和住所改善休息，仓库收纳物资，围墙降低夜袭风险。生命、体力、饱食、水分、精神和健康要分别照顾。",
-      "丢弃物品：长按背包或地窖中的物品选择数量。地窖丢弃还需再次确认；要取出物品，请轻点后选择取出，不要长按。",
-      "批量操作：长按制作、商人购买或出售按钮选择数量；交易窗口可上下滑动查看后面的商品与委托。",
-      "长按食之包卡面，可选择优先食物、优先饮料与禁食物品，每类最多3种；优先物品用完后沿用默认规则。",
-      "战斗先点击怪物选中目标再行动；装备→技能可展开技能树升级，图鉴可查看已发现物品和怪物的数值与说明。",
-      "保存与备份：退出前可在菜单保存进度；重要进度建议导出存档码并另存。备份点保存在当前设备，清除数据或卸载前先做好外部备份。"
+      "先翻翻背包。点开一样东西就能看它有什么用，吃东西、上药也在这里。",
+      "去河畔取水，沿路找点吃的。生鱼、生肉吃了容易反胃，带回篝火烤熟再吃。",
+      "准备石斧、石镐，出门砍木头、采石头。回营地先搭个工具台，再添张床，晚上就能歇得好些。",
+      "点帐篷进去休息。东西背不动就放进仓库。夜里总有野兽闯进来，就给营地围一道墙。",
+      "拿地窖里的东西，点开物品，选「取出」。想丢弃就长按物品，选好数量后还要再确认一次。",
+      "背包里也能长按丢弃。想看一件东西有什么用，去「菜单 → 图鉴」查一查。",
+      "想一次多做几份？长按「制作」选数量。买东西、卖东西时也能这样选。",
+      "装备食之包后，长按它的卡面，选好先吃什么、先喝什么。舍不得吃的，放进禁食清单。",
+      "遇到野兽，看它身上的图标。点剑出手，点绿色箭头靠近。想学新招，去「装备 → 技能」。",
+      "进度会自动保存。想换设备，去「菜单 → 备份·读档」导出一份备份。"
     ],
     "enSteps": [
-      "Open your backpack to check starting supplies. Tap an item for details; use food and medicine from that screen.",
-      "Secure water, food and rest. Collect water at the river and forage nearby. Raw fish and meat can cause nausea; cook them when possible.",
-      "Prepare a stone axe and pickaxe, gather basic materials, then develop your workbench, furnace and bed. Check crafting and camp construction for costs.",
-      "Tap camp buildings to manage them. Beds and housing improve rest, storage holds supplies, and walls reduce raid risk. Health, stamina, hunger, thirst, spirit and wellness need separate care.",
-      "Hold an item in your backpack or cellar to choose a quantity to discard. Cellar discards require a second confirmation. To withdraw cellar items, tap them and choose Withdraw instead of holding.",
-      "Hold crafting, merchant Buy or Sell buttons to choose a quantity. Scroll merchant windows vertically to see more goods and commissions.",
-      "Hold the Food Satchel card to choose up to three preferred foods, drinks or excluded items per category. When preferred items run out, the default selection rules apply.",
-      "In combat, tap an enemy to select it before acting. Open Equipment, then Skills to upgrade skill trees. The collection shows stats and descriptions for discovered items and enemies.",
-      "Save progress from the menu before leaving. Export important progress as a save code and keep it separately. Backup slots remain on this device; make an external backup before clearing data or uninstalling."
+      "Start with your pack. Open an item to see what it does. You can eat or use medicine there, too.",
+      "Collect water at the river and look for food along the way. Raw fish and meat can make you sick. Cook them over the campfire.",
+      "Make a stone axe and pickaxe, then gather wood and stone. Build a workbench back at camp. A bed will help you get more rest at night.",
+      "Rest in your shelter. Leave heavy supplies in storage. If animals keep getting in at night, put a wall around the camp.",
+      "To take an item from the cellar, tap it and choose Withdraw. Hold it to discard. Pick a quantity, then confirm once more.",
+      "You can also hold an item in your pack to discard it. Look up items in Menu → Codex.",
+      "Hold Craft to choose how many to make. The same works for Buy and Sell.",
+      "Equip the Food Satchel, then hold its card to choose preferred food and drinks. Put anything you want to save on the exclusion list.",
+      "Use the icons over the animal. The sword attacks and the green arrow moves you closer. Learn new moves under Equipment → Skills.",
+      "Progress saves automatically. To switch devices, export a copy under Menu → Backup & load."
     ]
   },
   {
     "title": "背包、装备与仓库",
     "enTitle": "Inventory and Storage",
     "steps": [
-      "背包、装备、制作的顶部页签可以直接切换；背包分类帮助快速找到食物、工具、药品。",
-      "普通背包：轻点看详情，长按物品选择批量丢弃。食物详情可食用；装备页点击槽位更换，点击卸下移除装备。",
-      "仓库：左侧是背包，右侧是当地仓库。轻点物品搬一份；长按后可继续左右拖动选数量，松开后确认批量存入或取出。",
-      "自动存入可勾选物资，回到对应营地时执行；保存并立即存入可当场执行。仓库满时物品留在背包。",
-      "营地内制作、建造可使用当地仓库材料；野外不能借用营地库存。超载会增加移动体力消耗，整理后恢复。"
+      "背包、装备、制作可以从上面的页签来回切换。想找药，点背包左边的「药品」。",
+      "轻点物品看详情，长按选丢弃数量。换装备时，点要换的位置，再选新装备。",
+      "左边是背包，右边是仓库。上下滑动或点箭头翻页。轻点搬一份，长按后左右拖动选数量，松开再确认。",
+      "在「自动存入」里勾选物品，回营地就会自动入库。想现在就存，选「保存并立即存入」。仓库装不下的还在背包里。",
+      "在营地做东西，仓库里的材料也能用。出了门就只能用随身的。背得太重，赶路会多耗体力。"
     ],
     "enSteps": [
-      "Use the top tabs to switch directly between backpack, equipment and crafting. Categories help you find supplies quickly.",
-      "In the backpack, tap for details or hold an item to discard a chosen quantity. Eat from food details. Tap equipment slots to change gear, or use Unequip.",
-      "Storage shows your backpack on the left and local stock on the right. Tap to move one item; hold and drag horizontally to choose a quantity, then confirm.",
-      "Choose supplies under Auto Store. They are deposited when you return to the matching camp. Save and Store Now runs it immediately; a full warehouse leaves items in your bag.",
-      "At camp, crafting and construction can use local stored materials. Outside camp, they cannot. Overloading increases travel stamina costs until you reduce your load."
+      "Use the tabs to switch between your pack, equipment and crafting. Need a remedy? Choose Medicine on the left of the pack.",
+      "Tap an item for details. Hold it to choose how many to discard. To change gear, tap a slot and pick a replacement.",
+      "Your pack is on the left and storage is on the right. Swipe up or down or tap an arrow to turn the page. Tap to move one. Hold and drag sideways for more, then release and confirm.",
+      "Choose items under Auto-store to put them away whenever you return. Pick Save and store now to do it right away. Anything that doesn’t fit stays in your pack.",
+      "At camp you can craft and build with supplies in local storage. Away from camp you only have what you brought. Traveling overloaded costs extra stamina."
     ]
   },
   {
-    "title": "制造与长按操作",
-    "enTitle": "Crafting and Hold Actions",
+    "title": "制作与批量操作",
+    "enTitle": "Crafting and quantities",
     "steps": [
-      "制作页先选工位与分类，再查看配方材料；缺少工位、图纸或材料时，按钮会提示原因。",
-      "高炉需先建砖熔炉，准备石砖12、铁件4，并满足建造页的制造等级和家具位要求；不需要高炉图纸。削木板每批消耗4木材：基础产出2木板（30分钟），使用铁斧或钢斧产出3木板（20分钟）；砖熔炉可成批烧砖。营地建造里的船坞负责升级船只，地图上的地点用于出海探索。",
-      "轻点制作按钮制作一份，长按打开批量制作并选择次数。晾晒等需等待的配方一次只能挂一批，完成后先收取。",
-      "商人界面的购买、出售、贝壳和金币兑换按钮，轻点操作一份，长按选择批量数量；图纸等物品按实际可买数量处理。",
-      "长按食之包卡面，选择优先食物、优先饮料和禁食物品，每类最多3种；点已选物品可取消。优先物品用完会自动选择其他安全物品，禁食始终生效。地窖内轻点物品查看取出，长按选择批量丢弃并再次确认；存入列表长按可批量存入。",
-      "潮生丹和渊息丹各有制作上限，但服用不限次数。查看物品说明区分回复生命、恢复健康和提高上限的效果。",
-      "自动取用工具默认关闭，可在设置开启；开启后会选背包或当前营地仓库中等级最高的可用工具，不填工具槽，野外不借仓。关闭时使用已装备工具。钢工具的价值还包括采集更快、更省体力和更长耐久。",
-      "食之包需要装备才会生效，每游戏小时检查一次：饱食或水分低于50时，各补一份合规物品，不会立即补满。可取用背包与对应区域仓库；岛上有地窖时也可取用地窖，地窖并非必需。岛海库存不互通。"
+      "先选工位和分类，再看配方旁边还缺什么。想造船，去营地的船坞。4 份木材能削 2 块木板，要 30 分钟。换上铁斧或钢斧，20 分钟能削 3 块。",
+      "高炉图纸可以收藏，造高炉用不着。先建砖熔炉，备好 12 块石砖和 4 个铁件。别忘了看制造等级，给高炉留个家具位。",
+      "轻点「制作」做一份，长按选次数。晾肉架一次只能挂一批，先收下肉干，再挂下一批。",
+      "买卖和兑换时，轻点交易一份，长按选数量。能买多少，还得看商人剩多少货。",
+      "长按食之包。优先食物、优先饮料、禁食清单各能选 3 种，再点一下就能取消。优先的吃完了，会换别的吃。禁食的东西不会碰。",
+      "潮生丹和渊息丹能做的数量有限，吃几次都行。用药前看清楚，补生命、养健康和提高上限是三回事。",
+      "平时用的是你装备的工具。打开设置里的「自动取用工具」，就会优先用等级最高的那件，不占工具栏。只有在营地才能借仓库里的工具。",
+      "装备食之包后，每过一小时，饱食或水分低于 50 就会各补一份。它能从背包、当地仓库和岛上的地窖取用食物。岛上和海底的仓库各用各的。"
     ],
     "enSteps": [
-      "Choose a crafting station and category, then check recipe costs. Disabled actions explain missing stations, blueprints or materials.",
-      "A Blast Furnace needs a Brick Furnace, 12 Stone Bricks, 4 Iron Parts, and the crafting level and furniture space shown in construction; no furnace blueprint is needed. Planks cost 4 Wood per batch: 2 in 30 minutes normally, or 3 in 20 minutes with an Iron or Steel Axe. A Brick Furnace unlocks bulk brick firing. Upgrade boats under Camp Construction; map destinations are for sailing and exploration.",
-      "Tap Craft for one batch; hold it to choose multiple batches. Drying recipes can run only one batch at a time; collect it before starting another.",
-      "At merchants, tap buy, sell or currency exchange for one unit; hold for a quantity selector. Blueprints follow their purchase limits.",
-      "Hold the Food Satchel card to select up to three preferred foods, drinks or excluded items per category. Tap selected items to remove them. When preferences run out, other safe items are used; exclusions always apply. Tap stored cellar items to withdraw them, or hold to discard with a second confirmation. Hold items in the deposit list for bulk storage.",
-      "Vital Tide Pills and Abyss Breath Pills have crafting limits but no consumption limit. Read item details to distinguish healing, wellness recovery and maximum-stat bonuses.",
-      "Auto Tools is off by default and can be enabled in Settings. It selects the highest usable tier from your bag or the current camp warehouse without filling tool slots. Outside camp it cannot borrow stored tools. With it off, equipped tools are used. Steel tools also gather faster, save stamina and last longer.",
-      "Equip the Food Satchel to activate it. Once per game hour, hunger or thirst below 50 triggers one eligible item each, rather than an instant refill. It uses your bag and the matching regional warehouse, plus an island cellar if built; a cellar is optional. Island and underwater stock remain separate."
+      "Choose a station and category to see what’s missing. Build boats at the camp dock. Four wood make 2 planks in 30 minutes. Equip an iron or steel axe to make 3 in 20 minutes.",
+      "The blast furnace plan is a collectible. You can build without it. Start with a brick furnace, 12 stone bricks and 4 iron fittings. Check your crafting level and leave a furniture slot free.",
+      "Tap Craft to make one batch. Hold to choose a quantity. Collect your jerky before hanging a new batch on the rack.",
+      "Tap to buy, sell or exchange one. Hold to choose a quantity. The merchant can only sell what’s in stock.",
+      "Hold the Food Satchel. Choose up to 3 favorites each for food and drinks, and up to 3 exclusions. Tap again to remove one. When favorites run out, the satchel chooses alternatives but never uses excluded items.",
+      "You can only craft so many Vitality Pills and Deep Breath Pills, but there’s no limit on doses. Restoring HP, improving health and raising a maximum are different effects.",
+      "Normally you use equipped tools. Turn on automatic tool selection in Settings to use the highest tier available without filling a slot. Only at camp can you borrow tools from storage.",
+      "Once an hour the equipped Food Satchel uses one portion for each meter below 50, hunger or thirst. It draws from your pack, local storage and the island cellar. Island and underwater storage are separate."
     ]
   },
   {
-    "title": "战斗：选目标再行动",
-    "enTitle": "Combat Controls",
+    "title": "战斗、走位与撤离",
+    "enTitle": "Fighting, movement and retreat",
     "steps": [
-      "遇敌后先点击想攻击的怪物立绘，确认选中标记，再选择攻击、射击或技能；多个敌人时可随时换目标。",
-      "距离不够时，攻击会先用于逼近。近战要贴身，弓和手枪有不同射程；射击需要携带相应箭矢或子弹。",
-      "观察敌人血条、技能预告和左侧战斗日志。防御降低本次行动受到的伤害；生命危险时可以选择逃跑。",
-      "技能有装备条件与冷却：横扫需要双手重武器，第一回合在近战范围内使用时先于普通敌人出手（首领战除外）；重击与必中需要学习。刀刀暴击提高会心率，不是每次攻击都必定暴击。",
-      "战斗道具从道具入口选择，每场最多使用两次。行动与伤害反馈结束后再操作，别在动画中连续点按；战斗结束再换装备。"
+      "想打哪只，就点它身上的剑或射击图标。绿色箭头表示还够不着，点一下会花这回合靠近。",
+      "看右边的棋盘，选亮起的格子移动。近战得贴近打，用弓要带箭，用枪要带子弹。",
+      "看清敌人下一招要打哪儿，提前躲开。装了盾牌，可以在「战技」里选「防御」。要逃跑，先退到棋盘底下的绿色撤离区，再试着撤离。",
+      "横扫要用双手重武器。第一回合就能打到敌人时，横扫可以抢先出手，首领战除外。重击和必中要先学会才能用。",
+      "每场战斗最多用两次道具。顶栏可以开关自动战斗、切换速度。生命低于 25 时自动战斗会停，接下来由你决定。"
     ],
     "enSteps": [
-      "Tap the enemy you want to attack, check the selection marker, then choose Attack, Shoot or a skill. Switch targets when fighting a group.",
-      "An attack outside your range first moves you closer. Melee requires contact; bows and pistols have different ranges and need the matching ammunition.",
-      "Watch enemy health bars, intent previews and the combat log on the left. Defend reduces damage for that action; flee when survival is doubtful.",
-      "Skills have equipment requirements and cooldowns. Sweep needs a two-handed weapon. On turn one, an in-range Sweep acts before ordinary enemies, except in boss fights; Heavy Strike and Sure Hit must be learned. Critical Edge improves critical chance; it does not guarantee every hit.",
-      "Choose combat items from the item panel; you may use two per battle. Wait for action feedback before the next input, and change equipment after combat."
+      "Use the sword or shot icon on the enemy you want to hit. A green arrow means you’re out of reach. It spends the turn closing in.",
+      "Move to a highlighted tile on the board. Get close for a melee hit. Bring arrows for a bow and bullets for a gun.",
+      "Watch where the next blow will land and step clear. With a shield equipped, choose Defend under Skills. To flee, reach the green strip at the bottom of the board and try to withdraw.",
+      "Sweep needs a heavy two-handed weapon. Against regular enemies it strikes first if you’re in reach on turn one. Learn Heavy Strike and Sure Hit before using them.",
+      "You can use items twice per battle. Switch auto combat and speed in the top bar. Auto combat stops below 25 HP so you can take over."
     ]
   },
   {
     "title": "技能升级与成长",
     "enTitle": "Skills and Progression",
     "steps": [
-      "进入装备→技能，选择采集、制造或战斗，再展开对应技能树。采集、制作和战斗分别积累自己的经验。",
-      "主干经验足够时，选择一个成长方向完成升级；例如战斗主干可选攻击、防御或会心率。不是所有方向同时获得。",
-      "专项技能单独点击学习，需要达到主干等级，并满足前置与互斥条件；灰色按钮下会写明缺少什么。",
-      "每个技能卡显示等级与效果，二级效果以卡面说明为准。刀刀暴击一级增加20个百分点会心率，二级增加30个百分点，二级不与一级相加。",
-      "需要调整路线时，可遗忘允许移除的末端技能并返还部分经验；有后续技能依赖时，先处理后续技能。"
+      "打开「装备 → 技能」。想学哪一门，就先做哪一门的事。采集、制造、战斗的经验各算各的。",
+      "主干每升一级，选一项加强。比如升级战斗，可以从攻击、防御、会心率里挑一项。",
+      "点开想学的招式，看看要先学什么。两招只能选一招时，先看清各自适合什么武器。",
+      "「刀刀暴击」也会有普通一击。一级多 20 个百分点会心率，升到二级一共多 30 个百分点。",
+      "想换个练法，可以从技能树末端往回遗忘，拿回一部分经验。如果还有别的招式要用到它，先遗忘后学的那招。"
     ],
     "enSteps": [
-      "Open Equipment, then Skills, and expand Gathering, Crafting or Combat. Each activity earns experience for its own tree.",
-      "When you have enough experience, choose one main-tree growth option. Combat offers attack, defense or critical chance; you receive only the option selected.",
-      "Learn branch skills separately. They require the stated main level and prerequisites, and may exclude each other. Disabled buttons explain why.",
-      "Skill cards show rank and effects. Critical Edge adds 20 percentage points of critical chance at rank one and 30 at rank two; the ranks do not add together.",
-      "To change your build, forget removable end skills to recover some experience. Remove dependent skills before their prerequisites."
+      "Open Equipment → Skills. Gathering, crafting and combat each earn their own experience. Practice what you want to improve.",
+      "Choose one bonus per core level. In combat, for example, pick attack, defense or critical chance.",
+      "Open a skill to check its prerequisites. If two are mutually exclusive, check which weapon suits each one before choosing.",
+      "Critical Strikes still allows ordinary hits. It adds 20 percentage points to critical chance at level 1 and 30 in total at level 2.",
+      "To change your build, work backward from the tips of the tree. Forgetting a skill returns some experience. Remove any skills that depend on it first."
     ]
   },
   {
     "title": "探索与照明等级",
     "enTitle": "Exploration and Light",
     "steps": [
-      "打开地图选择目的地，再点击场景中的采集热点。轻点直接采集；长按查看实际工具、耗时、体力、基础产出与当日剩余次数，预览不消耗资源。留意出发前的工具要求和危险程度。",
-      "升级瞭望台逐步开放新的探索区域；升级工具和武器后，再去采石场深层、山洞、荒漠与山顶。",
-      "部分热点有次数、工具等级、照明或前置事件要求。点灰色入口查看缺少条件，不必反复尝试。",
-      "黑暗地区先准备照明。照明不够会挡住部分探索入口；所需等级看热点提示，别只看是否携带火把。",
-      "提灯在精工工具台制作，放入工具栏后使陆地移动和采集遇袭概率减半，每累计1小时消耗1耐久；海上和海底不生效，固定守卫仍会出现。",
-      "出远门前补吃喝、修工具、清背包，准备衣物应对寒热。可在设置调整场景滑动与日志显示。"
+      "打开地图，选好要去的地方。到了以后，点一下就能采集。拿不准要带什么？长按采集点，先看工具、耗时、体力和今天还能采几次。看一眼不花体力。",
+      "看不到想去的地方，就回营地把瞭望台再升一级。洞里和山顶有守卫，带上趁手的武器。",
+      "遇到灰色的地点，点一下看原因。可能是今天已经采完了，也可能要换把更好的工具。",
+      "火把只能照亮近处。越往深处走，需要的灯越亮。去深水圣殿前，先备好防水强光潜水手电。",
+      "在精工工具台做盏提灯，装进工具栏。陆地上赶路、采集时，遇袭几率减半，每用满一小时耗 1 点耐久。海上和海底用不了，守在原地的敌人也躲不过。",
+      "出门前先吃饱喝足，修好工具，给背包腾点地方。去山顶记得带厚衣服。"
     ],
     "enSteps": [
-      "Choose a destination on the map, then use gathering hotspots. Tap to gather, or hold to preview the actual tool, time, stamina, base yield and daily uses left without spending resources. Check tool requirements and danger before leaving.",
-      "Upgrade the watchtower to open more areas. Improve tools and weapons before exploring deeper quarries, caves, deserts and the peak.",
-      "Some hotspots require remaining uses, tool tiers, light or earlier events. Tap disabled entries to read their requirements.",
-      "Prepare lighting for dark places. Insufficient light blocks some actions; check the required light level, not just whether you carry a torch.",
-      "Craft a lantern at the Precision Workbench and equip it in a tool slot to halve random ambush chances on land. It uses one durability per hour of game time, is inactive at sea and underwater, and does not prevent fixed guards.",
-      "Before a long trip, replenish food and water, repair tools, reduce your load and prepare clothing for heat or cold. Settings control scene scrolling and log display."
+      "Pick a destination on the map. Tap a resource to gather it. Hold for a free preview of the tool, time, stamina, base yield and uses left today.",
+      "Upgrade the watchtower at camp to see farther. Bring a weapon before heading into the cave or up the mountain.",
+      "Select a dimmed spot to see why it’s unavailable. You may have taken all you can today or need a better tool.",
+      "A torch only lights the way so far. Check the light requirement and bring a high-power dive light to the Deep Temple.",
+      "Make a lantern at the advanced workbench and equip it in a tool slot. It halves ambush chances when traveling or gathering on land. Each hour of use costs 1 durability. It does not work at sea, underwater or against fixed guards.",
+      "Eat, drink and repair your tools before leaving. Make room in your pack. Take warm clothes for the summit."
     ]
   },
   {
     "title": "海底探索流程",
     "enTitle": "Underwater Exploration",
     "steps": [
-      "先推进瞭望台、船坞和出海路线，到盐镇提升声望、取得海图与深海装备图纸。也可按山顶祭坛线索开启传送路线。",
-      "下潜前装备潜水服，并把氧气罩放入工具栏；检查食水、装备耐久和药品。",
-      "到达海底后先熟悉栖居区，再准备当地仓库、工坊与修补设施；海底仓库与岛上仓库各自独立。",
-      "珊瑚生长带的淡化残罐可寻找淡水，每天最多检查3次；出发前仍需准备备用食水。",
-      "逐步探索珊瑚生长带、海沟、沉船墓地和深渊裂谷，击败守卫并收集深殿核心；危险区域先升级装备与照明。",
-      "集齐四块深殿核心，满足圣殿之门提示的照明要求后进入深水圣殿，准备挑战沉没之王。"
+      "到了礁石栖息地，先看看今天的潮汐。每天有一处地方，头一回采集能多拿一些。",
+      "想下海，有两条路。去盐镇酒馆买海图，或是在山顶祭坛完成仪式，开启传送石。走哪条路都得先穿好潜水服。",
+      "坐船去「海域 → 沉船湾」，找「远方的海沟」。氧气罩放背包或工具栏都行。用「亚特兰蒂斯之种」代替的话，记得把它装进神物栏。",
+      "把常用的材料留在礁石栖息地。海底有自己的仓库、工坊和修补台，在这里拿不到岛上仓库里的东西。",
+      "淡水快喝完了？去珊瑚生长带找「旧淡化罐」，每天能翻找 3 次。",
+      "珊瑚生长带、海沟、沉船墓地和深渊裂谷各有一块深殿核心。每块都有守卫，出发前先把灯和武器备好。",
+      "集齐四块深殿核心，带上防水强光潜水手电，去深水圣殿找守护者祭坛。沉没之王就在里面。"
     ],
     "enSteps": [
-      "Develop the watchtower, dock and sailing route. Build reputation in Salt Town and obtain the chart and diving blueprint, or follow the peak altar clues to unlock a portal.",
-      "Equip a diving suit and place the oxygen hood in a tool slot. Check supplies, equipment durability and medicines before diving.",
-      "Learn the habitat area first, then establish local storage, workshops and repair facilities. Underwater and island storage are separate.",
-      "Search the Desalination Canister in the coral beds for fresh water, up to three times daily. Still carry backup food and water.",
-      "Explore the coral beds, trench, shipwreck graveyard and abyss rift. Defeat guards and collect temple cores; improve equipment and light before dangerous zones.",
-      "Collect four temple cores and meet the light requirement shown at the temple gate, then prepare to challenge the Sunken King."
+      "At the reef habitat, check today’s tide. Each day one gathering spot yields a bonus on your first visit.",
+      "There are two ways down. Buy a chart at the Salt Town tavern or finish the summit ritual and activate the teleport stone. Both require a diving suit.",
+      "Sail to Open Sea → Shipwreck Bay and choose the distant trench. Carry an oxygen mask in your pack or tools. To use the Seed of Atlantis instead, equip it in a relic slot.",
+      "Keep supplies at the reef habitat. Build storage, a workshop and a repair bench here. Your island stocks are out of reach underwater.",
+      "Low on water? Search the old desalination tank in the coral beds up to 3 times a day.",
+      "There’s a Temple Core in each of the coral beds, trench, Shipwreck Cemetery and abyssal rift. Bring a light and a weapon to get past the guards.",
+      "Bring all four Temple Cores and a high-power dive light to the guardian altar in the Deep Temple. The Sunken King awaits."
     ]
   },
   {
     "title": "通关与结局",
     "enTitle": "Endings",
     "steps": [
-      "不同结局对应不同准备路线：营地建设与声望、航海准备、山顶祭坛或海底探索。先选择喜欢的方向，不必一次完成所有路线。",
-      "打开装备→属性查看当前可用的结局入口；未满足的条件会在相关入口说明中提示。",
-      "航海路线需准备船只、海图与补给；山顶路线按祭坛线索寻找遗物、石板和龙骨。材料来源可结合地图热点与图鉴查找。",
-      "海底路线击败沉没之王后，根据结局提示作出选择。重要选择前保存进度，并阅读确认说明。"
+      "想回家，就在船坞造好远洋船，去盐镇酒馆买海图。把海图和 3 个补给箱带回营地，选「扬帆远航」。",
+      "想当岛主，先打败海盗头目，把盐镇声望升到 4，再把营地的围墙升级成石墙。回到营地，选「召集岛民」。",
+      "第 20 天起，每隔 5 天去「海域 → 近海」找「海盗」，头目就在船上。错过了，去盐镇告示板或老潮的委托页查下一次日期。",
+      "带上遗物、3 块石板和龙骨，去山顶祭坛举行仪式。仪式能打开通往海底城的路，还可以接着玩。",
+      "打败沉没之王后，选「重启灯塔」就能请侍卫带路。选「封存灯塔」就再也点不亮它了。噩梦里跳过这一步，直接找侍卫。",
+      "伏流剩 1 点生命还打不死？走到左边或右边的阀门旁，点一下把它关上。两边都关上，伏流才会破甲、停止回血。趁这时出手。",
+      "普通结局可以晚点再看。打开「装备 → 属性」，选「结算」。每个存档只能结算一次，看完选「留在岛上」还能继续玩。"
     ],
     "enSteps": [
-      "Endings follow different routes: camp development and reputation, sailing, the peak altar or underwater exploration. Choose a route; you need not complete all of them at once.",
-      "Open Equipment, then Attributes, to check ending actions. Relevant entries explain unmet requirements.",
-      "For sailing, prepare a ship, chart and supplies. For the peak, follow clues to the relic, stone slabs and dragon bone. Use map hotspots and the collection for reference.",
-      "After defeating the Sunken King, follow the ending choices. Save before important decisions and read their confirmation text."
+      "To go home, build an ocean ship at the dock and buy a chart at the Salt Town tavern. Take the chart and 3 supply crates to camp and choose Set Sail.",
+      "To lead the island, defeat the Pirate Captain, reach 4 reputation in Salt Town and build a stone wall. Choose Gather the Islanders at camp.",
+      "Starting on day 20, the captain sails every 5 days. Choose Open Sea → Offshore → Pirate. Missed him? Check the next date on the Salt Town board or under Old Tide’s commissions.",
+      "Take the relic, 3 tablets and a dragon bone to the summit altar. The ritual opens a path to the sunken city and your journey continues.",
+      "After the Sunken King, relight the lighthouse to follow the guard. If you seal it, you can never light it again. In Nightmare, go straight to the guard.",
+      "Undercurrent stuck at 1 HP? Move beside a valve on the left or right and select it. Shut both to break the armor and stop the healing. Then strike.",
+      "You can return to a regular ending under Equipment → Attributes → Settle. Each save settles once. Choose Stay on the Island afterward to keep playing."
+    ]
+  },
+  {
+    "title": "噩梦里的守夜人",
+    "enTitle": "Surviving the Nightmare",
+    "steps": [
+      "用「幸存者」难度通关一次，就能选噩梦。点天数旁边的眼睛，翻开守夜手记。今天做什么容易招来梦魇，明天要防什么，都记在里面。",
+      "惊惧满了，下一次没受保护的野外赶路或采集就会遇上梦魇。往营地走是安全的。打赢后惊惧清零，还能安心走或采两次。逃掉也能喘口气，下一次安全。",
+      "每天挑一样准备。赶路系响片，睡觉前给营地添柴，打算迎战就画护符。想找某一种梦魇，出门翻到「足迹」，放一条生鱼或一块兽肉。放诱饵另算，每天一次。",
+      "脚底冒红纹，赶紧走到没标记的格子。装了盾牌也能选「防御」。普通梦魇扑空后，下一回合你先动。差一步就够得着时，普通攻击能追上去打。",
+      "噩梦只有一个通关结局。打败沉没之王后，去深水圣殿挑战噩梦之源。把残像留在红纹里，让它们替你挨打。手记里认出三种梦魇、打败总井里的伏流，各能帮你多躲一次。"
+    ],
+    "enSteps": [
+      "Finish a run on Survivor to unlock Nightmare. Select the eye by the day counter to open the night journal. It shows what will draw a nightmare today and what to expect tomorrow.",
+      "When fear fills up, your next unprotected trip or gathering action in the wild attracts a nightmare. Heading home is safe. Win to clear fear and get two safe actions. Escape for one safe action.",
+      "Choose one preparation each day. Tie on a rattle for travel, stoke the fire for sleep or draw a ward for battle. To lure a particular nightmare, open Tracks in the wild and offer raw fish or meat. You get one lure a day in addition to your preparation.",
+      "Step off red marks or defend with an equipped shield. If a regular nightmare misses, you act first next turn. A normal attack can close a one-tile gap and hit.",
+      "Nightmare has one victory ending. After the Sunken King, face the Source of Nightmares at the Deep Temple. Leave echoes on the red marks to take the hit. Identifying three nightmares and beating Undercurrent in the main well each grant one extra dodge."
     ]
   },
   {
     "title": "图鉴、说明与保存",
-    "enTitle": "Collection and Saving",
+    "enTitle": "Codex and Saving",
     "steps": [
-      "菜单→图鉴可查看已发现的物品与怪物。物品条目可点开，查看攻击、防御、速度、耐久、食用效果等数值。",
-      "怪物图鉴可查看生命、攻击、防御、速度、特性与掉落；遇到陌生敌人前，先了解它擅长什么。",
-      "生命与健康不同：简易药膏恢复20健康；草药膏恢复15生命、15健康并治疗感染；解毒剂解除中毒并恢复10健康，但不治疗感染。点击状态查看当前异常及其效果，带伤睡觉仍会结算。",
-      "菜单可保存进度、使用备份与读档，并导出存档码或下载文本文件。导入可粘贴或选文件，先预览再确认覆盖；取消不会替换进度。换设备前先备份，不要随意卸载或清除游戏数据。",
-      "遇到不明白的操作，先看按钮旁的问号、灰色提示和日志；攻略也可从邮箱的攻略页打开，两处内容相同。"
+      "打开「菜单 → 图鉴」，就能查到见过的物品。点开看武器有多耐用，或是吃下去能补多少。",
+      "打不过的怪物，下回出发前先翻翻图鉴。它的招数、能掉什么东西，都能在里面查到。",
+      "挨打掉的是生命，伤口感染还要看健康。简易药膏补 20 健康。草药膏治感染，还能补 5 生命和 5 健康。解毒剂只解毒、补 10 健康，治不了感染。",
+      typeof window!=='undefined' && window.GUYU_PUBLIC_ENTRY_POINTS===false
+        ? "换设备时，在「菜单 → 备份·读档」导出备份，保存文件或复制整段文字。到新设备选「导入存档」，看过预览再确认。"
+        : "菜单可保存进度、使用备份与读档。换设备可生成8位取件码，10分钟有效，每账号每小时最多生成3次；在新设备输入后先预览再确认，取消不覆盖进度。电脑还可保存和导入备份文件。迁移完成前不要卸载或清除数据。",
+      "卡住时，先点问号或灰色按钮看看。想查某个结局怎么走，点攻略上方的「结局条件」。"
     ],
     "enSteps": [
-      "Open Collection from the menu to inspect discovered items and enemies. Tap items for attack, defense, speed, durability and use effects.",
-      "Enemy entries show health, attack, defense, speed, traits and drops. Learn unfamiliar enemies before taking risks.",
-      "HP and wellness are different. Simple Salve restores 20 wellness; Herbal Paste restores 15 HP and 15 wellness and cures infection. Antidote removes poison and restores 10 wellness, but does not cure infection. Tap Status to inspect ailments; they still progress during sleep.",
-      "The menu offers saving, backups and save-code or text-file export. Paste a code or choose a file to import, preview it, then confirm replacement; cancel keeps your current progress. Back up before switching devices, uninstalling or clearing data.",
-      "Check question-mark help, disabled-action explanations and the log when unsure. The Guide tab in Mail uses the same pages as the menu guide."
+      "Open Menu → Codex to look up items you’ve seen. Check a weapon’s durability or see what a meal restores.",
+      "Trouble with a creature? Check its entry for traits, stats and drops before you face it again.",
+      "Taking a hit costs HP. Poor health raises the risk of infection. Simple salve restores 20 health. Herbal salve cures infection and restores 5 HP and 5 health. Antidote clears poison and restores 10 health but won’t cure infection.",
+      typeof window!=='undefined' && window.GUYU_PUBLIC_ENTRY_POINTS===false
+        ? "Changing devices? Go to Menu → Backup & load and export a file or copy the full text. Choose Import Save on the new device. Check the preview before confirming."
+        : "The menu saves progress and manages backup slots. Generate an 8-character code to move devices: valid for 10 minutes, up to 3 per account per hour. Preview before confirming; cancel keeps your current progress. Computers also support backup files. Finish the transfer before uninstalling or clearing data.",
+      "Try the question mark or a dimmed button for details. To see how to reach an ending, choose Ending requirements at the top of the guide."
     ]
   }
 ];
@@ -1426,6 +1463,16 @@ const GUIDE = [
 // approved 必须由作者点头改成 true 才会发；false 时代码里留着但玩家看不到。
 // 对外版本号以 index.html 的 BUILD_VER 为准；此列表只控制游戏内公告邮件。
 const PATCH_NOTES = [
+  {
+    version: 'v1.13-interface',
+    approved: false,
+    title: '更新公告｜战斗与制造界面',
+    body: [
+      '双人联机和临时取件码入口暂时收起。可以在「备份·读档」导出或导入备份。若继续旅程时读档失败，可直接查看本机备份。',
+      '修正战棋头像拉长的问题。战斗栏显示「逃跑」，退到棋盘底部的绿色撤离区后即可尝试撤离。',
+      '制造、背包和装备面板与上下栏之间留出间距。TapTap 上的关闭和返回按钮避开宿主控件区域。'
+    ]
+  },
   {
     // 公告由作者审阅后决定启用；草稿仍随版本包保存。
     version: 'v1.10',
@@ -1460,41 +1507,41 @@ const PATCH_NOTES = [
 ];
 
 const ENDINGS = {
-  N:{name:'长夜终醒',cond:'噩梦模式击败噩梦之源',text:'破晓的光穿过最后一道裂隙。岛上的影子，终于重新属于它们自己。',img:'assets/img/enemies/nightmare7.png',lines:['你看清了恐惧的形状，也亲手撕开了它。','那个醒不过来的夜晚，终于结束了。','—— 长夜终醒。']},
-  A: { name:'归乡', cond:'远洋船 + 海图 + 补给箱×3', text:'日出时分，你升起帆。孤岛在身后缩成一个小小的黑点。', img:'assets/img/endings/ending_a.png', lines:[    '你曾以为会死在岛上，可你造出了船。',
-    '帆吃得满满了，风从故乡的方向吹来。',
-    '回头时，那座困住你一百多天的岛，已经小得像一枚邮票。',
-    '—— 你回家了。',
+  N:{name:'长夜终醒',cond:'在噩梦模式下击败噩梦之源',text:'天亮了。海滩上，只有你一个人的脚印。',img:'assets/img/enemies/nightmare7.webp',lines:['走到海边，你忽然停下脚步，听了听。','这一次，身后没再多响那一步。','太阳晒得脸上暖洋洋的。你眯起眼，轻轻说了声「早啊。」']},
+  A: { name:'归乡', cond:'在营地备好远洋船、海图和 3 个补给箱', text:'日出时分，你升起帆。孤岛在身后缩成一个小小的黑点。', img:'assets/img/endings/ending_a.png', lines:[    '漂到岛上那天，你攥着半截断缆。今天，你亲手解开了系船的绳子。',
+    '风把帆撑得鼓鼓的。回家的航线早就记熟了，你却一个劲儿地往后看。',
+    '营地的炊烟细得像一根线。再一眨眼，连那根线也看不见了。',
+    '你回家了。',
   ] },
-  B: { name:'岛主', cond:'击败海盗头目 + 盐镇声望4 + 石墙', text:'篝火从你的营地连到盐镇。人们说，岛上有主了。', img:'assets/img/endings/ending_b.png', lines:[
-    '你赶走了海盗，修起了石墙，建起了自己的家。',
-    '盐镇的人不再怕你，他们开始叫你"岛主"。',
-    '海风里，篝火次第亮起，这条岛从此有了人烟。',
-    '—— 这座岛，是你的了。',
+  B: { name:'岛主', cond:'击败海盗头目，盐镇声望达到 4，在营地建起石墙', text:'有人从船上探出头来。「岛主，咱们第一间屋盖在哪儿？」', img:'assets/img/endings/ending_b.png', lines:[
+    '赶走海盗以后，第一条从盐镇来的船靠了岸。船上有木料、几只鸡，还有一家四口。',
+    '「岛主，搭把手！」有人在船头喊。你愣了一下，才知道是在叫你。',
+    '天黑了，你照旧蹲下来生火。刚擦亮火石，墙那头就飘来了饭香。',
+    '今晚，岛上有邻居了。',
   ] },
-  C: { name:'秘辛', cond:'遗物 + 石板×3 + 龙骨，于山顶祭坛', text:'祭坛亮起。你终于读懂了这座岛：它是沉没文明最后的哨站。', img:'assets/img/endings/ending_c.png', lines:[
-    '三块石板拼齐，龙骨归位，山顶的祭坛轰然点亮。',
-    '你读懂了那些刻了一千年的文字：这里曾是文明的灯塔，也是文明最后的墓。',
-    '你把这段往事深深记下——总有人，要知道这座岛的故事。',
-    '—— 你成了岛的记忆。',
+  C: { name:'秘辛', cond:'遗物 + 石板×3 + 龙骨，于山顶祭坛', text:'三块石板拼在一起，这才读得全那行字。「亚克兰蒂斯陆上哨站」', img:'assets/img/endings/ending_c.png', lines:[
+    '你把龙骨放回凹槽，三块石板上的刻痕一道接一道地亮了。',
+    '刻痕连成了一张海图。顺着这条旧航路，就能从哨站去往海底城。',
+    '你从日记本里撕下一张白纸，伏在石板上，把航线拓了下来。',
+    '这回，海图上有了另一条路。',
   ] },
   D: { name:'归途之外', cond:'死亡', text:'海还在那里，日记写到了最后一页。', img:'assets/img/endings/ending_d.png', lines:[
     '海浪一遍遍拍着岸，像什么都没发生过。',
-    '你把日记合上，字迹停在了最后一页。',
-    '可没有人能抹去，你曾在这座岛上，拼命活过的每一天。',
-    '—— 日记写完了，但故事还很长。',
+    '日记摊在沙地上，风把它翻回了第一页。',
+    '那天，你只写了「得先找点水喝。」',
+    '后来，你竟写了这么多页。',
   ] },
-  S: { name:'重燃文明', cond:'击败「沉没之王」，重启亚特兰蒂斯的灯塔', text:'灯塔亮起，沉没的文明重新呼吸。', img:'assets/img/endings/ending_s.png', lines:[
-    '沉没之王倒下，亚特兰蒂斯的灯塔重新点亮。',
-    '光穿透深海，一路照回了海面。',
-    '你成了这个失落文明的续章。',
-    '—— 文明的灯火，重新亮起。',
+  S: { name:'重燃文明', cond:'击败「沉没之王」，点亮亚克兰蒂斯的引航灯', text:'灯塔重新亮起，给海上的人留了一条归路。', img:'assets/img/endings/ending_s.png', lines:[
+    '沉没之王倒下了。你把灯塔剩下的源能送进灯室。',
+    '一道光掠过海面，照亮了那条久无人走的航路。',
+    '远处有盏巡灯晃了两下。公主的侍卫从石门那边游了过来。',
+    '有人看见了你的灯。',
   ] },
-  S2: { name:'深海长眠', cond:'击败「沉没之王」后，选择封存灯塔', text:'灯塔始终没有亮起。你让这座城，重新睡了过去。', img:'assets/img/endings/ending_s2.png', lines:[
-    '你把最后一枚符文按灭，合上传送石。',
-    '沉没的城重新沉入黑暗，安静得像从未来过。',
-    '有些文明，最好的归宿是安眠。',
-    '—— 深海长眠。',
+  S2: { name:'深海长眠', cond:'击败「沉没之王」后，选择封存灯塔', text:'灯塔熄了。石门那边，还有人守着一盏小灯。', img:'assets/img/endings/ending_s2.png', lines:[
+    '你关上灯塔的引流阀，把灯室的门轻轻掩上。',
+    '石阶两旁的灯一盏盏暗下去。四周只剩下潮声。',
+    '你走到石门前。门缝底下透出一线光。',
+    '门里有人把灯往你这边挪了挪。',
   ] },
 };
 
@@ -1556,34 +1603,34 @@ const SKILL_TREES = {
       //   **不学重击就没有重击技能**。两个都带 20 单位时间冷却（和横扫同一套时间单位）。
       //   老存档（这一版之前开的局、战斗已到 2 级）读档时会自动补上重击，不会凭空少一个技能。
       { id:'f_heavy', name:'重击', icon:'k_heavy', need:2, side:'l', max:1, cost:[30], mutex:'f_sure',
-        desc:['重击：1.5 倍伤害、命中 −20%，冷却 20 秒'] },
+        desc:['伤害 ×1.5，命中率降低 20%，冷却 20 秒'] },
       { id:'f_sure',  name:'必中', icon:'k_sure',  need:2, side:'r', max:1, cost:[30], mutex:'f_heavy',
-        desc:['必中：必定命中、1.0 倍伤害，冷却 20 秒'] },
+        desc:['一定命中，造成普通攻击的伤害。冷却 20 秒'] },
       { id:'f_sweep', name:'阔刃横扫', icon:'k_sweep', need:3, side:'r', max:2, cost:[30,70], mutex:'f_vamp',
         req:'双手重武器',
-        desc:['横扫 1.0 倍伤害 · CD 18 秒（需双手重武器）；首回合近战先于普通敌人（首领战除外）','横扫 1.2 倍伤害 · CD 16 秒；首回合近战先于普通敌人（首领战除外）'] },
+        desc:['横扫造成 1 倍伤害，冷却 18 秒。首回合近战先出手，首领战除外','横扫造成 1.2 倍伤害，冷却 16 秒。首回合近战先出手，首领战除外'] },
       { id:'f_exec', name:'处决', icon:'k_exec', need:4, needNode:'f_sweep', side:'r', max:2, cost:[30,70],
-        desc:['敌人生命 <20% 时，你的伤害 +50%','敌人生命 <25% 时，你的伤害 +50%'] },
+        desc:['敌人生命低于 20% 时，多打 50% 伤害','敌人生命低于 25% 时，多打 50% 伤害'] },
       { id:'f_vamp', name:'嗜血狂刀', icon:'k_vamp', need:3, side:'l', max:2, cost:[30,70], mutex:'f_sweep',
         req:'双持两把匕首',
-        desc:['造成伤害的 30% 回血（需双持两把匕首）','同样 30% 回血；升级只延长【复仇】链、不再提高吸血比例'] },
+        desc:['按实际伤害的 25% 回血','按实际伤害的 35% 回血'] },
       { id:'f_revenge', name:'复仇', icon:'k_revenge', need:4, needNode:'f_vamp', side:'l', max:2, cost:[30,70],
-        desc:['每被打一次，下一次攻击 +20%','下一次攻击 +30%'] },
+        desc:['每挨一击攒一层，下次命中时每层多打 20% 伤害','每挨一击攒一层，下次命中时每层多打 30% 伤害'] },
       { id:'f_shield', name:'盾墙', icon:'k_shield', need:3, side:'l', max:2, cost:[30,70], mutex:'f_swift',
-        req:'盾',
-        desc:['格挡率 +15% · 盾耐久消耗 -20%（需盾）','格挡率 +20% · 盾耐久消耗 -35%'] },
+        req:'装备盾牌',
+        desc:['格挡率 +15%，盾牌有 20% 几率不掉耐久','格挡率 +20%，盾牌有 35% 几率不掉耐久'] },
       { id:'f_swift', name:'刀刀暴击', icon:'k_swift', need:3, side:'r', max:2, cost:[30,70], mutex:'f_shield',
-        desc:['会心一击率 +20 个百分点','会心一击率 +30 个百分点'] },
+        desc:['暴击率提高 20 个百分点','暴击率提高 30 个百分点'] },
       { id:'f_rage', name:'狂战', icon:'k_rage', need:6, side:'l', max:2, cost:[40,90], mutex:'f_iron',
-        desc:['攻击 +15%，但受到伤害 +10%','攻击 +22%，受到伤害 +10%'] },
+        desc:['攻击提高 15%，挨打也多受 10% 伤害','攻击提高 22%，挨打也多受 10% 伤害'] },
       { id:'f_iron', name:'铁壁', icon:'k_iron', need:6, side:'r', max:2, cost:[40,90], mutex:'f_rage',
-        desc:['受到伤害 -12%，但攻击 -5%','受到伤害 -18%，攻击 -5%'] },
+        desc:['受到的伤害减少 12%，攻击降低 5%','受到的伤害减少 18%，攻击降低 5%'] },
       { id:'f_bow', name:'弓术', icon:'k_bow', need:3, side:'l', max:2, cost:[30,70],
         req:'弓',
-        desc:['用弓时暴击效果 +30%（会心倍率 1.5 → 1.8）','用弓时暴击效果 +60%（会心倍率 1.5 → 2.1）'] },
+        desc:['弓箭暴击造成 1.8 倍伤害','弓箭暴击造成 2.1 倍伤害'] },
       { id:'f_gun', name:'枪械精通', icon:'k_gun', need:3, side:'r', max:2, cost:[30,70],
         req:'手枪',
-        desc:['手枪命中 +10% · 20% 不消耗子弹','手枪命中 +10% · 30% 不消耗子弹'] },
+        desc:['手枪命中率 +10%，有 20% 几率省下子弹','手枪命中率 +10%，有 30% 几率省下子弹'] },
     ],
   },
 };
@@ -1604,15 +1651,14 @@ const META_NODES = [
   { id:'startF', name:'战斗心得', desc:'每局开局获得 战斗经验 +30 / +60 / +100', max:3, cost:[30,80,180] },
 ];
 
-// ---------- 神物（作战被动；远古金币换取 / 小概率奇遇获取 / 海底神秘鱼人以物换物） ----------
-// ⚠️ 其中「亚特兰蒂斯之种」按作者 2026-09-23 定案，可从商城购买或沉船墓地的神秘鱼人换（见 game.js FISHMAN_DEALS），
-//    原来那条"对岸神秘商人 30 金币换神物"的随机事件已删除，不要再加回来。
+// ---------- 神物（作战被动；低概率奇遇或商人交易获取） ----------
+// 亚特兰蒂斯之种来自商城或沉船墓地神秘鱼人，旧 re_peddler 奇遇已移除。
 const RELICS = {
   vampire:   { name:'吸血宝石', glyph:'血', desc:'攻击时回复所造成伤害 10% 的生命。' },
   dodge:     { name:'闪避护符', glyph:'闪', desc:'有 10% 概率完全闪避敌人的攻击。' },
-  satchel:   { name:'食之包',   glyph:'囊', desc:'饱食或水分低于50时自动进食饮水，获得完整食用效果；可远程使用当前章节营地仓库与地窖中的安全食物。' },
+  satchel:   { name:'食之包',   glyph:'囊', desc:'装进神物栏后，每小时检查一次。饱食或水分低于 50，就自动吃喝。能从背包、当地仓库和岛上的地窖取食。' },
   bloodvest: { name:'血色背心', glyph:'胄', desc:'生命上限 +20。' },
-  atlantisSeed: { name:'亚特兰蒂斯之种', glyph:'种', desc:'携带此神物，水下无需装备氧气罩（氧气无限）。' },
+  atlantisSeed: { name:'亚特兰蒂斯之种', glyph:'种', desc:'装进神物栏后，水下就能一直呼吸，不用再带氧气罩。' },
 };
 
 // ---------- 工具/武器耐久上限（用到 0 会损坏） ----------
@@ -1650,17 +1696,20 @@ const ACHIEVEMENTS = {
   endA:       { name:'归乡',       glyph:'归', tier:'金', reward:50, desc:'达成结局「归乡」。' },
   survive100: { name:'百战余生',   glyph:'生', tier:'金', reward:50, desc:'孤岛生存满 100 天。' },
   relicAll:   { name:'传世遗物',   glyph:'遗', tier:'红', reward:200, desc:'集齐所有神物。' },
-  lighthouse:{ name:'重燃灯塔',   glyph:'灯', tier:'红', reward:200, desc:'重启失落文明，点亮亚特兰蒂斯。' },
-  abyssal:    { name:'深潜者',     glyph:'潜', tier:'红', reward:200, desc:'深入亚特兰蒂斯最深处。' },
+  lighthouse:{ name:'重燃灯塔',   glyph:'灯', tier:'红', reward:200, desc:'打败沉没之王，重启亚克兰蒂斯的灯塔。' },
+  abyssal:    { name:'深潜者',     glyph:'潜', tier:'红', reward:200, desc:'打败沉没之王后，选择「封存灯塔」。' },
+  refugeWell: { name:'井底无声', glyph:'井', tier:'金', reward:50, desc:'在地下聚落的总井击败伏流。' },
+  refugeStay: { name:'长桌上的灯', glyph:'灯', tier:'红', reward:200, desc:'守住洞窟，读完留守路线的尾声。' },
+  refugeLeave:{ name:'盐镇的早晨', glyph:'岸', tier:'红', reward:200, desc:'护送居民抵达盐镇，读完撤离路线的尾声。' },
 };
 
 // ---------- 灵灰台词（身份为「灵灰」时，每天必说一句） ----------
 const LINGHUI_LINES = [
   '灵灰甩了甩尾巴：今天也要加油哦～',
   '灵灰：海风把我头发都吹乱啦。',
-  '灵灰趴在船边发呆，尾巴尖轻轻拍着水面。',
-  '灵灰：要不要去海边捡贝壳？我认识好多好看的～',
-  '灵灰打了个哈欠：好困……你困不困呀。',
+  '灵灰望着水面，小声说「这里的海，好安静呀。」',
+  '灵灰朝海边一指。「要不要去海边捡贝壳？」',
+  '灵灰打了个哈欠。「好困……你困不困呀？」',
   '灵灰望着星空：那颗星星好亮，像你的眼睛。',
   '灵灰：今天的鱼汤好香！我闻到啦！',
   '灵灰歪着头：你在做什么呀？让我看看～',
@@ -1668,13 +1717,13 @@ const LINGHUI_LINES = [
 
 // 角色演出数据：语音离线随包，默认版画，彩绘皮肤保留原色。
 const MERCHANTS = {
-  "laochao": {"name":"老潮","cell":0,"lines":["海风正好，来看看这趟的新货。","好货配好价，下回靠岸还找你。","真是一次愉快的交易。"]},
-  "grocer": {"name":"杂货商","cell":1,"lines":["粮食和日用都在这儿，慢慢挑。","这些东西带回去，总有用得上的时候。","收好啦，路上留心天气。"]},
-  "smith": {"name":"铁匠","cell":2,"lines":["试试分量，好铁经得住敲打。","趁手的家伙，才不辜负好材料。","成了，带上它，好好活着回来。"]},
-  "informant": {"name":"情报贩子","cell":3,"lines":["消息也有价。你想知道哪一条？","你拿走消息，我收下报酬。","有些秘密，只说给识货的人。"]},
-  "gourmet": {"name":"美食家","cell":4,"lines":["这味道，值得多花一点心思。","记得慢火，别糟蹋了好食材。","好味道，总要留给懂吃的人。"]},
-  "black": {"name":"独眼","cell":5,"lines":["嘘，夜里的买卖，少问来路。","货交给你，咱们两清。","眼光不错，下次还走这条路。"]},
-  "fishman": {"name":"神秘人鱼","cell":6,"lines":["把金锭放下。海会记住这次交换。","深海的赠礼，交给你了。","潮汐带走旧物，也带来新的缘分。"]},
-  "atlTrade": {"name":"远古交易机","cell":7,"lines":["交换协议已就绪。请提交物资。","交易完成。物资已交付。","价值核算完毕。欢迎再次交换。"]}
+  "laochao": {"name":"老潮","lines":["年轻人，来看看这趟的新货。","得嘞！下回靠岸，我还来找你。","还缺点啥？我去船舱里翻翻。"]},
+  "grocer": {"name":"杂货商","lines":["买点什么呀？盐在这边，种子在那边。","对了，我这儿也收鱼，有多的就带来吧。","要出远门啊？再看看有没有落下什么。"]},
+  "smith": {"name":"铁匠","lines":["想试试这把剑？当心啊，刚开过刃。","下回来，捎点木炭吧。我这炉子可费炭了。","哎，先别碰那块铁，还烫着呢。"]},
+  "informant": {"name":"情报贩子","lines":["想打听消息呀？我这儿可是要收费的哦。","再送你个消息。海上起了雾，得多备点干粮。","还想问什么？趁这会儿没人，问吧。"]},
+  "gourmet": {"name":"美食家","lines":["这几张食谱都是我写的。想学哪道菜？","下回烤鱼，记得给我留一条啊。","蜂蜜可别全吃了，留点儿做蛋糕。"]},
+  "black": {"name":"独眼","lines":["靠近点儿。你总不想让我喊价吧？","行了，咱俩的账清了。","有人问起来，就说没见过我。"]},
+  "fishman": {"name":"神秘人鱼","lines":["你从沉船里找到了什么？给我看看好吗？","谢谢你。我找这东西找了好久。","你还剩多少氧气？记得留够回去的。"]},
+  "atlTrade": {"name":"远古交易机","lines":["请选择要交换的物品。","交换完成，请查收。","交换完成。还要继续吗？"]}
 };
-const LINGHUI_SPEECH = ["今天也要加油哦。","海风把我头发都吹乱啦。","这里的海，好安静呀。","要不要去海边捡贝壳？我认识好多好看的。","好困，你困不困呀。","那颗星星好亮，像你的眼睛。","今天的鱼汤好香！我闻到啦！","你在做什么呀？让我看看。","我好像，见过这里。"];
+const LINGHUI_SPEECH = ["今天也要加油哦。","海风把我头发都吹乱啦。","这里的海，好安静呀。","要不要去海边捡贝壳？","好困，你困不困呀。","那颗星星好亮，像你的眼睛。","今天的鱼汤好香！我闻到啦！","你在做什么呀？让我看看。","我好像，见过这里。"];

@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* Real independent Chrome checks: challenge selection, soul workshop and boss. */
 const {spawn}=require('child_process'),fs=require('fs'),path=require('path'),http=require('http'),os=require('os'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../..'),out=path.join(root,'回归测试/_out'),profile=fs.mkdtempSync(path.join(os.tmpdir(),'guyu-mobile-')),port=9662;
@@ -21,12 +22,12 @@ let passed=0,fail=0,ws,ch;const errors=[];
  await send('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:w<1000});
  await send('Page.navigate',{url:require('url').pathToFileURL(path.join(root,'孤屿遗章-游戏 - 发布/index.html')).href});await sleep(3500);
  await ev(`Game.newGame('fisher','normal');Game.S().tut=null;Game.S().capacity=999;Game.S().furniture.wb2=true;for(const id of ['ironpart','wood','resin','cloth'])Game.addItem(id,20,true);Game.addItem('lantern',1,true);UI.begin();document.querySelector('#modal .modal-x')?.click();document.querySelector('[data-nav="equip"]').click();document.querySelector('[data-eqpick="tool"]').click();`);await sleep(500);
- await check('提灯工具图标加载 '+w,`(()=>{const b=document.querySelector('[data-equiptool="lantern"]'),img=b?.querySelector('img');return !!b&&img.complete&&img.naturalWidth>0&&img.getAttribute('src').includes('lantern-woodcut.png')&&b.textContent.includes('50/50');})()`);
+ await check('提灯工具图标加载 '+w,`(()=>{const b=document.querySelector('[data-equiptool="lantern"]'),img=b?.querySelector('img');return !!b&&img.complete&&img.naturalWidth>0&&img.getAttribute('src').includes('lantern-woodcut.webp')&&b.textContent.includes('50/50');})()`);
  await sleep(2800);await check('加载遮罩已结束 '+w,`!document.querySelector('#loading')`);await shot('lantern-tool-'+w+'.png');
  await ev(`document.querySelector('[data-equiptool="lantern"]').click();`);await sleep(350);
- await check('装备槽显示提灯插画 '+w,`[...document.querySelectorAll('[data-eqpick="tool"] img')].some(img=>img.src.includes('lantern-woodcut.png')&&img.complete&&img.naturalWidth>0)`);
+ await check('装备槽显示提灯插画 '+w,`[...document.querySelectorAll('[data-eqpick="tool"] img')].some(img=>img.src.includes('lantern-woodcut.webp')&&img.complete&&img.naturalWidth>0)`);
  await ev(`document.querySelector('[data-nav="inv"]').click();`);await sleep(500);
- await check('背包显示提灯插画 '+w,`(()=>{const b=document.querySelector('[data-item="lantern"]'),img=b?.querySelector('img');return !!img&&img.complete&&img.naturalWidth>0&&img.src.includes('lantern-woodcut.png');})()`);await shot('lantern-bag-'+w+'.png');
+ await check('背包显示提灯插画 '+w,`(()=>{const b=document.querySelector('[data-item="lantern"]'),img=b?.querySelector('img');return !!img&&img.complete&&img.naturalWidth>0&&img.src.includes('lantern-woodcut.webp');})()`);await shot('lantern-bag-'+w+'.png');
  await ev(`document.querySelector('[data-nav="craft"]').click();document.querySelector('[data-station="work1"]')?.click();`);await sleep(500);
  await check('提灯配方可制作且靠后 '+w,`(()=>{const bs=[...document.querySelectorAll('[data-recipe]')];const index=bs.findIndex(b=>b.dataset.recipe==='r_lantern');return index>0&&!bs[index].hasAttribute('data-reason')&&index===bs.length-1;})()`);
  await ev(`document.querySelector('[data-recipe="r_lantern"]').scrollIntoView({block:'center'})`);await shot('lantern-recipe-'+w+'.png');

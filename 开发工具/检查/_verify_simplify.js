@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* 独立 Chrome 配置；验证界面精简、无滑动时全部热点可达与手机排版。 */
 const {spawn}=require('child_process'),fs=require('fs'),path=require('path'),http=require('http'),os=require('os'),assert=require('assert/strict');
 const ROOT=path.resolve(__dirname,'../../孤屿遗章-游戏 - 发布'),out=path.resolve(__dirname,'../../回归测试/_out');
@@ -14,7 +15,7 @@ const json=u=>new Promise((resolve,reject)=>http.get(u,res=>{let s='';res.on('da
   const ev=async expression=>{const x=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(x.exceptionDetails)throw Error(JSON.stringify(x.exceptionDetails));return x.result?.value;};
   await send('Emulation.setDeviceMetricsOverride',{width:844,height:390,deviceScaleFactor:1,mobile:true});
   await send('Page.navigate',{url:'file:///'+encodeURI(ROOT.replace(/\\/g,'/')+'/index.html')});await sleep(1100);
-  await ev(`localStorage.setItem('guyuyizhang_skin',JSON.stringify(['seasons']));`);await send('Page.reload');await sleep(1100);
+  await ev(`localStorage.setItem('guyuyizhang_skin',JSON.stringify(['seasons']));localStorage.setItem('guyuyizhang_bottom_nav','0');`);await send('Page.reload');await sleep(1100);
   await ev(`Game.newGame('fisher','normal');Game.S().tut=null;Game.S().inv.beibi=10000;Game.S().inv.coin=100;Game.S().inv.honey=300;Game.S().capacity=999;UI.begin();window.testVoices=[];AudioFX.playVoice=(who,i)=>testVoices.push(who+'-'+i);`);
   fs.mkdirSync(out,{recursive:true});let passed=0;
   const check=(name,value)=>{assert.ok(value,name);passed++;console.log('OK '+name);};
@@ -24,9 +25,9 @@ const json=u=>new Promise((resolve,reject)=>http.get(u,res=>{let s='';res.on('da
   check('topbar no guide/mail, objectives hidden initially',await ev(`!document.querySelector('#topbar #btn-guide,#topbar #btn-mail')&&!document.querySelector('#objective').textContent.trim()`));
   await ev(`document.querySelector('#nav [data-nav="save"]').click();`);
   check('menu entries guide mail and no restart',await ev(`!!document.querySelector('[data-savemenu="guide"]')&&!!document.querySelector('[data-savemenu="mail"]')&&!document.querySelector('[data-savemenu="restart"]')`));
-  await ev(`document.querySelector('[data-savemenu="settings"]').click();document.querySelector('[data-set="sceneScroll"]').click();document.querySelector('#modal-close').click();`);
+  await ev(`document.querySelector('[data-savemenu="settings"]').click();document.querySelector('[data-set="sceneScroll"]').click();for(let i=0;i<12&&document.querySelector('#modal.open');i++)UI.handleBack();`);
   check('scroll setting persists off',await ev(`localStorage.getItem('guyuyizhang_scene_scroll')==='0'`));
-  check('关闭小场景滑动后大地图仍可上下拖动',await ev(`(async()=>{document.querySelector('#btn-backmap').click();const img=document.querySelector('#map-img');if(!img.complete)await new Promise(r=>{img.addEventListener('load',r,{once:true})});await new Promise(r=>setTimeout(r,300));const before=img.getBoundingClientRect().top;document.querySelector('#map-wrap').dispatchEvent(new WheelEvent('wheel',{deltaY:80,bubbles:true,cancelable:true}));const first=img.getBoundingClientRect().top;document.querySelector('#map-wrap').dispatchEvent(new WheelEvent('wheel',{deltaY:-80,bubbles:true,cancelable:true}));const after=img.getBoundingClientRect().top;document.querySelector('#btn-backmap').click();return Math.max(Math.abs(after-before),Math.abs(first-before))>5;})()`));
+  check('关闭小场景滑动后大地图仍可上下拖动',await ev(`(async()=>{document.querySelector('#nav [data-nav="map"]').click();const img=document.querySelector('#map-img');if(!img.complete)await new Promise(r=>{img.addEventListener('load',r,{once:true})});await new Promise(r=>setTimeout(r,300));const before=img.getBoundingClientRect().top;document.querySelector('#map-wrap').dispatchEvent(new WheelEvent('wheel',{deltaY:80,bubbles:true,cancelable:true}));const first=img.getBoundingClientRect().top;document.querySelector('#map-wrap').dispatchEvent(new WheelEvent('wheel',{deltaY:-80,bubbles:true,cancelable:true}));const after=img.getBoundingClientRect().top;document.querySelector('#nav [data-nav="map"]').click();return Math.max(Math.abs(after-before),Math.abs(first-before))>5;})()`));
 
   for(const [width,height,mobile] of [[844,390,true],[667,375,true],[1920,900,false]]){
     await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
@@ -37,7 +38,7 @@ const json=u=>new Promise((resolve,reject)=>http.get(u,res=>{let s='';res.on('da
         const img=document.querySelector('#scene-img');if(img&&!img.complete)await new Promise(r=>{img.addEventListener('load',r,{once:true});setTimeout(r,2000)});
         if(sc.id==='atlantis'){
           if([...document.querySelectorAll('.hotspot')].some(p=>p.textContent.includes('大地图')))fail.push(sc.id+'/'+zone+':duplicate map hotspot');
-          const b=document.querySelector('#btn-backmap'),q=b?.getBoundingClientRect();
+          const b=document.querySelector('#scene-map'),q=b?.getBoundingClientRect();
           if(!q||q.width<=0||q.top<0||q.bottom>innerHeight||!b.contains(document.elementFromPoint(q.left+q.width/2,q.top+q.height/2)))fail.push(sc.id+'/'+zone+':back button unreachable');
           if(b){b.click();if(!document.body.classList.contains('on-map')||!document.querySelector('#map-img'))fail.push(sc.id+'/'+zone+':back did not open map');b.click();if(document.body.classList.contains('on-map'))fail.push(sc.id+'/'+zone+':return did not restore scene');}
         }
@@ -56,25 +57,31 @@ const json=u=>new Promise((resolve,reject)=>http.get(u,res=>{let s='';res.on('da
       }return {fail,scenes,points};})()`);
     console.log('FIT '+width,JSON.stringify(report));check('scene crop preserves aspect and original hotspots '+width,report.fail.length===0 && report.points>30);
     await ev(`Game.S().scene='camp';Game.S().zone=null;Game.S().statuses.bleed=3;Game.S().statuses.nauseaUntil=Game.S().tick+700;Game.S().buffs={atk:{v:3,until:Game.S().tick+700}};UI.render();`);
-    check('all buffs share top-right container '+width,await ev(`(()=>{const b=document.querySelector('#status-badges'),r=b.getBoundingClientRect();return r.right<=innerWidth&&r.left>innerWidth/2&&b.textContent.includes('反胃')&&b.textContent.includes('攻击')&&!b.textContent.includes('+3');})()`));
+    check('紧凑状态入口保留所有buff '+width,await ev(`(()=>{const b=document.querySelector('#status-badges'),r=b.getBoundingClientRect();return r.right<=innerWidth&&r.left>innerWidth/2&&!!b.querySelector('[data-buff-info="all"]')&&!b.textContent.includes('+3');})()`));
     await shot('simplify-camp-'+width);
   }
-  check('强化徽标点击显示数值与持续时间',await ev(`(()=>{const b=[...document.querySelectorAll('[data-buff-info]')].find(e=>e.textContent==='攻击');if(!b)return false;b.click();const t=document.querySelector('#modal').textContent,ok=t.includes('+3')&&t.includes('分');document.querySelector('#modal-close')?.click();return ok;})()`));
+  check('强化徽标点击显示数值与持续时间',await ev(`(()=>{const b=document.querySelector('[data-buff-info="all"]');if(!b)return false;b.click();const t=document.querySelector('#modal').textContent,ok=t.includes('反胃')&&t.includes('攻击')&&t.includes('+3')&&t.includes('分');document.querySelector('#modal-close')?.click();return ok;})()`));
   await send('Emulation.setDeviceMetricsOverride',{width:667,height:375,deviceScaleFactor:1,mobile:true});await sleep(300);
   check('裁切只保留原位篝火且无左上角复制入口',await ev(`(()=>{Game.S().scene='camp';Game.S().zone=null;UI.render();const p=[...document.querySelectorAll('#hotspots>.hotspot')].find(e=>e.textContent.includes('篝火'));if(!p||document.querySelector('#crop-shortcuts')||getComputedStyle(p).display==='none')return false;p.click();const ok=!!document.querySelector('.work-modal');document.querySelector('#modal .modal-x')?.click();return ok;})()`));
   await send('Emulation.setDeviceMetricsOverride',{width:844,height:390,deviceScaleFactor:1,mobile:true});
-  await ev(`document.querySelector('#nav [data-nav="save"]').click();document.querySelector('[data-savemenu="settings"]').click();document.querySelector('[data-set="sceneScroll"]').click();document.querySelector('#modal-close').click();`);
+  await ev(`document.querySelector('#nav [data-nav="save"]').click();document.querySelector('[data-savemenu="settings"]').click();document.querySelector('[data-set="sceneScroll"]').click();for(let i=0;i<12&&document.querySelector('#modal.open');i++)UI.handleBack();`);
   check('scroll enabled still has no duplicate underwater map hotspot',await ev(`(async()=>{const s=Game.S();for(const zone of Object.keys(Game.sceneOf('atlantis').zones)){s.scene='atlantis';s.zone=zone;UI.render();await new Promise(r=>setTimeout(r,140));if([...document.querySelectorAll('.hotspot')].some(p=>p.textContent.includes('大地图')))return false;}return localStorage.getItem('guyuyizhang_scene_scroll')==='1';})()`));
   await shot('simplify-underwater-no-map-mobile');
   await ev(`Game.S().scene='camp';Game.S().zone=null;UI.render();`);
   await ev(`document.querySelector('#nav [data-nav="craft"]').click();`);
-  check('mobile craft buttons reduced to 29px',await ev(`[...document.querySelectorAll('.recipe-actions .mini-btn')].filter(b=>b.offsetHeight>0).every(b=>b.getBoundingClientRect().height<=30)&&document.querySelectorAll('.recipe-actions .mini-btn').length>0`));
+  check('mobile craft actions have 44px targets without horizontal overflow',await ev(`(()=>{
+    const scroll=document.querySelector('.work-scroll');
+    const buttons=[...scroll.querySelectorAll('.recipe-actions .mini-btn')].filter(button=>button.offsetHeight>0);
+    return buttons.length>0&&buttons.every(button=>{
+      const r=button.getBoundingClientRect();return r.width>=44&&r.height>=44;
+    })&&scroll.scrollWidth<=scroll.clientWidth;
+  })()`));
   await shot('simplify-craft-mobile');
-  await ev(`document.querySelector('#modal .modal-x').click();document.querySelector('#nav [data-nav="save"]').click();document.querySelector('[data-savemenu="mail"]').click();document.querySelector('[data-mailtab="guide"]').click();`);
-  check('mail guide no obsolete crop +2',await ev(`!document.querySelector('#modal').textContent.includes('统一 +2')&&document.querySelector('#modal').textContent.includes('2~3 个药草')`));
-  await ev(`document.querySelector('[data-mailtab="event"]').click();`);
+  await ev(`for(let i=0;i<12&&document.querySelector('#modal.open');i++)UI.handleBack();document.querySelector('#nav [data-nav="save"]').click();document.querySelector('[data-savemenu="guide"]').click();`);
+  check('攻略逐页可读且没有错误的统一+2说明',await ev(`(()=>{const pages=[...document.querySelectorAll('[data-guide-page] option')].map(o=>({value:o.value,title:o.textContent}));if(pages.length<3)return false;for(const p of pages){const select=document.querySelector('[data-guide-page]');select.value=p.value;select.dispatchEvent(new Event('change'));if(document.querySelector('.guide-page h3')?.textContent!==p.title||document.querySelector('.guide-page').textContent.includes('统一 +2'))return false;}return true;})()`));
+  await ev(`UI.handleBack();document.querySelector('[data-savemenu="mail"]').click();document.querySelector('[data-mailtab="event"]').click();`);
   check('event ad last and concise namecard',await ev(`(()=>{const m=document.querySelector('#modal'),t=m.textContent;return t.indexOf('小广告')>t.indexOf('命名牌')&&!t.includes('伤害永久+1');})()`));
-  await ev(`document.querySelector('#modal-close').click();Game.S().scene='atlantis';Game.S().zone='shipwreck';UI.render();[...document.querySelectorAll('.hotspot')].find(b=>b.textContent.includes('神秘人鱼')).click();`);
+  await ev(`for(let i=0;i<12&&document.querySelector('#modal.open');i++)UI.handleBack();Game.S().scene='atlantis';Game.S().zone='shipwreck';UI.render();[...document.querySelectorAll('.hotspot')].find(b=>b.textContent.includes('神秘人鱼')).click();`);
   check('no listen button and portrait is accessible',await ev(`!document.querySelector('.voice-replay')&&!!document.querySelector('.merchant-portrait[role=button][tabindex="0"]')`));
   await ev(`window.voiceBefore=testVoices.length;document.querySelector('.merchant-portrait').click();`);
   check('portrait speaks merchant line',await ev(`testVoices.length===voiceBefore+1`));

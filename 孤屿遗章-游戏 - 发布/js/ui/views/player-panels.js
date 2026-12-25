@@ -11,9 +11,18 @@ const PlayerPanelView = (() => {
     const portraitPath=(...args)=>deps.portraitPath(...args);
     const settleActions=(...args)=>deps.settleActions(...args);
     const skillBody=(...args)=>deps.skillBody(...args);
-    const brokenWeaponRows=(...args)=>deps.brokenWeaponRows(...args);
+    const grindPanel=()=>deps.grindPanel();
     const showModal=(...args)=>deps.showModal(...args);
-function playerPanelTabs(active){return `<nav class="inventory-view-tabs player-panel-tabs" aria-label="随身管理">${[['inv','背包 '+Game.capUsed()+'/'+Game.capacity()],['equip','装备'],['craft','制作']].map(([k,n])=>`<button data-player-panel="${k}" class="${active===k?'active':''}">${n}</button>`).join('')}</nav>`;}
+function playerPanelTabs(active,tools='') {
+    const tabs=[['inv','背包 '+Game.capUsed()+'/'+Game.capacity()],['equip','装备'],['craft','制作']];
+    const id=CompanionRules.following(S());
+    if (id) tabs.push(['companions',`<img src="${CompanionView.art(id)}" alt="">伙伴`]);
+    const jump = (nav,label,path) => `<button class="panel-jump" data-panel-jump="${nav}" aria-label="${label}" title="${label}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="${path}"/></svg></button>`;
+    const mapLabel = document.querySelector('#nav .nav-label')?.textContent || '地图';
+    const mapIcon = document.body.matches('.in-room,.on-map') ? 'M8 4l-6 6 6 6M2 10h16' : 'M2 5l5-2 6 2 5-2v12l-5 2-6-2-5 2zM7 3v12m6-10v12';
+    return `<nav class="inventory-view-tabs player-panel-tabs" aria-label="随身管理">${tabs.map(([k,n])=>
+      `<button data-player-panel="${k}" class="${active===k?'active':''}">${n}</button>`).join('')}</nav><div class="panel-links">${tools}${jump('map',esc(mapLabel),mapIcon)}${jump('save','菜单','M3 5h14M3 10h14M3 15h14')}</div>`;
+  }
 
 function layoutWorkModal(titleHtml, bodyHtml, rightHtml) {
     return `<div class="work-head"><div class="work-title">${titleHtml}</div>${rightHtml || ''}</div><div class="work-body">${bodyHtml}</div>`;
@@ -43,11 +52,13 @@ function renderCraft() {
     const st = S();
     const atCamp = st.scene === 'camp';   // 野外只能手工，其他工坊需回营地
     const atAtlantis = st.scene === 'atlantis';
+    const borrowed=Game.refugeBorrowWorkshop?.('work3');
     const tabs = [
-      ['none','手工'], ['work1','工具台'], ['tailor','纺织·衣物'], ['furn1','熔炉'],
+      ['none','手工'], ['work1',borrowed?'高级工作台':'工具台'], ['tailor','纺织·衣物'], ['furn1','熔炉'],
       ['med','药品'], ['fire','篝火·烹饪'], ['grind','磨刀石'], ['furniture','晾晒·制革'],
     ];
     if (atAtlantis) tabs.push(['pearlWork','珠光工作台'], ['sourceForge','源质熔炉']);
+    if (Game.refugeWorkstation?.() || deps.craftTab==='refugeWork') tabs.push(['refugeWork','修械台']);
     // 作者 2026-09-24："未解锁（未建造）的家具也不在制造栏左侧显示"
     // → 没造的工坊**整个分类藏起来**，不再摆一个带 🔒 的死按钮。想知道还能造什么，去营地建造页看。
     // ⚠️ 末尾 `|| craftTab === sid`：当前选中的分类即使暂时不可用也留在列表里，
@@ -66,28 +77,18 @@ function renderCraft() {
     let html = '';
     let groupHtml = '';
     if (deps.craftTab === 'grind') {
-      const w = S().equipment.weapon;
-      if (!atCamp) html += '<div class="hint">磨刀石在营地里，回营地才能使用。</div>';
-      else if (!S().furniture.grindstone) html += '<div class="hint">请先建造「磨刀石」家具（石头×4+燧石×1）。</div>';
-      else if (!w) html += '<div class="hint">请先装备一把武器（主手），才能用磨刀石。</div>';
-      else {
-        const named = (S().weaponNames || {})[w];
-        const repairMat = Game.repairMatOf(w);
-        const rcost = repairMat ? `${ITEMS[repairMat[0]].name}×${repairMat[1]}` : '不可修复';
-        // 玩家反馈"磨刀磨的是哪把"——明确写出作用于主手武器（作者 2026-09-19）
-        html += `<div class="recipe-row"><b>${ITEMS[w].glyph} 磨刀</b><span class="rcost">磨的是<b>主手武器</b>（${ITEMS[w].name}）· +3攻击 · 20%流血 · 持续3场（耗 燧石×1）</span><button class="mini-btn" data-grind="sharpen">磨刀</button></div>`;
-        html += repairMat ? `<div class="recipe-row"><b>${ITEMS[w].glyph} 修补</b><span class="rcost">${ITEMS[w].name} 耐久恢复满（耗 ${rcost}）</span><button class="mini-btn" data-grind="repair">修补</button></div>` : `<div class="hint">神弓不可修复；耐久耗尽后留在背包中作收藏。</div>`;
-        html += `<div class="recipe-row"><b>${ITEMS[w].glyph} 命名</b><span class="rcost">${named ? '已命名（+1生效）· 每把只能一次' : '武器伤害永久+1（耗 命名牌×1）'}</span><button class="mini-btn" data-grind="name">${named ? '已命名' : '命名'}</button></div>`;
-      }
-      html += brokenWeaponRows();
-    } else if (deps.craftTab !== 'none' && !(atCamp || (atAtlantis && (deps.craftTab === 'pearlWork' || deps.craftTab === 'sourceForge')))) {
+      html += grindPanel();
+    } else if (deps.craftTab !== 'none' && deps.craftTab!=='refugeWork' && !(atCamp || borrowed && deps.craftTab==='work1' || atAtlantis && (deps.craftTab==='pearlWork' || deps.craftTab==='sourceForge'))) {
       html += '<div class="hint">其他工坊都在营地里，回营地才能使用。</div>';
     } else if (!stationBuilt(deps.craftTab) && deps.craftTab !== 'none' && deps.craftTab !== 'fire') {
       html += `<div class="hint">还没有${tabs.find(t => t[0] === deps.craftTab)[1]}，去营地建造吧。</div>`;
     } else {
       let any = false;
+      const stock = Game.materialCounts();
+      const count = id => stock[id] || 0;
       const list = [];
-      if (deps.craftTab === 'work1' && !Game.knowsBlueprint('bpBlack')) html += '<div class="hint">玄铁镐及玄铁装备：先到沉船湾黑市找独眼购买「玄铁武器图纸」，再建造三级「高级工具坊」。拿到图纸后配方才会显示。</div>';
+      if (borrowed && deps.craftTab==='work1') html += '<div class="hint">周砚的高级工作台可借用，材料自备。</div>';
+      if (!borrowed && deps.craftTab === 'work1' && !Game.knowsBlueprint('bpBlack', count)) html += '<div class="hint">玄铁镐及玄铁装备：先到沉船湾黑市找独眼购买「玄铁武器图纸」，再建造三级「高级工具坊」。拿到图纸后配方才会显示。</div>';
       for (const raw of RECIPES) {
         if (raw.legacyPlank) continue;
         const r = Game.craftRecipe(raw);
@@ -98,16 +99,17 @@ function renderCraft() {
         }
         // 作者 2026-09-24："需要图纸的制作改为直接不显示，拿到图纸之后才显示"
         // → 没有图纸的配方整条隐藏（以前是显示成灰色 locked + 一行"需要图纸"，看着像坏了）。
-        if (r.needBp && !Game.knowsBlueprint(r.needBp)) continue;
+        if (r.needBp && !Game.knowsBlueprint(r.needBp, count)) continue;
         list.push(r);
       }
       const TOOLFIRST = { r_axestone: 30, r_pickstone: 29, r_knife: 28, r_pole: 27, r_rope: 26, r_stone: 25 };
       // 常用工具和消耗品靠前，背包装备、永久强化与限次配方靠后；同类保持原顺序。
       const recipePriority=r=>r.sortPriority ?? ((TOOLFIRST[r.id]||0)|| (r.permLimit||r.uniqueItem?-10:Object.keys(r.out).every(id=>(['food','drink','mat','med','ammo'].includes(ITEMS[id]?.cat)||ITEMS[id]?.ammo===1))?10:r.needBp?-2:0));
-      list.sort((a,b)=>recipePriority(b)-recipePriority(a));
+      const advancedFirst=borrowed && deps.craftTab==='work1';
+      list.sort((a,b)=>(advancedFirst ? b.station.localeCompare(a.station) : 0) || recipePriority(b)-recipePriority(a));
       const groups = [...new Set(list.map(craftGroupOf))];
       if (deps.craftGroup !== 'all' && !groups.includes(deps.craftGroup)) deps.craftGroup = 'all';
-      groupHtml = `<nav class="work-groups" aria-label="配方分类"><span class="work-groups-title">分类</span>${['all', ...groups].map(g => `<button class="work-group ${deps.craftGroup === g ? 'active' : ''}" data-craftgroup="${g}">${CRAFT_GROUP_NAMES[g]}</button>`).join('')}</nav>`;
+      groupHtml = `<nav class="work-groups" aria-label="配方分类">${['all', ...groups].map(g => `<button class="work-group ${deps.craftGroup === g ? 'active' : ''}" data-craftgroup="${g}">${CRAFT_GROUP_NAMES[g]}</button>`).join('')}</nav>`;
       const visibleList = deps.craftGroup === 'all' ? list : list.filter(r => craftGroupOf(r) === deps.craftGroup);
       // 晾肉架的状态行（空着 / 晾晒中 / 晾透了）
       // 作者 2026-09-24："把晾肉干和晾肉架显示放到一起" —— 以前它固定挂在列表最下面，
@@ -119,7 +121,7 @@ function renderCraft() {
         const d = Game.dryOf('rack');
         if (!d) {
           const r = Game.craftRecipe(RECIPES.find(x => x.id === 'r_rackmeat'));
-          const chk = Game.canCraft(r);
+          const chk = Game.canCraft(r, count);
           return `<div class="recipe-row"><b>晾肉架</b><span class="rcost">空着 · 放入兽肉×2、盐×2，晾满 20 小时得肉干×4</span><button class="mini-btn ${chk.ok ? '' : 'lockedb'}" data-recipe="r_rackmeat" ${chk.ok ? '' : `data-reason="${esc(chk.reason)}"`}>开始晾肉</button></div>`;
         }
         const left = Game.dryLeftMin('rack');
@@ -128,14 +130,14 @@ function renderCraft() {
       };
       for (const r of visibleList) {
         any = true;
-        const chk = Game.canCraft(r);
-        const hasIt = Game.materialCount(Object.keys(r.out)[0]) > 0;
+        const chk = Game.canCraft(r, count);
+        const owned = count(Object.keys(r.out)[0]);
         // 作者 2026-09-24："制造中每个物品的框也缩小一点点，比如把产物放到名称右侧"
         // → 原来「产出」单独占一行，现在并到名称右边，每张卡少一行（手机上尤其明显）。
         const outTxt = Object.entries(r.out).map(([k,v]) => `${ITEMS[k].name}×${v}`).join('、');
         html += `<div class="recipe ${chk.ok ? '' : 'locked'}">
-          <span class="recipe-artwork">${Object.keys(r.out).map(id=>itemIcon(id)).join('')}</span><div class="recipe-info"><div class="recipe-name">${r.name}<span class="recipe-out">产出：${outTxt}</span>${hasIt ? `<span class="owned">×${Game.materialCount(Object.keys(r.out)[0])}</span>` : ''}</div>
-          <div class="recipe-mats mats-line">材料：${Object.entries(Game.craftIn(r)).map(([k,v]) => `${ITEMS[k].name} ${Game.materialCount(k)}/${v}`).join(' · ')}</div>
+          <button type="button" class="recipe-artwork" data-pin-recipe="${r.id}" aria-pressed="${st.recipeGoal===r.id}" aria-label="${st.recipeGoal===r.id?'取消追踪':'追踪配方'} · ${esc(r.name)}" title="${st.recipeGoal===r.id?'取消追踪':'追踪配方'}">${Object.keys(r.out).map(id=>itemIcon(id)).join('')}<svg class="pin-flag" aria-hidden="true" viewBox="0 0 18 18"><path d="M4 16V2m0 1q3-2 6 0t5 0v8q-2 2-5 0t-6 0Z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></button><div class="recipe-info"><div class="recipe-name">${r.name}<span class="recipe-out">产出：${outTxt}</span>${owned ? `<span class="owned">×${owned}</span>` : ''}</div>
+          <div class="recipe-mats mats-line">材料：${Object.entries(Game.craftIn(r)).map(([k,v]) => `${ITEMS[k].name} ${count(k)}/${v}`).join(' · ')}</div>
           ${r.id === 'r_plank' ? `<div class="recipe-mats">${r.processingTool ? ITEMS[r.processingTool].name : '基础加工'} · 4 → ${r.out.plank}</div>` : ''}
           ${r.out.lotusPill ? `<div class="recipe-mats mats-line">本局已炼 ${S().lotusMade || 0}/3</div>` : ''}
           ${r.permLimit ? `<div class="recipe-mats mats-line">本局已炼 ${(S().permMade && S().permMade[Object.keys(r.out)[0]]) || 0}/${r.permLimit}；服用不限次数</div>` : ''}
@@ -153,12 +155,13 @@ function renderCraft() {
       if (!rackRowShown && (deps.craftGroup === 'all' || deps.craftGroup === 'food')) html += rackRow();
     }
     html += '</div></div></div>';
-    const title = '制 造 <button class="helpbtn work-help" data-crafthelp="1" aria-label="制作说明" title="制作说明">?</button>';
-    body = body.replace('<div class="work-content">', groupHtml + '<div class="work-content">');
+    body = body.replace('<div class="work-content">', '<div class="work-content">' + groupHtml);
     return layoutWorkModal(playerPanelTabs('craft'), body + html, '<button class="helpbtn work-help" data-crafthelp="1">?</button>');
   }
 
 function stationBuilt(sid) {
+    if (sid==='refugeWork') return Game.refugeWorkstation?.();
+    if (Game.refugeBorrowWorkshop?.(sid)) return true;
     const st = S();
     if (sid === 'pearlWork' || sid === 'sourceForge' || sid === 'repair') return !!(st.atlantis && st.atlantis.camp && st.atlantis.camp.furniture && st.atlantis.camp.furniture[sid]);
     const map = {
@@ -202,13 +205,21 @@ function renderInventory(isWarehouse=false, paneOnly=false) {
     const isCellar=isWarehouse==='cellar';
     const st = S();
     const CATS = [['all','全部'],['food','食物'],['mat','材料'],['tool','工具'],['gear','作战'],['med','药品'],['bp','图纸'],['other','特殊']];
+    const artTile = isCellar ? '' : ' item-art-tile';
     const w=isCellar?Game.cellarState():isWarehouse?Game.warehouseState():null,inventory=w?w.inv:st.inv,category=isCellar?'all':isWarehouse?deps.warehouseCat:deps.invCat;
     const records=id=>w?(isCellar?S().cellar:Game.atlantisCamp&&w.site==='sea'?Game.atlantisCamp().warehouse:S().warehouse)?.items.filter(x=>x.id===id)||[]:[];
     const durAt=(id,i=0)=>w?(records(id)[i]?.dur??null):Game.durOf(id,i),maxAt=(id,i=0)=>w?(records(id)[i]?.maxDur||DURA[id]):Game.durMaxOf(id,i);
+    let sorted = false;
+    try { sorted = localStorage.getItem('guyuyizhang_inventory_sort') === '1'; } catch (_) {}
     let ids=Object.keys(inventory);
+    if (sorted) {
+      const order = cat => CATS.findIndex(([id]) => id === catOf(cat));
+      ids.sort((a,b) => order(ITEMS[a].cat) - order(ITEMS[b].cat) || ITEMS[a].name.localeCompare(ITEMS[b].name, 'zh-CN'));
+    }
+    const sort = `<button class="tab" data-sort-inv aria-pressed="${sorted}" aria-label="按类别整理背包">${paneOnly ? '整理' : '按类整理'}</button>`;
     if (category === 'tool') ids = ids.filter(id => catOf(ITEMS[id].cat) === 'tool' || !!(ITEMS[id] && ITEMS[id].tool));   // 匕首这类"能当工具使"的也归到工具页
     else if (category !== 'all') ids = ids.filter(id => catOf(ITEMS[id].cat) === category);
-    let html = `<div class="work-side inventory-side"><div class="inventory-categories">` + (isCellar?[['all','食物储藏']]:CATS).map(([k,n])=>`<button class="tab ${category===k?'active':''}" data-invcat="${k}" data-invsource="${isWarehouse?'warehouse':'bag'}">${n}</button>`).join('') + `</div>${isCellar?'<div class="inventory-actions"><button class="tab" data-cellar-deposit>存入食物</button><button class="tab" data-bag-open>背包</button></div>':isWarehouse?'<div class="inventory-actions"><button class="tab" data-warehouse-auto><span>自动</span><span>存入</span></button></div>':''}</div><div class="work-content"><div class="work-scroll"><div class="inv-grid">`;
+    let html = `<div class="work-side inventory-side"><div class="inventory-categories">` + (isCellar?[['all','食物储藏']]:CATS).map(([k,n])=>`<button class="tab ${category===k?'active':''}" data-invcat="${k}" data-invsource="${isWarehouse?'warehouse':'bag'}">${n}</button>`).join('') + `</div>${isCellar?'<div class="inventory-actions"><button class="tab" data-cellar-deposit>存入食物</button><button class="tab" data-bag-open>背包</button></div>':isWarehouse?`<div class="inventory-actions"><button class="tab" data-warehouse-auto>自动存入</button>${w.capacity > 0 ? '<button class="tab" data-warehouse-all>一键归仓</button>' : ''}</div>`:paneOnly?`<div class="inventory-actions">${sort}</div>`:''}</div><div class="work-content"><div class="work-scroll"><div class="inv-grid">`;
     if (!isWarehouse && Game.loadPenalty().excess>0) html += `<div class="inventory-overload" style="grid-column:1/-1">带了过多的物品，移动体力消耗增加${Game.loadPenalty().percent}%。</div>`;
     if (!ids.length) html += '<div class="hint">这个分类下没有物品。</div>';
     for (const id of ids) {
@@ -219,29 +230,38 @@ function renderInventory(isWarehouse=false, paneOnly=false) {
       let bar = '';
       if (dr !== null) bar = `<span class="inv-dur"><i style="width:${Math.round(dr / maxAt(id) * 100)}%"></i></span>`;
       else if (it.spoil) { const exp = isWarehouse?Math.min(...records(id).map(x=>x.expiry??Infinity)):st.foodExp && st.foodExp[id]; const shelf = it.spoil * 2 * (isCellar?3:1) * (st.furniture && st.furniture.rack && (id === 'meat' || id === 'fish') ? 1.5 : 1); const fr = exp !== undefined ? Math.max(0, Math.min(1, (exp - (st.tick || 0)) / (shelf * 60))) : 1; bar = `<span class="inv-dur"><i class="fresh" style="width:${Math.round(fr * 100)}%"></i></span>`; }
-      const cur = it.cat === 'currency';   // 货币单独显示卡片，不计背包容量
-      const tierCls = cur ? '' : (q > 100 ? ' st-5' : q > 80 ? ' st-4' : q > 60 ? ' st-3' : q > 40 ? ' st-2' : q > 20 ? ' st-1' : '');
-      const span = 1;   // 货币/工具装备不跨格；可堆叠仅60+占两格
       if (it.stack === 1 && q > 1) {
         // 不可堆叠（工具/武器/装备）：每件单独占一格，各显示耐久
         for (let i = 0; i < q; i++) {
           const d = durAt(id,i);
           const db = DURA[id] !== undefined ? `<span class="inv-dur"><i style="width:${Math.round((d||0) / maxAt(id,i) * 100)}%"></i></span>` : '';
-          html += `<button class="inv-item${eq}" ${isCellar?'data-cellar-item':isWarehouse?'data-warehouse-item':'data-item'}="${id}">${itemIcon(id)}<span class="inv-name">${it.cat === 'weapon' ? Game.wNameOf(id) : it.name}</span>${db}<span class="inv-qty">1</span></button>`;
+          html += `<button class="inv-item${artTile}${eq}" ${isCellar?'data-cellar-item':isWarehouse?'data-warehouse-item':'data-item'}="${id}">${itemIcon(id)}<span class="inv-name">${it.cat === 'weapon' ? Game.wNameOf(id) : it.name}</span>${db}<span class="inv-qty">1</span></button>`;
         }
       } else {
-        html += `<button class="inv-item${eq}${tierCls}" ${isCellar?'data-cellar-item':isWarehouse?'data-warehouse-item':'data-item'}="${id}" ${span > 1 ? `style="grid-column:span ${span}"` : ''}>${itemIcon(id)}<span class="inv-name">${it.cat === 'weapon' ? Game.wNameOf(id) : it.name}</span>${bar}<span class="inv-qty">${q}</span></button>`;
+        html += `<button class="inv-item${artTile}${eq}" ${isCellar?'data-cellar-item':isWarehouse?'data-warehouse-item':'data-item'}="${id}">${itemIcon(id)}<span class="inv-name">${it.cat === 'weapon' ? Game.wNameOf(id) : it.name}</span>${bar}<span class="inv-qty">${q}</span></button>`;
       }
     }
     html += '</div></div></div>';
     if(isCellar)html=html.replace('<div class="inv-grid">','<p class="hint">独立20格 · 腐坏速度为三分之一</p><div class="inv-grid">');
     if(paneOnly)return html;
     if(isWarehouse&&!isCellar) {
-      const head=`<div class="inventory-dual-head"><div class="warehouse-heading"><button data-bag-open>背包 ${Game.capUsed()}/${Game.capacity()}</button><button data-transfer-help aria-label="存取操作说明">↔</button></div><div class="warehouse-heading"><b>仓库 ${w.used}/${w.capacity}</b><span class="warehouse-heading-actions"><button data-auto-help aria-label="自动存入说明">?</button></span></div></div>`;
-      const body=`<div class="inventory-dual"><section class="inventory-pane" aria-label="背包"><div class="inventory-pane-body">${renderInventory(false,true)}</div></section><section class="inventory-pane" aria-label="${w.site==='sea'?'海底':'营地'}仓库"><div class="inventory-pane-body">${!w.capacity?'<p class="hint">请先建造储物箱。</p>':''}${html}</div></section></div>`;
+      const pages=(side,name)=>`<span class="stock-pages" data-stock-pages="${side}" hidden>
+        ${[-1,1].map(dir=>`<button type="button" data-stock-step="${dir}" aria-controls="stock-${side}" aria-label="${name}${dir<0?'上一页':'下一页'}">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="${dir<0?'M4 13l6-6 6 6':'M4 7l6 6 6-6'}"/></svg>
+        </button>`).join('')}</span>`;
+      const head=`<div class="inventory-dual-head">
+        <div class="warehouse-heading"><button data-bag-open>背包 <span>${Game.capUsed()}/${Game.capacity()}</span></button>
+          ${pages('bag','背包')}
+          ${w.capacity>0?'<button data-store-matching title="只存仓里已有的材料">存同类</button>':''}
+          <button data-transfer-help aria-label="存取操作说明">↔</button></div>
+        <div class="warehouse-heading"><b>仓库 <span>${w.used}/${w.capacity}</span></b>
+          ${pages('warehouse','仓库')}
+          <span class="warehouse-heading-actions">${CoopSession.active()&&st.scene==='camp'?'<button data-room-box-open>共享箱</button>':''}<button data-auto-help aria-label="自动存入说明">?</button></span></div>
+      </div>`;
+      const body=`<div class="inventory-dual"><section class="inventory-pane" id="stock-bag" aria-label="背包"><div class="inventory-pane-body">${renderInventory(false,true)}</div></section><section class="inventory-pane" id="stock-warehouse" aria-label="${w.site==='sea'?'海底':'营地'}仓库"><div class="inventory-pane-body">${!w.capacity?'<p class="hint">请先建造储物箱。</p>':''}${html}</div></section></div>`;
       return layoutWorkModal(head,body);
     }
-    const title=isCellar?`地窖（${w.used}/20格）`:playerPanelTabs('inv');
+    const title=isCellar?`地窖（${w.used}/20格）`:playerPanelTabs('inv', sort);
     return layoutWorkModal(title,html);
   }
 
@@ -260,21 +280,34 @@ function equipmentNumbers(id,idx=0) {
     const it=ITEMS[id];if(!it)return '';
     const parts=[];if(it.atk)parts.push('攻'+it.atk);if(it.def)parts.push('防'+it.def);if(it.spd)parts.push('速'+it.spd);if(it.warm)parts.push('暖'+it.warm);if(it.block)parts.push('格挡'+Math.round(it.block*100)+'%');if(it.hitHeal)parts.push('受击回血'+it.hitHeal);if(it.hp)parts.push('生命上限+'+it.hp);for(const [k,n]of [['crit','暴击'],['dodge','闪避'],['acc','命中']])if(it[k])parts.push(n+'+'+Math.round(it[k]*100)+'%');if(id==='thruster')parts.push('海底移动消耗减半');
     if(DURA[id]!==undefined)parts.push('耐久 '+Game.durOf(id,idx)+'/'+Game.durMaxOf(id,idx));
-    return parts.join(' · ');
+    if(Locale.current()==='en'){
+      const stats={攻:'ATK',防:'DEF',速:'SPD',暖:'Warmth',格挡:'Block',受击回血:'Heal on hit',生命上限:'Max HP',暴击:'Crit',闪避:'Dodge',命中:'Hit',耐久:'DUR'};
+      return parts.map(s=>s.replace(/^(攻|防|速|暖|格挡|受击回血|生命上限|暴击|闪避|命中|耐久)\s*/,k=>stats[k.trim()]+' ')).join(' · ');
+    }
+    return parts.join('·');
   }
 
 function loadoutOverview(st) {
-    let html='<div class="loadout-overview"><div class="loadout-upper"><div class="loadout-gear">';
+    let html='<div class="loadout-overview"><div class="loadout-gear">';
     for(const [k,n]of [['weapon','主手'],['weapon2','副手'],['armor','护甲'],['cloth','衣物'],['accessory','饰品']]) {
-      const id=st.equipment[k],idx=st.equipIdx?.[k]||0,d=id?Game.durOf(id,idx):null;
-      html+=`<div class="equip-slot-row loadout-row" data-equipped-slot="${k}" data-eqpick="${k}" role="button" tabindex="0"><b>${n}</b><span class="equip-val">${id?itemIcon(id):'<span class="item-icon slot-empty-icon"></span>'}<span class="equip-txt">${id?esc(Game.wNameOf(id)):k==='weapon2'&&ITEMS[st.equipment.weapon]?.twoHand?'双手占用':'未装备'}</span>${id?`<small class="equip-dur">${equipmentNumbers(id,idx)}</small>`:''}${id?`<button class="mini-btn" data-unequip-slot="${k}">卸下</button>`:''}<button class="mini-btn equip-swap" data-eqpick="${k}">更换</button></span></div>`;
+      const id=st.equipment[k],idx=st.equipIdx?.[k]||0;
+      const name = id ? Game.wNameOf(id) : k==='weapon2' && ITEMS[st.equipment.weapon]?.twoHand ? '双手占用' : '未装备';
+      const icon = id ? itemIcon(id) : '<span class="item-icon slot-empty-icon">＋</span>';
+      const numbers = id ? `<small class="equip-dur">${esc(equipmentNumbers(id,idx))}</small>` : '';
+      html += `<div class="loadout-row" data-equipped-slot="${k}">
+        <button type="button" class="loadout-pick equip-swap" data-eqpick="${k}">
+          <b>${n}</b>${icon}
+          <span class="equip-txt">${esc(name)}</span>${numbers}
+        </button>
+        ${id ? `<button type="button" class="mini-btn" data-unequip-slot="${k}">卸下</button>` : ''}
+      </div>`;
     }
-    html+=`</div><div class="equip-card-space loadout-card"><figure class="equip-portrait"><img src="${portraitPath(st.identity)}" alt="人物头像" data-portrait="${st.identity}" onerror="__portraitFail(this,'${st.identity}')"></figure></div></div><div class="loadout-label">工具与背包 <small>点击槽位更换</small></div><div class="loadout-tools">`;
+    html+=`</div><div class="loadout-card"><figure class="equip-portrait"><img src="${portraitPath(st.identity)}" alt="人物头像" data-portrait="${st.identity}" onerror="__portraitFail(this,'${st.identity}')"><figcaption class="art-caption">${esc(IDENTITIES[st.identity]?.name||'')}</figcaption></figure></div><div class="loadout-lower"><section><div class="loadout-label">工具与背包</div><div class="loadout-tools">`;
     for(let i=0;i<3;i++){const id=st.toolkit?.[i],d=id?Game.durOf(id):null;html+=`<button class="loadout-slot" data-eqpick="tool">${id?itemIcon(id):'<span class="item-icon">＋</span>'}<b>${id?ITEMS[id].name:'工具槽'}</b><small>${d===null?'未装备':d+'/'+Game.durMaxOf(id)}</small></button>`;}
     const pack=st.backpack&&Game.invCount(st.backpack)>0?st.backpack:null;
-    html+=`<button class="loadout-slot backpack-slot" data-eqpick="pack">${pack?itemIcon(pack):'<span class="item-icon">＋</span>'}<b>${pack?ITEMS[pack].name:'背包槽'}</b><small>${pack?'容量 +'+ITEMS[pack].packCapacity:'装上才生效'}</small></button></div><div class="loadout-label">神物</div><div class="loadout-relics">`;
+    html+=`<button class="loadout-slot backpack-slot" data-eqpick="pack">${pack?itemIcon(pack):'<span class="item-icon">＋</span>'}<b>${pack?ITEMS[pack].name:'背包槽'}</b><small>${pack?'容量 +'+ITEMS[pack].packCapacity:'装上才生效'}</small></button></div></section><section><div class="loadout-label">${Locale.current()==='en'?'Charms':'神物'}</div><div class="loadout-relics">`;
     for(let i=0;i<3;i++){const id=st.relicEquip?.[i],locked=i>=(st.relicSlots||0);html+=`<button class="loadout-slot ${locked?'locked':''}" ${locked?`data-unlockslot="${i}"`:'data-eqpick="relic"'} ${id==='satchel'?'data-satchel-settings':''}>${locked?'<span class="item-icon">◇</span>':id?itemIcon(id):'<span class="item-icon">＋</span>'}<b>${locked?'未解锁':id?RELICS[id].name:'神物槽'}</b><small>${locked?Game.relicSlotCost(i)+'金币':''}</small></button>`;}
-    html+='</div></div>';return html;
+    html+='</div></section></div></div>';return html;
   }
 
 function equipmentPickModal(cfg={}) {
@@ -292,7 +325,7 @@ function equipmentPickModal(cfg={}) {
 
 function renderEquip() {
     const st = S();
-    const tabs = [['p1','装备'],['skill','技能'],['attr','属性']];
+    const tabs = Locale.current()==='en'?[['p1','Gear'],['skill','Skills'],['attr','Stats']]:[['p1','装备'],['skill','技能'],['attr','属性']];
     let html = `<div class="work-side">${tabs.map(([k,l]) => `<button class="tab ${deps.equipTab === k ? 'active' : ''}" data-equiptab="${k}">${l}</button>`).join('')}</div><div class="work-content"><div class="work-scroll">`;
     if (deps.equipTab === 'p1') {
       html += loadoutOverview(st);
@@ -304,7 +337,15 @@ function renderEquip() {
       const dw = st.equipment.weapon ? ITEMS[st.equipment.weapon] : null;
       const d2 = st.equipment.weapon2 ? ITEMS[st.equipment.weapon2] : null;
       const wline = (dw ? `${dw.glyph} ${Game.wNameOf(st.equipment.weapon)}` : '未装备') + (d2 && d2.cat !== 'shield' ? ` + ${d2.glyph} ${Game.wNameOf(st.equipment.weapon2)}` : '') + (d2 && d2.cat === 'shield' ? ` + ${d2.glyph} ${d2.name}(盾)` : '');
-      html += '<div class="modal-title" style="margin-top:10px">人物属性 <span style="font-size:11px">c（a+b）· a 人物攻击 / b 武器加成 / c 当前攻击</span></div><div class="attr-wrap"><div class="attr-left"><div class="help-list">';
+      html += '<div class="modal-title" style="margin-top:10px">人物属性 <span style="font-size:11px">c（a+b）· a 人物攻击 / b 武器加成 / c 当前攻击</span></div>';
+      const sa=settleActions(), settled=st.flags.settledEnding;
+      if (sa.length || settled) {
+        html += '<section class="attr-settle"><div class="attr-settle-title">本局结局</div>';
+        if (settled) html += deps.endings.replayButton(settled) + `<div class="attr-settle-note">本局已结算《${esc((ENDINGS[settled] || {}).name || settled)}》。每个存档只能结算一次。新结局仍会记入日记和成就。</div>`;
+        else html += sa.map(a=>`<button class="mini-btn attr-settle-btn" data-settle="${esc(a.id.slice(7))}" title="${esc(a.desc)}">${esc(a.name)}</button>`).join('')+'<div class="attr-settle-note">每个存档只能结算一次。看完结局，还能留在岛上继续玩。</div>';
+        html += '</section>';
+      }
+      html += '<div class="attr-wrap"><div class="attr-left"><div class="help-list">';
       const row = (k, v) => `<div class="help-item"><b>${k}</b><span>${v}</span></div>`;
       html += row('主手武器', wline);
       html += row('攻击力', `${cs.c}（${cs.a}+${cs.b}）`);
@@ -334,15 +375,7 @@ function renderEquip() {
         html += row('水壶', st.furniture.rainfilter ? `已建 + 滤雨器（口渴 -20%，储水 ${Math.max(0, Number(st.rainWater) || 0)}/20；营地手动取水）` : '已建（口渴消耗 -20%）');
       }
       html += '</div></div>';
-      // 结局「结算」入口：人物立绘下方（作者 2026-09-23 从右下角搬过来）。
-      // 没有可结算的结局时整块不出现，立绘下面保持干净。
-      const sa = settleActions();
       html += `<div class="attr-right"><img class="attr-portrait" src="${portraitPath(st.identity || '')}" alt="" onerror="__portraitFail(this,'${st.identity || ''}')"><div class="attr-char">${(IDENTITIES[st.identity] || {}).name || ''}</div>`;
-      if (sa.length) {
-        html += '<div class="attr-settle"><div class="attr-settle-title">本局结局</div>'
-          + sa.map(a => `<button class="mini-btn attr-settle-btn" data-settle="${esc(a.id.slice(7))}" title="${esc(a.desc)}">${esc(a.name)}</button>`).join('')
-          + '<div class="attr-settle-note">一个存档只能结算一个结局；结算后本局照样能继续玩。</div></div>';
-      }
       html += '</div>';
       html += '</div>';
     }
@@ -404,7 +437,7 @@ function itemDetail(id,fromWarehouse=false) {
         spoilLine = `耐久（${n} 件）：${shown.join('、')}${n > 6 ? ' …' : ''}`;
       } else spoilLine = `耐久：${durNow} / ${Game.durMaxOf(id)}`;
     }
-    return `<div class="modal-title">${it.glyph} ${it.name} ×${st.inv[id]}</div>
+    return `<div class="modal-title">${itemIcon(id)}${esc(it.name)} ×${st.inv[id]}</div>
       <div class="item-desc">${it.desc}</div>
       ${it.spoil?freshnessCards(id):spoilLine?`<div class="item-desc warn-text">${spoilLine}</div>`:''}
       ${it.cat === 'accessory' && DURA[id] !== undefined ? '<div class="item-desc">佩戴时属性生效；战斗中受伤会损耗 1 点耐久。</div>' : ''}

@@ -1,7 +1,7 @@
-/* 赶路遇袭验证：危险度门槛 / 概率随危险度递增 / 迎战与退回 / 设置开关 / 存档兼容 */
+/* 赶路遇袭验证：危险度门槛 / 概率随危险度递增 / 迎战与退回 / 首袭保护 / 存档兼容 */
 const fs = require('fs');
 const path = require('path');
-const ROOT = 'E:\\灵灰工作区\\孤屿遗章-游戏';
+const ROOT = path.resolve(__dirname,'../../孤屿遗章-游戏 - 发布');
 const DATA = fs.readFileSync(path.join(ROOT, 'js', 'data.js'), 'utf8');
 const GAME = require('../../回归测试/helpers/runtime.js').engineSource(path.join(ROOT, 'js', 'game.js'));
 const UI = require("../../回归测试/helpers/runtime.js").uiSource(path.join(ROOT, 'js', 'ui.js'));
@@ -40,7 +40,7 @@ sec('A. 危险度门槛（只有 ≥3 的区域才拦路）');
 sec('B. 概率随危险度递增（3→15% 4→20% 5→25%，上限 30%）');
 {
   ck('概率公式 = min(0.30, 0.05×危险度)', /Math\.min\(0\.30, 0\.05 \* danger\)/.test(GAME));
-  // 实测 1000 次各地图的触发率
+  // 实测 600 次各地图的触发率
   const rate = (target, n) => {
     let hit = 0;
     for (let i = 0; i < n; i++) {
@@ -67,10 +67,18 @@ sec('C. 拦的是狼或熊，狼可能来两条（1~2 条）');
   const pool = { wolf: 0, cavebear: 0 };
   let twoWolves = 0, total = 0, otherEnemy = 0, wolfPair = 0, bearPair = 0;
   const R = Math.random;
+  const beginner=fresh();beginner.day=29;Math.random=()=>0;
+  ck('第29天即使山顶也不出熊',!Game.roadAmbushPool(5).includes('cavebear'));
+  Game.rollTravelAmbush('peak',true);OV.choices[0].ok();
+  ck('首次夜袭前只来一条狼',beginner.combat.enemies.length===1&&beginner.combat.enemy.id==='wolf');
+  const veteran=fresh();veteran.day=30;veteran.flags.firstRaidDone=1;
+  ck('第30天起高危区可出熊，低危区仍不出',Game.roadAmbushPool(5).includes('cavebear')&&!Game.roadAmbushPool(3).includes('cavebear'));
+  Math.random=R;
   // ⚠️ 不要固定 Math.random：那样随机池 pool[floor(r*n)] 永远取同一个元素，熊永远选不到。
   //    改用 force 参数强制触发，其余（选哪种怪、狼是否成群）保持真随机。
   for (let i = 0; i < 300; i++) {
     const s = fresh(); s.scene = 'camp'; OV = null;
+    s.day=30;s.flags.firstRaidDone=1;
     Game.rollTravelAmbush('peak', true);
     if (!OV || !/拦住了/.test(OV.title || '')) continue;
     total++;
@@ -93,7 +101,7 @@ sec('C. 拦的是狼或熊，狼可能来两条（1~2 条）');
   ck('★ 狼比熊常见（狼是主力）', pool.wolf > pool.cavebear, '狼 ' + pool.wolf + ' vs 熊 ' + pool.cavebear);
   ck('★ 狼会出现两条（对应"1~2 条狼"）', twoWolves > 0, twoWolves + ' 次出现两条');
   ck('★ 熊会出现在危险度 5 的山顶', pool.cavebear > 0, '熊 ' + pool.cavebear + ' 次');
-  ck('★ 熊不会成对出现', bearPair === pool.cavebear || twoWolves === 0, '熊单独 ' + bearPair + '/' + pool.cavebear);
+  ck('★ 熊不会成对出现', bearPair === pool.cavebear && bearPair>0, '熊单独 ' + bearPair + '/' + pool.cavebear);
   ck('狼的 pack 特性支撑"50% 两只"', (ENEMIES.wolf.traits || []).includes('pack'));
 }
 
@@ -111,13 +119,13 @@ sec('D. 弹窗两个选择：迎战 / 退回');
   const C = Game.S().combat;
   ck('★ 选"迎战"会进入战斗', !!C && C.enemies.length > 0, C ? C.enemies.map(e => e.name).join(',') : '没进战斗');
   ck('迎战时还没落地（避免先到再退）', Game.S().scene === 'camp', '当前 ' + Game.S().scene);
-  ck('留了"打赢后抵达"的回调', typeof Game.S()._onFightWin === 'function');
+  ck('拦路目的地随本场战斗落盘', JSON.parse(JSON.stringify(C)).roadDestination==='quarry' && !Game.S()._onFightWin);
   // 模拟打赢
   const s2 = Game.S();
   s2.combat.enemies.forEach(e => { e.ehp = 0; });
   Game.fightAction('attack');
   ck('★ 打赢后会自动抵达那格区域', Game.S().scene === 'quarry', '当前 ' + Game.S().scene);
-  ck('打赢后回调被清掉（不会重复触发）', !Game.S()._onFightWin && !Game.S()._roadAmbush);
+  ck('打赢后清除本场续程记录', !Game.S().combat && !Game.S()._onFightWin && !Game.S()._roadAmbush);
 
   // 退回
   Math.random = () => 0.01;
@@ -133,7 +141,7 @@ sec('D. 弹窗两个选择：迎战 / 退回');
   ck('退回后还能再走（不是卡死）', (() => { Math.random = () => 0.99; const r = Game.travel('quarry'); Math.random = R; return Game.S().scene === 'quarry'; })());
 }
 
-sec('E. 设置开关（默认开，可关）');
+sec('E. 旧存档的关闭值已停用');
 {
   const s = fresh();
   ck('新档默认开着', s.settings && s.settings.roadAmbush === true);
@@ -142,15 +150,16 @@ sec('E. 设置开关（默认开，可关）');
   let hit = 0;
   for (let i = 0; i < 40; i++) { const s2 = fresh(); s2.scene = 'camp'; s2.settings.roadAmbush = false; OV = null; Game.travel('peak'); if (OV && /拦住了/.test(OV.title || '')) hit++; }
   Math.random = R;
-  ck('★ 关掉后一路平安（40 次全不触发）', hit === 0, hit + ' 次触发');
-  ck('设置面板里有这个开关', /赶路遇袭/.test(UI) && /road:on/.test(UI) && /road:off/.test(UI) && /function roadAmbushOn\(\)/.test(UI));
-  ck('开关会写进存档并保存', /st\.settings\.roadAmbush = \(v\.slice\(5\) === 'on'\)/.test(UI));
+  ck('旧档的关闭值不能跳过本应发生的拦路',hit===40,hit+' 次触发');
+  ck('设置不再提供已停用的开关',!/road:on|road:off/.test(UI));
+  fresh();Game.S().settings.roadAmbush=false;Game.save();Game.load();
+  ck('读档保留旧字段语义但不改变遇袭规则',Game.S().settings.roadAmbush===false&&Game.rollTravelAmbush('quarry',true));
 }
 
 sec('F. 老存档兼容（没有 settings 字段也要能用）');
 {
-  ck('读档时补上 settings', /if \(!S\.settings\) S\.settings = \{ roadAmbush: true \};/.test(GAME));
-  ck('缺 roadAmbush 也补上默认开', /if \(S\.settings\.roadAmbush === undefined\) S\.settings\.roadAmbush = true;/.test(GAME));
+  fresh();Game.S().settings={autoTools:true};Game.save();Game.load();
+  ck('缺 roadAmbush 时补上默认值且保留其他选项',Game.S().settings.roadAmbush===true&&Game.S().settings.autoTools===true);
   fresh();
   Game.save();
   const raw = JSON.parse(fakeLS.getItem('guyuyizhang_save') || '{}');
@@ -163,7 +172,10 @@ sec('F. 老存档兼容（没有 settings 字段也要能用）');
 
 sec('G. 海底不受影响（有自己那套）');
 {
-  ck('亚特兰蒂斯不参与赶路遇袭', /if \(id === 'atlantis' \|\| S\.scene === 'atlantis'\) return false;/.test(GAME));
+  const test=fresh();
+  ck('进入亚特兰蒂斯时不走陆路拦截',Game.rollTravelAmbush('atlantis',true)===false);
+  test.scene='atlantis';
+  ck('离开亚特兰蒂斯时不走陆路拦截',Game.rollTravelAmbush('peak',true)===false);
   const s = fresh();
   s.atlantis = { unlocked: 1, stoneActive: 1 }; s.scene = 'peak';
   Game.addItem('diveSuit', 1, true); Game.addItem('diveMask', 1, true);

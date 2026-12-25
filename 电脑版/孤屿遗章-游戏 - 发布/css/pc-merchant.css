@@ -1,0 +1,37 @@
+/* 数量框与原来的滑条、快捷选择共享数值。 */
+#app #modal .pc-trade-order #batchn-count{display:none}
+#app #modal .pc-trade-order #batchn-n{min-width:64px}
+#app #modal .pc-trade-count{
+  width:6em;min-height:36px;font:inherit;font-weight:700;text-align:center;
+  background:var(--paper);color:var(--ink);border:1px solid var(--ink2)
+}
+#app #modal .pc-trade-count[aria-invalid=true]{border:2px solid #9c3221}
+.pc-trade-total{font-weight:bold;padding-block:5px;line-height:1.55}
+.pc-trade-hint{display:none}
+@media(min-width:900px) and (min-height:510px){
+  #app #modal .merchant-modal{width:min(92vw,1640px);max-width:none;max-height:calc(100dvh - var(--topbar-height) - 20px)}
+  #app #modal .merchant-layout{grid-template-columns:clamp(206px,24vw,450px) minmax(0,1fr);height:min(82dvh,1000px)}
+  #app #modal .merchant-goods{padding:16px clamp(14px,1.4vw,26px);scrollbar-width:thin}
+  #app #modal .merchant-caption{padding:76px 18px 22px;background:linear-gradient(transparent,#151410df 52%,#14110d)}
+  #app #modal .merchant-caption b{font-size:calc(var(--pc-size) + 4px)}
+  #app #modal .merchant-caption p{font-size:var(--pc-size);line-height:1.65}
+  #app #modal .merchant-goods :is(.trade-col,.wallet-bar,.trade-product,.trade-heading,.mini-btn){
+    font-size:var(--pc-size);line-height:1.45;font-variant-numeric:tabular-nums
+  }
+  #app #modal .merchant-goods .trade-card{
+    padding:7px 10px;border-color:color-mix(in srgb,var(--ink) 23%,transparent);gap:5px 10px
+  }
+  #app #modal .merchant-goods .trade-card:is(:hover,:focus-within){
+    background:color-mix(in srgb,var(--ink) 5%,transparent);
+    border-color:color-mix(in srgb,var(--ink) 65%,transparent)
+  }
+  #app #modal .merchant-goods .trade-card .trade-col:nth-child(2){white-space:nowrap;font-weight:600}
+  #app #modal .merchant-goods .trade-product .item-icon{width:clamp(34px,3vw,58px);height:auto;max-width:none;max-height:58px}
+  #app #modal .merchant-goods .trade-card .mini-btn{min-width:3.5em;padding-inline:8px}
+  #app #modal .merchant-goods .trade-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,19em),1fr));gap:8px;font-size:var(--pc-size)}
+  #app #modal .merchant-goods .pc-trade-hint{display:block;padding-block:8px;font-size:max(13px,.9 * var(--pc-size));line-height:1.5;border-bottom:1px solid var(--ui-rule)}
+  #app #modal .pc-trade-order{width:min(640px,75vw);padding:24px 30px;font-size:var(--pc-size)}
+  #app #modal .pc-trade-order :is(.batch-row,.batch-hint,.mini-btn){font-size:var(--pc-size);line-height:1.5}
+  #app #modal .pc-trade-order .mini-btn{min-height:38px;padding-inline:14px}
+  #app #modal .pc-trade-order .modal-actions button{flex:1;min-height:42px}
+}

@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* 独立 Chrome CDP 弹窗/滚动/装备三标签回归测试；不访问玩家浏览器配置。 */
 const fs=require('fs'), path=require('path'), os=require('os'), http=require('http'), assert=require('node:assert/strict');
 const {spawn}=require('child_process');
@@ -21,6 +22,7 @@ async function main(){
   const shot=async name=>{const r=await send('Page.captureScreenshot',{format:'png'});fs.writeFileSync(path.join(out,name),Buffer.from(r.data,'base64'));shots.push(name);};
   const tapXY=async(x,y)=>{await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await sleep(450);};
   const tapSel=async sel=>{
+    await require('../../回归测试/helpers/browser').revealNav(ev,sel,tapSel);
     const p=await ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)throw Error('missing '+${JSON.stringify(sel)});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2};})()`);
     await tapXY(p.x,p.y);
   };
@@ -40,7 +42,7 @@ async function main(){
     await send('Emulation.setTouchEmulationEnabled',{enabled:true});
     await send('Page.navigate',{url}); await sleep(2200);
     await ev(`Game.newGame('fisher','normal');Game.S().tut=null;Game.S().capacity=999;
-      
+
       const catKeys=Object.keys(ITEMS).filter(k=>ITEMS[k]&&ITEMS[k].cat);
       const seen={}; const mats=[],eqs=[];
       for(const k of catKeys){const it=ITEMS[k];const c=it.cat;
@@ -58,13 +60,14 @@ async function main(){
     await shot(`scene-${w}x${h}.png`);
 
     // ---- CRAFT ----
-    
+
     await tapSel('[data-nav="craft"]');
     await check('craft面板结构 '+w,`(()=>{const m=document.querySelector('.modal-content.work-modal');if(!m)return false;
       const head=m.querySelector(':scope>.work-head'),t=m.querySelector('.work-head>.work-title'),
       body=m.querySelector(':scope>.work-body'),side=body.querySelector('.work-side'),
       content=body.querySelector('.work-content'),scroll=content.querySelector('.work-scroll');
       return head&&t&&body&&side&&content&&scroll;})()`);
+    await check('制作卡片名称合并产出，材料独立且高度紧凑 '+w,`(()=>{const r=document.querySelector('.recipe'),i=r?.querySelector('.recipe-info');return !!r?.querySelector('.recipe-name .recipe-out')&&i?.children.length===2&&!/^产出：/.test(r.querySelector('.recipe-mats')?.textContent||'')&&r.getBoundingClientRect().height<170;})()`);
     await check('craft标题与关闭不重叠 '+w,`(()=>{const t=document.querySelector('.work-title').getBoundingClientRect();
       const x=document.querySelector('.modal-x');if(!x)return false;const r=x.getBoundingClientRect();
       return !(t.right>r.left&&t.left<r.right&&t.bottom>r.top&&t.top<r.bottom);})()`);
@@ -72,8 +75,8 @@ async function main(){
       return r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1;})()`);
     await check('craft左侧独立滚动 '+w,`(()=>{const s=document.querySelector('.work-side');const o=getComputedStyle(s);
       return (o.overflowY==='auto'||o.overflowY==='scroll');})()`);
-    await check('craft关闭32与标题对齐 '+w,`(()=>{const x=document.querySelector('.modal-x');if(!x)return false;const r=x.getBoundingClientRect();
-      const t=document.querySelector('.work-title').getBoundingClientRect();return r.width===32&&r.height===32&&Math.abs((r.top+r.bottom-t.top-t.bottom)/2)<=3;})()`);
+    await check('craft关闭34与紧凑页签标题对齐 '+w,`(()=>{const x=document.querySelector('.modal-x');if(!x)return false;const r=x.getBoundingClientRect();
+      const t=document.querySelector('.work-title').getBoundingClientRect();return r.width===34&&r.height===34&&Math.abs((r.top+r.bottom-t.top-t.bottom)/2)<=3;})()`);
     await check('craft内容无水平溢出 '+w,`(()=>{const s=document.querySelector('.work-scroll');const o=getComputedStyle(s);
       return (o.overflowX==='auto'||o.overflowX==='scroll'||o.overflowX==='hidden')&&s.scrollWidth<=s.clientWidth+1;})()`);
     await check('craft无伪溢出 '+w,`(()=>{const m=document.querySelector('.modal-content.work-modal');
@@ -132,8 +135,8 @@ async function main(){
     await ev(`document.querySelector('.modal-x')?.click();`); await sleep(150);
     await tapSel('[data-nav="inv"]');
     await check('inv面板结构 '+w,`!!document.querySelector('.modal-content.work-modal .work-side') && !!document.querySelector('.modal-content.work-modal .work-scroll')`);
-    await check('inv关闭32与标题对齐 '+w,`(()=>{const x=document.querySelector('.modal-x');if(!x)return false;const r=x.getBoundingClientRect();
-      const t=document.querySelector('.work-title').getBoundingClientRect();return r.width===32&&r.height===32&&Math.abs((r.top+r.bottom-t.top-t.bottom)/2)<=3;})()`);
+    await check('inv关闭34与标题对齐 '+w,`(()=>{const x=document.querySelector('.modal-x');if(!x)return false;const r=x.getBoundingClientRect();
+      const t=document.querySelector('.work-title').getBoundingClientRect();return r.width===34&&r.height===34&&Math.abs((r.top+r.bottom-t.top-t.bottom)/2)<=3;})()`);
     await check('inv外框界内 '+w,`(()=>{const r=document.querySelector('.modal-content.work-modal').getBoundingClientRect();
       return r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1;})()`);
     await check('inv内容无水平溢出 '+w,`(()=>{const s=document.querySelector('.work-scroll');return s.scrollWidth<=s.clientWidth+1;})()`);
@@ -149,7 +152,7 @@ async function main(){
     assert.equal(snap0,snap1,'inv选分类后快照不变'); passed++; console.log('OK inv选分类后快照不变');
 
     // ---- EQUIP ----
-    await ev(`document.querySelector('[data-invequip="1"]').click();`); await sleep(450);
+    await ev(`document.querySelector('[data-player-panel="equip"]').click();`); await sleep(450);
     for(const tabId of ['p1','skill','attr']) {
       await ev(`document.querySelector('[data-equiptab="${tabId}"]').click();`); await sleep(450);
       await check('equip分类内容与边界 '+w+' '+tabId, `(()=>{
@@ -160,7 +163,17 @@ async function main(){
       if(tabId==='p1') {
         await ev(`for(const [id,q] of [['ironSword',2],['ironArmor',1],['furCoat',1],['hornAmulet',1]])if(Game.invCount(id)<q)Game.addItem(id,q-Game.invCount(id),true);Object.assign(Game.S().equipment,{weapon:'ironSword',weapon2:'ironSword',armor:'ironArmor',cloth:'furCoat',accessory:'hornAmulet'});Game.S().equipIdx={weapon:0,weapon2:1,armor:0,cloth:0,accessory:0};document.querySelector('[data-equiptab="p1"]').click();`);await sleep(350);
         await check('五装备位与合并工具神物及人物卡面 '+w,`(()=>{const rows=[...document.querySelectorAll('[data-equipped-slot]')],portrait=document.querySelector('.equip-portrait img'),r=portrait?.getBoundingClientRect();return rows.length===5&&document.querySelectorAll(".loadout-tools>.loadout-slot").length===4&&document.querySelectorAll(".loadout-relics>.loadout-slot").length===3&&r?.width>50&&r.height>70&&portrait.complete&&portrait.naturalWidth>0&&portrait.src.includes('/identities/')&&rows.every(e=>e.querySelector(".equip-dur")?.textContent.length>0);})()`);
-        await check('卸下紧贴名称且可点击 '+w,`(()=>{for(const b of document.querySelectorAll('[data-unequip-slot]')){if(!b.closest('.equip-val'))return false;const r=b.getBoundingClientRect(),v=b.closest(".equip-val").querySelector(".equip-txt").getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(r.left-v.right>6||r.width<30||r.height<28||!b.contains(hit))return false;}return true;})()`);
+        await check('更换与卸下独立相邻，各自可点 '+w,`(()=>{
+          const controls=[...document.querySelectorAll('[data-unequip-slot]')];
+          const rect=e=>e.getBoundingClientRect();
+          const clickable=e=>{const r=rect(e);return r.width>=44&&r.height>=44&&
+            e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));};
+          return controls.length>0&&controls.every(remove=>{
+            const swap=remove.previousElementSibling;
+            return swap?.matches('button[data-eqpick]')&&swap.dataset.eqpick===remove.dataset.unequipSlot&&
+              rect(remove).left-rect(swap).right<=6&&clickable(swap)&&clickable(remove);
+          });
+        })()`);
       }
       await shot(`equip-${w}x${h}-${tabId}.png`);
       if(tabId==='p1') {
@@ -172,25 +185,41 @@ async function main(){
     assert.equal(errors.length,0,'本轮视口无JS错误'); passed++; console.log('OK 视口 '+w+'x'+h+' 无JS错误')  ;
     await ev(`document.querySelector('.modal-x')?.click();`); await sleep(120);
     await tapSel('[data-nav="save"]');
-    await check('菜单网格不溢出且按钮可点 '+w, `(()=>{
-      const box=document.querySelector('.modal-content'),menu=box&&box.querySelector('.save-menu');if(!menu)return false;
-      const outer=box.getBoundingClientRect(),buttons=[...menu.querySelectorAll('button')];
-      return buttons.length===10 && !!menu.querySelector('[data-savemenu="adshop"]') && buttons.every(b=>{const r=b.getBoundingClientRect();return r.width>80&&r.height>=44&&r.left>=outer.left-1&&r.right<=outer.right+1&&r.bottom<=outer.bottom+1;});
+    await check('菜单各分组完整显示且按钮可点 '+w, `(()=>{
+      const box=document.querySelector('#modal.open [data-panel="savemenu"]');
+      if(!box)return false;
+      const outer=box.getBoundingClientRect(),buttons=[...box.querySelectorAll('[data-savemenu]')];
+      return box.querySelectorAll('.game-menu-group').length===3 && buttons.length===10 &&
+        !!box.querySelector('[data-savemenu="adshop"]') && buttons.every(b=>{
+          const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+          return r.width>80&&r.height>=44&&r.left>=outer.left-1&&r.right<=outer.right+1&&
+            r.top>=outer.top-1&&r.bottom<=outer.bottom+1&&b.contains(hit);
+        });
     })()`);
     await shot(`menu-${w}x${h}.png`);
     if (w===667) {
-      await ev(`document.querySelector('[data-savemenu="settings"]').click()`); await sleep(150);
+      await ev(`document.querySelector('[data-savemenu="settings"]').click()`);
+      await ev(`Promise.all(document.querySelector('#modal .modal-content').getAnimations().map(a=>a.finished))`);
       // ⚠️ 契约变更（2026-09-25）：设置里的「试听／停止首领曲」按作者要求删除。
       //     注意作者随后澄清过："boss 配乐不要移除啊，只是移除试听啊" ——
       //     删的只是这个**试听入口**（和 previewBoss），首领战本身照旧会切主题（见 ui.js 的 renderCombat）。
       //     所以这里只断言"设置里没有试听按钮"，不断言曲子本身。
       await check('首领战试听入口已按作者要求删除（曲子本身仍在）', `(()=>{const b=document.querySelector('[data-set="audio:boss-preview"]');return !b&&!document.querySelector('#modal').textContent.includes('试听');})()`);
-      await check('音乐/音效/环境音三个开关仍可点', `(()=>{const bs=['audio:music','audio:sfx','audio:amb'].map(k=>document.querySelector('[data-set="'+k+'"]'));return bs.every(b=>{if(!b)return false;const r=b.getBoundingClientRect();return r.width>40&&r.height>=44;});})()`);
+      await check('音乐/音效/环境音三个开关仍可点', `(async()=>{
+        const controls=['audio:music','audio:sfx','audio:amb'].map(key=>document.querySelector('[data-set="'+key+'"]'));
+        if (controls.some(button=>!button)) return false;
+        controls[0].closest('.help-item').scrollIntoView({block:'center',behavior:'instant'});
+        await new Promise(requestAnimationFrame);
+        return controls.every(button=>{
+          const r=button.getBoundingClientRect(), hit=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+          return r.width>40&&r.height>=44&&button.contains(hit);
+        });
+      })()`);
       assert.equal(errors.length,0,'设置页声音区无JS错误'); passed++;
     }
     await ev(`document.querySelector('.modal-x')?.click();`); await sleep(120);
   }
-  assert.ok(shots.length>=3,'已生成至少各面板三尺寸截图'); 
+  assert.ok(shots.length>=3,'已生成至少各面板三尺寸截图');
   assert.equal(errors.length,0,errors.join('\n'));
   console.log(`通过 ${passed} 项，失败 0 项\nRESULT:PASS`);
 }

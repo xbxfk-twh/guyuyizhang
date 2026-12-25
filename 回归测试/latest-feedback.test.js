@@ -1,4 +1,4 @@
-const fs=require('fs'),path=require('path');
+const fs=require('fs'),path=require('path'),assert=require('node:assert/strict');
 const base=path.resolve(__dirname,'../孤屿遗章-游戏 - 发布/js');
 const source=require('./helpers/runtime.js').logicFiles.map(f=>fs.readFileSync(path.join(base,f),'utf8')).join('\n');
 const store={};
@@ -110,11 +110,13 @@ try{
     const s=fresh(); s.day=2; s.furniture={bed1:true}; s.stats.hunger=90; s.stats.thirst=90;
     if(!/石斧|石镐/.test(G.currentObjective())) throw new Error(G.currentObjective());
   });
-  check('当前目标：有斧镐无工具台先提示工具台，工具台后有床才提示床',()=>{
+  check('当前目标：工具台之后先备料，再建一级瞭望台',()=>{
     const s=fresh(); s.day=2; s.furniture={}; s.stats.hunger=90; s.stats.thirst=90; s.inv.axeStone=1;
-    if(G.currentObjective().indexOf('工具台')<0) throw new Error(G.currentObjective());
-    s.furniture={wb1:true};
-    if(G.currentObjective().indexOf('草床')<0) throw new Error(G.currentObjective());
+    assert.match(G.currentObjective(), /^用 4 块木板和 4 块石头搭个工具台/);
+    s.furniture.wb1=true;
+    assert.match(G.currentObjective(), /^在制作页削木板、制木杆，给瞭望台备料/);
+    G.addItem('plank',8,true);
+    assert.match(G.currentObjective(), /^用木杆×8、木板×8、藤蔓×4 建一级瞭望台/);
   });
   console.log(`通过 ${count} 项，失败 0 项\nRESULT:PASS`);
 }catch(e){ console.error(e.stack); console.log('RESULT:FAIL'); process.exitCode=1; }

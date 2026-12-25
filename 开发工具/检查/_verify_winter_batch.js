@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* 2026-09-25 批次的界面复核：冬季弹窗（含"别和别的弹窗抢屏幕"）/ 石龛真三选一 /
    睡眠里的中毒流血 / 冬天河畔采雪。
 
@@ -14,7 +15,7 @@ const path = require('path');
 const http = require('http');
 const os = require('os');
 const CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ROOT = process.env.GUYU_GAME_ROOT || 'C:\\Users\\34297\\Desktop\\孤屿遗章\\孤屿遗章-游戏 - 发布';
+const ROOT = process.env.GUYU_GAME_ROOT || path.resolve(__dirname, '../..', '孤屿遗章-游戏 - 发布');
 const OUT = path.join(__dirname, '_out', 'winterbatch');
 const PORT = 9503;
 const PROFILE = path.join(os.tmpdir(), 'guyu_winter_' + process.pid);
@@ -33,7 +34,7 @@ const BOOT = `(async () => {
   const w = ms => new Promise(r => setTimeout(r, ms));
   for (let step = 0; step < 12 && !Game.S(); step++) {
     const cf = [...document.querySelectorAll('#modal [data-choice], #modal .modal-actions button')]
-      .find(x => /开始新游戏/.test(x.textContent));
+      .find(x => /开始新旅程/.test(x.textContent));
     if (cf) { cf.click(); await w(700); continue; }
     if (!document.querySelector('.identity')) { clk('#btn-new'); await w(700); continue; }
     document.querySelector('.identity').click(); await w(700);
@@ -128,7 +129,7 @@ const SIZES = [
       ck(s.n + '：关掉旧弹窗后，排队的「冬季来临」才弹出来', /冬季来临/.test(A.标题2), A.标题2);
       ck(s.n + '：弹窗落在第 46 天（入冬当天）', A.day === 46 && A.季节 === '冬', 'day=' + A.day + ' ' + A.季节);
       ck(s.n + '：正文教会玩家怎么过冬（采雪 + 烧雪水）',
-         /采雪/.test(A.正文) && /烧雪水/.test(A.正文) && /很难熬|漫长|变紧/.test(A.正文),
+         /采雪/.test(A.正文) && /烧雪水/.test(A.正文) && /河畔每天能采雪\s*3\s*次/.test(A.正文) && /2\s*份积雪和\s*1\s*份木材能烧出\s*1\s*份淡水/.test(A.正文),
          (A.正文 || '').replace(/\s+/g, ' ').slice(0, 70));
       ck(s.n + '：提醒条目齐全（≥4 条，覆盖采集/水/寒冷/中毒）', (A.条目 || []).length >= 4, (A.条目 || []).join(' / '));
       ck(s.n + '：有「去河畔采雪」按钮', A.有去采雪按钮 === true);
@@ -147,7 +148,7 @@ const SIZES = [
     const B = await ev(`(async () => {
       const w = ms => new Promise(r => setTimeout(r, ms));
       const S = Game.S(); S.relics = []; S.stats.spirit = 50;
-      Game.triggerShrine({ id:'re_shrine', once:1, text:'洞壁暗处，一扇被藤蔓掩埋的石龛微微发光，里面供着三件神物。' });
+      Game.triggerShrine({ id:'re_shrine', once:1, text:'你拨开洞壁上的藤蔓，发现一座发着微光的石龛，里面供着三件神物。' });
       await w(700);
       const 标题 = (document.querySelector('#modal .modal-title') || {}).textContent || '';
       const 按钮 = [...document.querySelectorAll('#modal [data-choice]')].map(b => b.textContent.trim());
@@ -215,8 +216,8 @@ const SIZES = [
       document.querySelector('#modal')?.classList.remove('open');
       const 按钮 = () => [...document.querySelectorAll('#scene-actions .action-btn')].find(b => /睡觉/.test(b.textContent));
       const 热点 = () => [...document.querySelectorAll('.hotspot')].find(h => /睡觉/.test(h.textContent));
-      // 先逼一次重绘并回到场景视图：#btn-backmap 在地图↔场景之间切换，点两下必然回场景且重画过
-      const bb = document.querySelector('#btn-backmap');
+      // 先逼一次重绘并回到场景视图：#nav [data-nav="map"] 在地图↔场景之间切换，点两下必然回场景且重画过
+      const bb = document.querySelector('#nav [data-nav="map"]');
       if (bb) { bb.click(); await w(600); bb.click(); await w(700); }
       let el = 按钮() || 热点();
       if (!el) {
@@ -224,7 +225,7 @@ const SIZES = [
         el = 按钮() || 热点();
       }
       for (let i = 0; i < 3 && !document.querySelector('.hotspot'); i++) {
-        document.querySelector('#btn-backmap')?.click(); await w(450);
+        document.querySelector('#nav [data-nav="map"]')?.click(); await w(450);
       }
       if (!el) {
         const room = [...document.querySelectorAll('.hotspot')].find(b => /进屋/.test(b.textContent));
@@ -250,7 +251,7 @@ const SIZES = [
     if (D.__err) { ck(s.n + '：睡眠面板可测', false, JSON.stringify(D)); }
     else {
       ck(s.n + '：睡眠面板提前警告"中毒/流血睡觉也掉血"',
-         (D.警告 || []).some(t => /中毒/.test(t) && /睡觉不会让它停/.test(t)), (D.警告 || []).join(' ‖ ').slice(0, 150));
+         (D.警告 || []).some(t => /中毒.*流血.*睡梦中掉血.*19 点生命/.test(t) && /解毒剂.*止血/.test(t)), (D.警告 || []).join(' ‖ ').slice(0, 150));
       ck(s.n + '：预报写明这一觉还要掉多少血（毒×3 + 流血×2 = 19）',
          D.预报 && D.预报.debuffHp === 19 && D.预报.poisonTicks === 3 && D.预报.bleedTicks === 2, JSON.stringify(D.预报));
       const exp = Math.min(D.hpMax, D.hp0 + (D.预报 ? D.预报.hp : 0)) - 19;

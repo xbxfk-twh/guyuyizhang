@@ -30,6 +30,7 @@ function sceneOf(id) { return SCENES.find(s => s.id === id); }
 function sceneUnlocked(id) {
     const sc = sceneOf(id);
     if (!sc) return false;
+    if (id==='shore' && gameState.run.chapter3?.arrived) return true;
     if (gameState.run.buildings.watch < sc.unlockWatch) return false;
     if (sc.needBoat) {
       const rank = { none:0, raft:1, boat:2, ship:3, ocean:4 };
@@ -41,10 +42,10 @@ function sceneUnlocked(id) {
 
 function canTravel(id) {
     if (id === 'atlantis') {
-      if (!hasItem('seachart') && !(gameState.run.atlantis && gameState.run.atlantis.unlocked)) return { ok:false, reason:'还没有通往亚克兰蒂斯的路——需要海图，或完成「秘辛」祭坛仪式。' };
-      if (!['diveSuit','diveSuit2'].includes(gameState.run.equipment.cloth)) return { ok:false, reason:'需要先穿「潜水服」（衣物栏）才能潜入海底。' };
+      if (!hasItem('seachart') && !(gameState.run.atlantis && gameState.run.atlantis.unlocked)) return { ok:false, reason:'去亚克兰蒂斯，先到盐镇酒馆买张海图，或在山顶祭坛完成仪式。' };
+      if (!['diveSuit','diveSuit2'].includes(gameState.run.equipment.cloth)) return { ok:false, reason:'下潜前，先在衣物栏穿上潜水服。' };
       const o2 = (gameState.run.toolkit||[]).includes('diveMask') || hasItem('diveMask') || hasRelic('atlantisSeed');
-      if (!o2) return { ok:false, reason:'海底太深，需要「氧气罩」（工具栏）或神物「亚特兰蒂斯之种」。' };
+      if (!o2) return { ok:false, reason:'氧气罩放背包或工具栏都行。想用「亚特兰蒂斯之种」代替它，得先装进神物栏。' };
       return { ok:true };
     }
     if (!sceneUnlocked(id)) {
@@ -63,7 +64,7 @@ function canTravel(id) {
 function atlantisTeleport(dir) {
     const previousTemp = temperatureInfo();
     if (dir === 'to') {
-      if (gameState.run.flags.ended_C && !(gameState.run.atlantis && gameState.run.atlantis.stoneActive)) { log('山顶的传送石还没被激活——先回山顶，用三块石板解出它的符文。', 'warn'); return { ok:false }; }
+      if (gameState.run.flags.ended_C && !(gameState.run.atlantis && gameState.run.atlantis.stoneActive)) { log('回山顶，用三块石板解开符文，传送石才能用。', 'warn'); return { ok:false }; }
       const chk = canTravel('atlantis');
       if (!chk.ok) { log(chk.reason, 'warn'); return { ok:false, reason:chk.reason }; }
       gameState.run.scene = 'atlantis'; gameState.run.zone = 'habitat'; temperatureEntered(previousTemp);
@@ -79,7 +80,7 @@ function activatePortal() {
     if (!gameState.run.atlantis) gameState.run.atlantis = { unlocked:1, visited:0, camp:{ furniture:{}, buildings:{} }, quest:0 };
     gameState.run.atlantis.unlocked = 1; gameState.run.atlantis.stoneActive = 1;
     if (invCount('slate') >= 3) removeItem('slate', 3);
-    log('三块石板严丝合缝地拼合起来——传送石轰然亮起！从此营地与亚克兰蒂斯之间，一步之遥。', 'good');
+    log('三块石板刚拼好，传送石就亮了。以后在营地和亚克兰蒂斯之间来回，用它就行。', 'good');
     diaryAdd('石板的秘密解开了，传送石亮了。');
     change();
     return { ok:true };
@@ -117,9 +118,10 @@ function travelCost(id) {
   }
 
 function zoneSwimCost(from, to) {
+    if (RefugeRules.isZone(from) || RefugeRules.isZone(to)) return deps.refuge.route(from,to) || {time:0,energy:0};
     const A = ATLANTIS_MAP_ARROWS[from], B = ATLANTIS_MAP_ARROWS[to];
     let t = (A && B) ? Math.max(15, Math.round(Math.hypot(A.x - B.x, A.y - B.y) * 2.4)) : 30;
-    let ec = Math.max(5, Math.round(t / 15) * 5);
+    let ec = Math.max(5, Math.ceil(t / 6));
     const thruster = gameState.run.equipment.accessory === 'thruster';
     if (thruster) { t = Math.max(8, Math.round(t / 2)); ec = Math.max(3, Math.round(ec / 2)); }
     return { time: t, energy: Math.ceil(staminaCost(ec)*loadPenalty().multiplier), thruster };
@@ -145,27 +147,26 @@ function rollTravelAmbush(id, force) {
     if (!force && !chance(roadAmbushChance(danger) * ((id === 'sea' || gameState.run.scene === 'sea') ? 1 : lanternRiskMul()))) return false;
     const pool = roadAmbushPool(danger);
     if (!pool.length) return false;
-    const eid = pool[Math.floor(Math.random() * pool.length)];
+    const eid = pool[Math.floor(deps.rng.random() * pool.length)];
     const en = ENEMIES[eid];
     const isWolf = eid === 'wolf';
-    gameState.run._roadAmbush = { id, enemy: eid };
-    const where = isWolf ? '前方的石堆后传来低沉的呼噜声——一条狼压着身子绕了出来' : '灌木丛轰然裂开，一头洞穴熊立起身子，比你高出一个头';
+    const run = gameState.run, ambush = { id, enemy: eid };
+    run._roadAmbush = ambush;
+    const where = isWolf ? '石堆后传来一阵低吼。一头狼伏低身子，慢慢绕了出来' : '灌木丛里一阵乱响，一头洞穴熊钻了出来。它一站起来，足足比你高出一头';
     showOverlay({ title: isWolf ? '路被狼拦住了' : '路被熊拦住了',
       text: `${where}，挡住了去${sc.name}的路。`,
       choices: [
         { label:'迎战', hint:'打倒它才能过去', ok:() => {
-          gameState.run._onFightWin = () => {
-            const pend = gameState.run._roadAmbush;
-            gameState.run._roadAmbush = null;
-            if (pend && pend.id === id) { log(`${en.name}倒下了，路通了。`, 'good'); arriveAt(id); }
-          };
+          if (gameState.run !== run || run.combat || run._roadAmbush !== ambush || run.death || run.ending) return;
+          run._roadAmbush = null;
           log(`${en.name}朝你扑了过来！`, 'danger');
-          startFight(en, true);
+          startFight(en, true, null, {roadDestination:id});
         } },
-        { label:'退回去', hint:'这次没走成，体力与时间照常消耗', ok:() => {
-          gameState.run._roadAmbush = null;
+        { label:'退回去', hint:'退回原地再花 15 分钟，赶路消耗的体力不返还', ok:() => {
+          if (gameState.run !== run || run._roadAmbush !== ambush) return;
+          run._roadAmbush = null;
           addMin(15);
-          log(`你慢慢后退，绕开了${en.name}——这一趟白跑了。`, 'warn');
+          log(`你慢慢后退，绕开了${en.name}，退回了出发的地方。`, 'warn');
           change();
         } },
       ] });
@@ -178,7 +179,7 @@ function travel(id) {
     if (!chk.ok) { log(chk.reason, 'warn'); return; }
     const sc = sceneOf(id);
     const { time: t, energy: energyCost } = travelCost(id);
-    if (gameState.run.stats.stamina < energyCost) { log('你太累了，走不动这么远。休息一下。', 'warn'); return; }
+    if (gameState.run.stats.stamina < energyCost) { log('这段路太远了。先歇一会儿，等体力恢复再走吧。', 'warn'); return; }
     gameState.run.stats.stamina -= energyCost;
     log(`你向${sc.name}出发（${t} 分钟）。`, 'sys');
     if (sc.travelFrom) log(sc.travelFrom);
@@ -188,17 +189,12 @@ function travel(id) {
     addMin(t);
     // ⚠️ 拦路判定必须在"真正落地"之前：玩家选"退回"时就该留在原地，不该先到再退
     if (gameState.run.death || gameState.run.ending) return;
-    if(gameState.run.difficulty==='nightmare') {
-      const previous=temperatureInfo(),from=gameState.run.scene,fromZone=gameState.run.zone;
-      gameState.run.scene=id;gameState.run.zone=id==='atlantis'?'habitat':null;
-      if(nightmareEncounter('move')){temperatureEntered(previous);change();return;}
-      gameState.run.scene=from;gameState.run.zone=fromZone;
-    }
+    if(nightmareEncounter('move',{},{scene:id,zone:id==='atlantis'?'habitat':null,arrive:()=>arriveAt(id,true)}))return;
     if (rollTravelAmbush(id)) { change(); return; }
     arriveAt(id);
   }
 
-function arriveAt(id) {
+function arriveAt(id,intercepted=false) {
     const sc = sceneOf(id);
     const previousTemp = temperatureInfo();
     gameState.run.scene = id; gameState.run.zone = (id === 'atlantis') ? 'habitat' : null;   // 海底默认落在礁石栖息地
@@ -213,18 +209,17 @@ function arriveAt(id) {
     //    sc.points 是空数组 —— 用错取数这条提醒永远不会触发（我第一版就写错了）。
     const darkPts = (pointsOf() || []).filter(p => p.needLight && lightLevel() < p.needLight);
     if (darkPts.length) {
-      log(`这一带太暗，你只能看清轮廓——有 ${darkPts.length} 处得换上更强的照明才能探索（点位是暗的）。`, 'warn');
+      log(`这里光线太暗，还有 ${darkPts.length} 处看不清。换盏更亮的灯再来吧。`, 'warn');
     }
     // 凑齐结局 C 的材料回到山顶：明确告诉玩家下一步（祭坛热点会重新亮起）
     if (id === 'peak' && !gameState.run.flags.ended_C && hasItem('relic') && invCount('slate') >= 3 && hasItem('dragonbone')) {
-      log('祭坛的凹槽与三块石板严丝合缝——去点山顶的「祭坛 · 举行仪式」（或右下角的「祭坛仪式」按钮）。', 'good');
+      log('三块石板正好能嵌进凹槽。点山顶的祭坛，就能举行仪式。', 'good');
     }
     // 仪式做完、传送石还没激活：明确告诉玩家"下一步在哪、点什么"（很多人以为仪式做完就没事了）
     if (id === 'peak' && gameState.run.flags.ended_C && !(gameState.run.atlantis && gameState.run.atlantis.stoneActive)) {
-      log('山顶的传送石已经浮现——点右上角的「传送石 · 需解密」，把三块石板拼上去解开符文。', 'good');
+      log('山顶出现了传送石。点一下传送石，用三块石板解开符文。', 'good');
     }
-    const trapFired = false;   // 陷阱已并入"每日晨报"（collectDailyReport），到草地不再单独结算
-    if (!trapFired && chance(0.1)) triggerRandomEvent(id);
+    if (!intercepted && chance(0.1) && !Fieldwork.quietOpening(gameState.run,id)) triggerRandomEvent(id);
     change();
   }
 
@@ -241,7 +236,7 @@ function sceneDesc(sc) {
 function setZone(z) {
     const sc = sceneOf(gameState.run.scene);
     if (!sc.zones || !sc.zones[z]) return;
-    if (sc.id === 'shore' && z === 'ruins' && gameState.run.buildings.watch < 3) { log('遗迹的方向被海雾锁住。三级瞭望台也许能看清路。', 'warn'); return; }
+    if (sc.id === 'shore' && z === 'ruins' && gameState.run.buildings.watch < 3) { log('海雾挡住了去遗迹的路。把瞭望台升到三级，再试着找找。', 'warn'); return; }
     if (sc.id === 'shore' && z === 'saltTown' && !sceneUnlocked('shore')) { log('你还没有能渡海的船。', 'warn'); return; }
     if (sc.id === 'sea' && z === 'cove' && gameState.run.buildings.watch < 2) { log('沉船湾被礁石遮挡，你找不到入口。', 'warn'); return; }
     // ⛔ 照明不够**直接进不去**（作者 2026-09-22）：以前能游进去，到了才发现整片区域的点位全是暗的 ——
@@ -255,6 +250,22 @@ function setZone(z) {
     }
     // 亚特兰蒂斯：区域之间移动要游过去，消耗时间与体力
     const fromZone = gameState.run.zone;
+    const refugeTrip = sc.id==='atlantis' && (RefugeRules.isZone(fromZone) || RefugeRules.isZone(z));
+    if (refugeTrip && fromZone !== z) {
+      const reason=deps.refuge.routeReason(fromZone,z);
+      if (reason) {log(reason,'warn');return;}
+      const {time,energy,emergency}=deps.refuge.route(fromZone,z);
+      if (gameState.run.stats.stamina < energy) {log('体力不足，歇一歇再走。','warn');return;}
+      gameState.run.stats.stamina-=energy;
+      if (time>0) addMin(time);
+      if (gameState.run.death || gameState.run.ending) return;
+      gameState.run.zone=z;
+      log(emergency?'你扶着岩壁慢慢撤回了安全的路段。':'你来到'+sc.zones[z].name+'。');
+      change();
+      if(!emergency&&time>0&&nightmareEncounter('move'))return;
+      deps.refuge.encounter(fromZone,z);
+      return;
+    }
     let swam = false;
     if (sc.id === 'atlantis' && gameState.run.zone && gameState.run.zone !== z) {
       const c = zoneSwimCost(gameState.run.zone, z);
@@ -262,27 +273,28 @@ function setZone(z) {
       if (gameState.run.stats.stamina < ec) { log('你筋疲力尽，游不动了，先回礁石栖息地歇歇。', 'warn'); return; }
       gameState.run.stats.stamina -= ec;
       addMin(t);
+      if(gameState.run.death||gameState.run.ending||gameState.run.combat)return;
       log(`你在海底游了 ${t} 分钟（消耗体力 ${ec}）${c.thruster ? '——推进器让消耗减半' : ''}。`, 'sys');
       swam = true;
     }
     const previousTemp = temperatureInfo();
     gameState.run.zone = z;
+    CompanionRules.visit(gameState.run);
     autoStoreWarehouse();
     temperatureEntered(previousTemp);
     gameState.run.tempActiveUntil = (gameState.run.tick || 0) + 30;
     log(`你来到${sc.zones[z].name}。`);
     if (sc.zones[z].desc) log(sc.zones[z].desc);
     change();
-    // 深海区移动：40% 被随机海底怪物拦截。
-    // 关键：移动（时间/体力/区域）已经结算完毕，战斗不会取消或重来这次移动。
     if (fromZone !== z && nightmareEncounter('move')) return;
-    if (swam && !gameState.run.combat && typeof ATLANTIS_DEEP_ZONES !== 'undefined' && (ATLANTIS_DEEP_ZONES.includes(z) || ATLANTIS_DEEP_ZONES.includes(fromZone))) {
-      if (chance(0.4)) {
-        const pool = ['deepGuard','tentacle','mechGuard'].filter(k => ENEMIES[k]);
-        const en = ENEMIES[pool[Math.floor(Math.random() * pool.length)]];
-        log(`深水里一道影子直冲你而来——${en.name}拦住了去路！`, 'danger');
-        startFight(en);
-      }
+    const encounter = swam && (ATLANTIS_SWIM_ENCOUNTERS[z] || ATLANTIS_SWIM_ENCOUNTERS[fromZone]);
+    if (encounter && !gameState.run.combat && chance(encounter.chance)) {
+      let roll = deps.rng.random();
+      const id = encounter.enemies.find(([, weight]) => (roll -= weight) < 0)?.[0]
+        || encounter.enemies.at(-1)[0];
+      const enemy = ENEMIES[id];
+      log(`深水里一道影子直冲你而来——${enemy.name}拦住了去路！`, 'danger');
+      startFight(enemy);
     }
     // ⚠️ 分区随机事件必须在这里掷（数值平衡 P1-4 的通用修法）。
     //    抵达场景那一步（arriveAt）会把 S.zone 重置成 null，所以带 `cond:{zone:...}` 的事件

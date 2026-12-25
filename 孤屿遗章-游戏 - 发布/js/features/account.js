@@ -27,10 +27,38 @@ function unlockIdentity(id) {
     return persistPair(gameState.run ? JSON.parse(JSON.stringify(gameState.run)) : null,meta,false);
   }
 
+function transferOwner() {
+    const current=metaState(),key='guyuyizhang_transfer_owner',valid=id=>/^[a-f0-9]{32}$/.test(id||'');
+    if(valid(current.transferOwner))return current.transferOwner;
+    let id;try{id=deps.storage.getItem(key);}catch(e){}
+    if(!valid(id)){
+      const bytes=new Uint8Array(16);globalThis.crypto.getRandomValues(bytes);
+      id=Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('');
+    }
+    // 身份随下次正常账号保存持久化；小键尽力保存。本地写满时仍能抢救进度，
+    // 不为生成取件码先写整档，也不触发存储失败弹窗的递归。
+    current.transferOwner=id;try{deps.storage.setItem(key,id);}catch(e){}
+    return id;
+  }
+
 function preserveMetaGrowth(incoming, local) {
+    if(local.transferOwner)incoming.transferOwner=local.transferOwner;
+    if(local.noticeRead){
+      NotificationRules.migrate(incoming);
+      incoming.noticeRead.apkDownload=!!(incoming.noticeRead.apkDownload||local.noticeRead.apkDownload);
+      for(const [tab,ids] of Object.entries(local.noticeRead.collection||{})){
+        incoming.noticeRead.collection=incoming.noticeRead.collection||{};
+        incoming.noticeRead.collection[tab]=[...new Set([...(incoming.noticeRead.collection[tab]||[]),...ids])];
+      }
+    }
     incoming.challengeUnlocked = !!(incoming.challengeUnlocked || local.challengeUnlocked);
     incoming.nodes = incoming.nodes || {};
     let retainedUpgrade = false;
+    for (const [key,owned] of Object.entries(local.skins || {})) {
+      if (!owned || incoming.skins?.[key]) continue;
+      (incoming.skins ||= {})[key]=owned;
+      if (['armory','card','accent'].includes(key) && !local.adWallet?.['skin:'+key]) retainedUpgrade=true;
+    }
     for (const id of PAID_IDENTITIES) if ((local.identityUnlocks || {})[id]) {
       incoming.identityUnlocks=incoming.identityUnlocks || {};
       if (!incoming.identityUnlocks[id]) retainedUpgrade=true;
@@ -46,13 +74,13 @@ function preserveMetaGrowth(incoming, local) {
     for (const key of ['runs','totalSoul']) incoming[key] = Math.max(Number(incoming[key]) || 0,Number(local[key]) || 0);
   }
 
-function metaLoad(){return deps.repository.metaLoad();}
+function metaLoad(){return deps.saves.metaLoad();}
 
-function metaSave(){return deps.repository.metaSave();}
+function metaSave(){return deps.saves.metaSave();}
 
-function metaReload(){return deps.repository.metaReload();}
+function metaReload(){return deps.saves.metaReload();}
 
-function cloudStatus() { return typeof window!=='undefined'&&window.GuyuSaveBridge ? window.GuyuSaveBridge.status() : {supported:false,msg:'本地存档已启用；请导出存档码作设备外备份。',at:0,applied:0,uuid:null,diag:'local-only',pending:false}; }
+function cloudStatus() { return typeof window!=='undefined'&&window.GuyuSaveBridge ? window.GuyuSaveBridge.status() : {supported:false,msg:'本地存档已启用；换设备请生成取件码，并在10分钟内导入。',at:0,applied:0,uuid:null,diag:'local-only',pending:false}; }
 
 function cloudPush() { return typeof window!=='undefined'&&window.GuyuSaveBridge ? window.GuyuSaveBridge.schedule() : false; }
 
@@ -69,7 +97,7 @@ function inspectCode(code) {
 function exportCode() {
     try {
       if (!gameState.profile) metaLoad();
-      const current = gameState.run ? JSON.parse(JSON.stringify(gameState.run)) : JSON.parse(localStorage.getItem('guyuyizhang_save') || 'null');
+      const current = gameState.run ? JSON.parse(JSON.stringify(gameState.run)) : JSON.parse(deps.saves.storage.getItem('guyuyizhang_save') || 'null');
       if (current) { delete current._snap; delete current._dirty; delete current._savedAt; }
       const payload = { v: 1, t: (typeof window !== 'undefined' && window.BUILD_VER) || '', meta: gameState.profile, save:current };
       return SaveCodec.encode(payload);
@@ -84,8 +112,9 @@ function importCode(code) {
       const nextM = JSON.parse(JSON.stringify(data.meta));
       // 导入旧三槽码时保留本机已付费解锁的第四槽及其内容，避免降级吞档。
       const localM = metaState();
-      preserveMetaGrowth(nextM,localM);
+      // 先合并备份后发生的收支，再应用永久成长的余额上限，避免重复扣款。
       mergeLotteryHistory(nextM,localM);
+      preserveMetaGrowth(nextM,localM);
       if (localM.extraSlotUnlocked || (localM.slots || []).length >= 4) {
         nextM.extraSlotUnlocked = 1;
         if (!Array.isArray(nextM.slots)) nextM.slots = [null, null, null];
@@ -118,10 +147,10 @@ function redeemCode(code) {
     // 传奇难度：不给物资（和邮箱领取同一道门槛）。
     // ⚠️ 这里**不消耗兑换码**——换低难度还能兑，不惩罚玩家。
     if (gameState.run && gameState.run.difficulty === 'legend' && (g.soul || g.item || g.relic || g.adCoins || (g.mails && g.mails.length))) {
-      return { ok:false, reason:'传奇模式下不能兑换物资（物品 / 神物 / 魂点）。兑换码没有消耗掉——换一个低难度开局再来兑换。', legendBlock:true };
+      return { ok:false, reason:'传奇模式下不能兑换物资。换个难度再用，码还有效。', legendBlock:true };
     }
     const meta=JSON.parse(JSON.stringify(m));
-    (g.mails || [g]).forEach((gift,i)=>meta.mailbox.push({ soul:gift.soul || 0, ...(gift.adCoins ? {adCoins:gift.adCoins} : {}), item:gift.item || null, qty:gift.qty || 1, relic:gift.relic || null, code:c, shopReceipt:`redeem:${c}:${i}` }));
+    (g.mails || [g]).forEach((gift,i)=>meta.mailbox.push({ soul:gift.soul || 0, ...(gift.adCoins ? {adCoins:gift.adCoins} : {}), item:gift.item || null, qty:gift.qty || 1, relic:gift.relic || null, code:c, shopReceipt:gift.receipt || `redeem:${c}:${i}` }));
     meta.redeemed[c]=1;
     const result=persistPair(gameState.run,meta,false);if(!result.ok)return result;
     return { ok:true, msg: g.adCoins ? `兑换成功：${g.soul ? g.soul+' 魂点 + ' : ''}${g.adCoins} ${adCurrencyName()}已放入邮箱。` : g.mails ? '兑换成功：魂点和命名牌已分别放入邮箱。' : g.relic ? `获得神物【${RELICS[g.relic].name}】（已存入邮箱）`
@@ -133,7 +162,7 @@ const remoteRedeemBusy = new Set();
 async function redeemOnlineCode(code) {
     if (remoteRedeemBusy.has(code)) return {ok:false,reason:'正在兑换，请稍候'};
     if (metaState().redeemed[code]) return {ok:false,reason:'这个兑换码你已经用过了'};
-    if (gameState.run && gameState.run.difficulty === 'legend') return {ok:false,reason:'传奇模式下不能兑换物资，兑换码没有消耗',legendBlock:true};
+    if (gameState.run && gameState.run.difficulty === 'legend') return {ok:false,reason:'传奇难度不能兑换物资。换个难度再用，码还有效。',legendBlock:true};
     remoteRedeemBusy.add(code);
     try {
       let owner = (metaState().remoteRedeemOwners || {})[code];
@@ -158,9 +187,9 @@ async function redeemOnlineCode(code) {
       if (!(meta.adDelivered || {})[data.receipt] && !meta.mailbox.some(x=>x.shopReceipt===data.receipt)) meta.mailbox.push({soul:gift.soul,adCoins:gift.adCoins,...(itemGift?{item:gift.item,qty:gift.qty}:{qty:1}),code,shopReceipt:data.receipt});
       meta.redeemed[code]=1;
       const result = persistPair(gameState.run,meta,false);
-      if (!result.ok) return {ok:false,reason:'奖励暂未保存，请保留兑换码并重试；不会再次消耗兑换码'};
+      if (!result.ok) return {ok:false,reason:'奖励还没存好，保留原码再试一次就行。'};
       const rewards = [gift.soul ? `${gift.soul} 魂点` : '',gift.adCoins ? `${gift.adCoins} ${adCurrencyName()}` : '',itemGift ? `${ITEMS[gift.item].name}×${gift.qty}` : ''].filter(Boolean).join(' + ');
-      return {ok:true,msg:`兑换成功：${rewards}已放入邮箱。`};
+      return {ok:true,msg:`${rewards}已送到邮箱。`};
     } catch (error) {
       const reason = error?.redeemError==='timeout' ? '兑换连接超时，请保留兑换码并重试（TIMEOUT）'
         : error?.redeemError==='unsupported' ? '当前环境不支持联网兑换，请更新客户端（NO_TRANSPORT）'
@@ -210,14 +239,14 @@ let _lastSettle = null;
 
 function longActWarn(minutes, what, retry) {
     const total = Math.max(0, Math.round(minutes || 0));
-    if (total <= 300 || deps.craftBatchConfirmed) return false;
+    if (total <= 300 || deps.activity.craftBatchConfirmed) return false;
     const hrs = (total / 60).toFixed(1);
     showOverlay({
-      title: '⚠ 这活儿要花很久',
-      text: `「${what}」大约要花 ${hrs} 小时——这段时间饱食和水分会一直掉，饿着肚子硬干会出事（已经有人这么做把自己做没了）。\n\n要不要先吃点东西、喝口水再来？`,
+      title: '先吃点东西吗？',
+      text: `${what}大概要花 ${hrs} 小时。干活时，饱食和水分会一直掉。`,
       choices: [
-        { label:`仍然开工（${hrs} 小时）`, hint:'我知道风险', ok: () => { deps.craftBatchConfirmed = true; try { if (typeof retry === 'function') retry(); } finally { deps.craftBatchConfirmed = false; } } },
-        { label:'再想想', hint:'先去吃东西 / 喝水', ok: () => { log('你把材料先放下，打算准备准备再动手。', 'sys'); } },
+        { label:'现在开工', ok: () => { deps.activity.craftBatchConfirmed = true; try { if (typeof retry === 'function') retry(); } finally { deps.activity.craftBatchConfirmed = false; } } },
+        { label:'等会儿再做', ok: () => log('先把材料收好。','sys') },
       ],
     });
     return true;
@@ -229,6 +258,15 @@ function reviveToday() {
     const info = reviveInfo();
     if (!info.ok) { log(info.reason, 'warn'); return info; }
     const next = JSON.parse(JSON.stringify(info.state));
+    const point = gameState.run.dawnCheckpoint;
+    if (Number.isSafeInteger(point?.diaryLength) && point.diaryLength >= 0 && !next.diary) {
+      next.diary = gameState.run.diary.slice(0,point.diaryLength);
+      next.log = gameState.run.log.filter(entry => {
+        const match = /^第(\d+)天 (\d+):(\d+)$/.exec(entry.t);
+        return match && (+match[1] < next.day ||
+          (+match[1] === next.day && +match[2]*60 + +match[3] < next.minute));
+      });
+    }
     next._rev = gameState.run._rev; next._runId = gameState.run._runId; next._fromBackup = gameState.run._fromBackup; next._fromBackupSlot = gameState.run._fromBackupSlot;
     next.dawnCheckpoint = gameState.run.dawnCheckpoint || {version:1,state:JSON.parse(JSON.stringify(info.state))};
     next._snap = {day:JSON.parse(JSON.stringify(info.state))};
@@ -300,7 +338,7 @@ function metaSettle() {
     _lastSettle = { gain, soul: meta.soul };
     return _lastSettle;
   }
-    return Object.freeze({identityUnlocked,unlockIdentity,preserveMetaGrowth,metaLoad,metaSave,metaReload,cloudStatus,cloudPush,cloudInit,readSaveCode,inspectCode,exportCode,importCode,redeemCode,redeemOnlineCode,metaNum,metaAllowed,metaBonus,metaBuy,longActWarn,metaLast,reviveToday,ensureRunId,legacySlotSettled,rememberSettledRun,metaSettle});
+    return Object.freeze({identityUnlocked,unlockIdentity,transferOwner,preserveMetaGrowth,metaLoad,metaSave,metaReload,cloudStatus,cloudPush,cloudInit,readSaveCode,inspectCode,exportCode,importCode,redeemCode,redeemOnlineCode,metaNum,metaAllowed,metaBonus,metaBuy,longActWarn,metaLast,reviveToday,ensureRunId,legacySlotSettled,rememberSettledRun,metaSettle});
   }
   return Object.freeze({create});
 })();

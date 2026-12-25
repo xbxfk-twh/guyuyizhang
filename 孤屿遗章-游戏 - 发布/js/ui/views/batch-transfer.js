@@ -11,7 +11,7 @@ function batchnModal(cfg) {
     // 数量条 + 快捷 + 确定，没有单独的「全部」按钮。**汇率固定**，不参与行情折扣。
     if (cfg.kind === 'exchange') {
       const coin = cfg.dir === 'coin';
-      const max = coin ? Math.max(1, Game.invCount('coin')) : Math.max(1, Math.floor(Game.invCount('beibi') / Game.SHELL_PER_COIN));
+      const max = coin ? Math.max(1, Game.invCount('coin')) : Math.max(1, Math.floor(Game.tradeFunds() / Game.SHELL_PER_COIN));
       const rate = coin ? `1 金币 → ${Game.SHELL_FOR_COIN} 贝壳` : `${Game.SHELL_PER_COIN} 贝壳 → 1 金币`;
       const 得 = (n) => coin ? `${n * Game.SHELL_FOR_COIN} 贝壳` : `${n} 金币`;
       cfg._unit = 0;

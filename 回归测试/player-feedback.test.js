@@ -69,7 +69,7 @@ try {
   G.startFight({ id:'accessoryDummy', name:'测试敌人', hp:99999, atk:80, def:0, spd:99, traits:[], drops:[] }, true);
   s.combat.dist = 0;
   const random0 = Math.random; Math.random = () => 0.99;
-  try { for (let n=0; n<20 && G.invCount('shellAmulet'); n++) { s.stats.hp=9999; s.stats.stamina=999; G.fightAction('defend'); } }
+  try { for (let n=0; n<20 && G.invCount('shellAmulet'); n++) { s.stats.hp=9999; s.stats.stamina=999; G.fightAction('attack'); } }
   finally { Math.random = random0; }
   ok(!G.invCount('shellAmulet') && s.equipment.accessory === null, '饰品受伤后消耗耐久，损坏后卸下且不误装备武器');
   G.newGame('fisher', 'normal'); s = G.S(); s.tut = null; s.flags.wolfRaidPending = 1;

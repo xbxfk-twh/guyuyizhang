@@ -57,7 +57,7 @@ function storeDivineBow() {
     meta.mailbox.push({item:'divineBow',qty:1,divineBow:true,dur,title:'限定 · 神弓',date:''});
     const result = persistPair(next,meta,false);
     if(!result.ok) return result;
-    log(`你把神弓收进邮箱（剩余耐久 ${dur}）——它会在下一局等你。`, 'good');change();
+    log(`神弓已存进邮箱（剩余耐久 ${dur}）。下一局可以从邮箱取出。`, 'good');change();
     return {ok:true,dur};
   }
 
@@ -83,7 +83,7 @@ function syncPatchNotes() {
 
 function mailboxList() {
     syncPatchNotes();
-    return (metaState().mailbox || []).map((x,i) => ({ i, soul: x.soul || 0, adCoins:x.adCoins || 0, item: x.item || null, qty: x.qty || 1,
+    return (metaState().mailbox || []).map((x,i) => ({ i, fromCode:!!x.code, soul: x.soul || 0, adCoins:x.adCoins || 0, item: x.item || null, qty: x.qty || 1,
       divineBow: x.divineBow || false, dur: x.dur,      // 神弓：把耐久透出来，UI 才能显示"剩余耐久 N"
       relic: x.relic || null, notice: x.notice || null, title: x.title || '', body: x.body || '', date: x.date || '' }));
   }
@@ -96,7 +96,7 @@ function claimMailbox(i) {
     if(gameState.run && gameState.run.difficulty === 'legend' && mailIsSupply(g)) return {ok:false,reason:'传奇模式下不能领取物资邮件，邮件会保留。',legendBlock:true};
     if((g.item || g.relic) && (!gameState.run || gameState.run.death || gameState.run.ending)) return {ok:false,reason:'请先进入一局存活的游戏再领取，邮件会保留。'};
     if(g.item && (!ITEMS[g.item] || !fitsInBag({[g.item]:g.qty || 1}))) return {ok:false,reason:'背包装不下，邮件已保留。'};
-    if(g.relic && g.shopReceipt && (gameState.run.relics || []).includes(g.relic)) return {ok:false,reason:'本局已拥有该神物，邮件会保留供其他局领取。'};
+    if(g.relic && g.shopReceipt && (gameState.run.relics || []).includes(g.relic)) return {ok:false,reason:'这一局已经有这件神物了。邮件会留着，下次开局还能领。'};
     let next=gameState.run ? JSON.parse(JSON.stringify(gameState.run)) : null, meta=JSON.parse(JSON.stringify(m));
     const failure=gameState.preview(next,meta,()=>{
       if(g.relic) { next.relics=next.relics || [];if(!next.relics.includes(g.relic)) next.relics.push(g.relic); }
@@ -113,7 +113,7 @@ function claimMailbox(i) {
     if(failure)return failure;
     const result=persistPair(next,meta,false);if(!result.ok)return result;
     if(gameState.run) change();
-    return {ok:true,msg:g.notice ? '公告已读' : g.adCoins ? `领取了 ${g.soul || 0} 魂点 + ${g.adCoins} 星之点` : g.relic ? `领取了神物【${RELICS[g.relic].name}】` : g.item ? `领取了 ${ITEMS[g.item].name}×${g.qty||1}` : `领取了 ${g.soul} 魂点`};
+    return {ok:true,msg:g.notice ? '公告已读' : g.adCoins ? `领到了 ${g.soul ? g.soul+' 魂点 + ' : ''}${g.adCoins} 星之点` : g.relic ? `领取了神物【${RELICS[g.relic].name}】` : g.item ? `领取了 ${ITEMS[g.item].name}×${g.qty||1}` : `领取了 ${g.soul} 魂点`};
   }
 
 function mailboxCount() { return (metaState().mailbox || []).length; }

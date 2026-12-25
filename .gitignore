@@ -75,3 +75,12 @@ node_modules/
 private*.json
 signing.properties
 *.log
+
+# 两个客户端实际使用的六段结局短片。其他影片、录屏和安装包不入库。
+!孤屿遗章-游戏 - 发布/assets/endfilms/*.mp4
+!电脑版/孤屿遗章-游戏 - 发布/assets/endfilms/*.mp4
+电脑版/回归测试/_out/
+电脑版/开发工具/检查/_out/
+电脑版/开发工具/检查/_*_out/
+电脑版/开发工具/检查/_*_shots/
+*.zip

@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* Real independent Chrome checks: challenge selection, soul workshop and boss. */
 const {spawn}=require('child_process'),fs=require('fs'),path=require('path'),http=require('http'),os=require('os'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../..'),out=path.join(root,'回归测试/_out'),profile=fs.mkdtempSync(path.join(os.tmpdir(),'guyu-nightmare-')),port=9588;
@@ -20,7 +21,9 @@ let passed=0,fail=0,ws,ch;const errors=[];
   await send('Page.navigate',{url:require('url').pathToFileURL(path.join(root,'孤屿遗章-游戏 - 发布/index.html')).href});await sleep(1300);
   await ev(`Game.newGame('fisher','normal');Game.S().tut=null;UI.begin();document.querySelector('#modal .modal-x')?.click();Game.metaState().challengeUnlocked=false;Game.S().flags={};Game.save();UI.showTitle();document.querySelector('#btn-new').click();`);await sleep(200);
   // Journey picker may offer backups; choose new character through its existing button.
-  await ev(`document.querySelector('[data-slot="0"]')?.click();document.querySelector('[data-id="fisher"]')?.click();`);await sleep(150);
+  await ev(`document.querySelector('[data-slot="0"]').click()`);
+  await check('已有第一天旅程先确认覆盖 '+w,`document.querySelector('#modal').textContent.includes('第 1 天')&&!!document.querySelector('[data-choice="0"]')`);
+  await ev(`document.querySelector('[data-choice="0"]').click();document.querySelector('[data-id="fisher"]').click();`);await sleep(150);
   await check('两难度锁定 '+w,`(()=>{const a=document.querySelector('.difficulty-legend'),b=document.querySelector('.difficulty-nightmare');return a?.disabled&&b?.disabled;})()`);
   await shot('nightmare-select-'+w+'.png');
   await ev(`Game.metaState().challengeUnlocked=true;document.querySelector('#sel-back').click();document.querySelector('[data-id="fisher"]').click();document.querySelector('[data-id="nightmare"]').click();`);await sleep(2500);
@@ -35,7 +38,7 @@ let passed=0,fail=0,ws,ch;const errors=[];
   await ev(`document.querySelector('[data-separate="10"]').click()`);
   await check('实际扣十份并显示结果 '+w,`Game.invCount('nightmareSoul')===90&&!!document.querySelector('#separate-result')?.textContent`);
   await ev(`document.querySelector('#modal .modal-x').click();Game.addItem('nightmareSoul2',60,true);document.querySelector('[data-roomact="nightmareInfusion"]').click();`);await sleep(250);
-  await check('汲取仪提问警告与三种意象，不泄露加成 '+w,`(()=>{const panel=document.querySelector('.infusion-sanctum');return panel?.textContent.includes('迷茫的人啊，你想成为什么？')&&panel.textContent.includes('此类选择不可撤回。')&&document.querySelectorAll('[data-infuse]').length===3&&!/护甲|攻击|闪避|5%/.test(panel.textContent);})()`);
+  await check('汲取仪先显示不可撤销、消耗和每种意象的实际加成 '+w,`(()=>{const panel=document.querySelector('.infusion-sanctum');const buttons=panel?.querySelectorAll('[data-infuse]');const choices={hard:['坚硬','防御 +1'],blade:['利刃','攻击 +2'],agile:['灵活','闪避 +5%']};return panel?.textContent.includes('想强化哪一项？')&&panel.querySelector('.infusion-warning').textContent.includes('选好就不能改了。')&&panel.querySelector('.infusion-cost').textContent.includes('每次消耗 30 份')&&buttons.length===3&&Object.entries(choices).every(([id,[label,gain]])=>{const b=panel.querySelector('[data-infuse="'+id+'"]');return b?.querySelector('b').textContent===label&&b.querySelector('span').textContent===gain;});})()`);
   await ev(`document.querySelector('[data-infusion-tier="nightmareSoul2"]').click()`);
   await check('三种形状按钮一屏可点击 '+w,`[...document.querySelectorAll('[data-infuse]')].every(e=>{const r=e.getBoundingClientRect();return !e.disabled&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight&&e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})`);
   await shot('nightmare-infusion-'+w+'.png');
@@ -53,9 +56,28 @@ let passed=0,fail=0,ws,ch;const errors=[];
   await ev(`Game.S().scene='atlantis';Game.S().zone='city';UI.render();`);await sleep(250);
   await check('其他海底区域不重复显示入口 '+w,`![...document.querySelectorAll('.hotspot')].some(e=>e.textContent.includes('噩梦之源'))`);
   await ev(`Game.S().zone='sanctum';UI.render();[...document.querySelectorAll('.hotspot')].find(e=>e.textContent.includes('噩梦之源')&&e.getBoundingClientRect().width>0).click();`);await sleep(200);
-  await check('热点实际打开首领迎战确认 '+w,`!!document.querySelector('[data-choice="0"]')&&document.querySelector('.modal-title')?.textContent.includes('噩梦之源')&&!Game.S().combat`);
-  await ev(`document.querySelector('[data-choice="0"]').click()`);await sleep(300);
-  await check('首领图与战斗控件 '+w,`(()=>{const e=document.querySelector('.nightmare-fight'),img=e?.querySelector('.enemy-img');return e&&img.complete&&img.naturalWidth>0&&document.querySelector('#fight-btns button');})()`);
+  await check('热点打开噩梦之源的全屏漫画，尚未开战 '+w,
+    `document.querySelector('#story-title')?.textContent==='座下的声音'&&
+    document.querySelector('.story-count')?.value==='1 / 4'&&!Game.S().combat`);
+  for(let frame=2;frame<=4;frame++){
+    await ev(`document.querySelector('.story-hit').click()`);
+    const loaded = `document.querySelector('.story-count')?.value==='${frame} / 4'&&
+      !document.querySelector('.story-outgoing')&&!Game.S().combat`;
+    for(let i=0;i<50&&!await ev(loaded);i++)await sleep(100);
+    await check('漫画翻到第 '+frame+' 格且未开战 '+w,loaded);
+  }
+  await check('最后一格有可点击的迎战选择 '+w,`(()=>{
+    const button=document.querySelector('[data-story-choice="0"]');
+    const r=button?.getBoundingClientRect();
+    return r?.width>0&&button.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  })()`);
+  await ev(`document.querySelector('[data-story-choice="0"]').click()`);
+  const bossReady = `(() => {
+    const fight=document.querySelector('.nightmare-fight'),img=fight?.querySelector('.enemy-img');
+    return Boolean(img?.complete&&img.naturalWidth>0&&fight.querySelector('#fight-btns button'));
+  })()`;
+  for(let i=0;i<40&&!await ev(bossReady);i++)await sleep(100);
+  await check('首领图与战斗控件 '+w,bossReady);
   await shot('nightmare-boss-'+w+'.png');
  }
  assert.deepEqual(errors,[]);passed++;console.log('OK 无脚本异常');

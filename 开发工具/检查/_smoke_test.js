@@ -200,13 +200,13 @@ sec('E. 图鉴 / 配方 / 引用完整性');
   (UI.match(/const SPR = \{([^}]*)\}/) || ['',''])[1].split(',').forEach(x => { const k = x.split(':')[0].trim(); if (k) spr.add(k); });
   (UI.match(/Object\.assign\(SPR, \{([^}]*)\}\)/) || ['',''])[1].split(',').forEach(x => { const k = x.split(':')[0].trim(); if (k) spr.add(k); });
   // 图标可在 items/ 或 items-accent/ 任一目录（限定物神弓是常驻彩色）
-  const noPng = [...spr].filter(id => !fs.existsSync(path.join(ROOT, 'assets/img/items', id + '.png'))
-                                  && !fs.existsSync(path.join(ROOT, 'assets/img/items-accent', id + '.png')));
+  const noPng = [...spr].filter(id => !fs.existsSync(path.join(ROOT, 'assets/img/items', id + '.webp'))
+                                  && !fs.existsSync(path.join(ROOT, 'assets/img/items-accent', id + '.webp')));
   ck('SPR 登记的图标都有 png（黑白或彩色任一目录）', noPng.length === 0, spr.size + ' 项' + (noPng.length ? ' 缺:' + noPng.slice(0,5).join(',') : ''));
   const accList = ((UI.match(/const ACCENT = \{([^}]*)\}/) || ['',''])[1]).split(',').map(s => s.split(':')[0].trim()).filter(Boolean);
-  const accNo = accList.filter(id => !fs.existsSync(path.join(ROOT, 'assets/img/items-accent', id + '.png')));
+  const accNo = accList.filter(id => !fs.existsSync(path.join(ROOT, 'assets/img/items-accent', id + '.webp')));
   ck('ACCENT 名单都有彩色图', accNo.length === 0, accList.length + ' 项' + (accNo.length ? ' 缺:' + accNo.join(',') : ''));
-  ck('1.10以前的公告全部撤下',PATCH_NOTES.every(n=>n.version==='v1.10'));
+  ck('仅保留 v1.10 和本轮界面公告草稿',PATCH_NOTES.map(n=>n.version).join(',')==='v1.13-interface,v1.10');
   ck('新版草稿保持待批准',PATCH_NOTES.every(n=>!n.approved));
 }
 sec('F. 新版公告投递与旧公告撤下');

@@ -17,15 +17,22 @@ const WeaponCare = (() => {
     const cxRepairFree=(...args)=>deps.cxRepairFree(...args);
 function sharpenAm() { return (gameState.run.weaponSharpen && gameState.run.weaponSharpen.am) ? gameState.run.weaponSharpen.am : 0; }
 
+function unavailable(reason) {
+    log(reason, 'warn');
+    return {ok:false, reason};
+  }
+
 function sharpen() {
-    if (!gameState.run.equipment.weapon) { log('需要先装备一把武器。', 'warn'); return; }
-    if (!gameState.run.furniture.grindstone) { log('需要先建造「磨刀石」家具。', 'warn'); return; }
-    if (!hasItem('flint', 1)) { log('磨刀需要消耗 1 燧石。', 'warn'); return; }
+    if (!gameState.run.equipment.weapon) return unavailable('需要先装备一把武器。');
+    if (gameState.run.scene !== 'camp' || !gameState.run.furniture.grindstone) return unavailable('需要回营地使用磨刀石。');
+    if (gameState.run.weaponSharpen?.fights >= 3) return unavailable('刀锋已磨好。');
+    if (!hasItem('flint', 1)) return unavailable('磨刀需要消耗 1 燧石。');
     removeItem('flint', 1);
     gameState.run.weaponSharpen = { am:3, bleed:0.2, fights:3 };
     addMin(30);
     log(`你用磨刀石把${ITEMS[gameState.run.equipment.weapon].name}打磨得又光又利（+3 攻击，20% 几率让敌人流血，持续 3 场战斗）。`, 'good');
     change();
+    return {ok:true};
   }
 
 function repairPistol() {
@@ -65,19 +72,19 @@ const REPAIR_MATS = { pistol:['sourceBar',2], bullet:null, knifeStone:['stone',2
 function repairMatOf(id) { return Object.prototype.hasOwnProperty.call(REPAIR_MATS,id) ? REPAIR_MATS[id] : ['stone', 2]; }
 
 function repairWeapon(id) {
-    const w = id || gameState.run.equipment.weapon; if (!w) { log('需要先装备或选择一把武器。', 'warn'); return {ok:false}; }
-    if (!hasItem(w) || !ITEMS[w] || ITEMS[w].cat !== 'weapon' || (id && !keepsBroken(w))) return {ok:false};
+    const w = id || gameState.run.equipment.weapon; if (!w) return unavailable('需要先装备或选择一把武器。');
+    if (!hasItem(w) || !ITEMS[w] || ITEMS[w].cat !== 'weapon' || (id && !keepsBroken(w))) return unavailable('当前无法修复这把武器。');
     if (w === 'divineBow') { log('神弓无法修复；耐久归零后会留在背包中作收藏。', 'warn'); return {ok:false,reason:'神弓无法修复。'}; }
-    if (!gameState.run.furniture.grindstone || gameState.run.scene !== 'camp') { log('需要回营地使用磨刀石。', 'warn'); return {ok:false}; }
-    if (DURA[w] === undefined) { log('这件武器没有耐久。', 'warn'); return {ok:false}; }
+    if (!gameState.run.furniture.grindstone || gameState.run.scene !== 'camp') return unavailable('需要回营地使用磨刀石。');
+    if (DURA[w] === undefined) return unavailable('这件武器没有耐久。');
     // 耐久是满的就别修 —— 以前会照收材料、白吃一份（石头×2 / 铁锭…）
     const wa0 = durList(w);
     const repairIdx = id ? wa0.indexOf(Math.min(...wa0)) : Math.min((gameState.run.equipIdx && gameState.run.equipIdx.weapon) || 0, Math.max(0, (wa0 || []).length - 1));
     { const ei0 = repairIdx;
       const cur0 = (wa0 && wa0.length) ? (wa0[ei0] !== undefined ? wa0[ei0] : wa0[0]) : ((gameState.run.dur && gameState.run.dur[w] !== undefined) ? gameState.run.dur[w] : DURA[w]);
-      if (cur0 >= durMaxOf(w, ei0)) { log(`${ITEMS[w].name}的耐久已经是满的，不用修。`, 'sys'); return {ok:false}; } }
+      if (cur0 >= durMaxOf(w, ei0)) { return unavailable(`${ITEMS[w].name}的耐久已经是满的，不用修。`); } }
     const [mat, qty] = repairMatOf(w);
-    if (!hasItem(mat, qty)) { log(`修补${ITEMS[w].name}需要 ${ITEMS[mat].name}×${qty}。`, 'warn'); return {ok:false}; }
+    if (!hasItem(mat, qty)) return unavailable(`修补${ITEMS[w].name}需要 ${ITEMS[mat].name}×${qty}。`);
     // 技能树「修补匠」：25% / 50% / 75% 概率不消耗修补材料（触发要写日志）
     if (chance(cxRepairFree())) log(`【修补匠】这次修补没消耗${ITEMS[mat].name}。`, 'good');
     else removeItem(mat, qty);

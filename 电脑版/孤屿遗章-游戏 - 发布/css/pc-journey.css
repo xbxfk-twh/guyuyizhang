@@ -1,0 +1,81 @@
+/* 开局页保留可滚动的决策栏。窄窗口隐藏整幅肖像，描述随选项显示。 */
+.steam-pc #app:has(#select-screen){padding:0}
+.pc-scene-print{display:none}
+.pc-decisions{width:min(95vw,920px);display:flex;flex-direction:column;gap:12px;align-items:center;min-height:0}
+.pc-decisions>.identity-list{max-width:100%;overflow:auto}
+.pc-decisions>footer{display:flex;align-items:center;gap:20px;justify-content:space-between;width:100%;font-size:12px}
+.pc-decisions [data-pc-new]{font:inherit;font-size:var(--pc-size,15px);padding:6px 14px;min-height:38px;white-space:nowrap;background:var(--ink);color:var(--paper);border:1px solid var(--ink)}
+.pc-decisions [data-pc-new]:is(:hover,:focus-visible){outline:2px solid var(--ink);outline-offset:2px}
+@media(max-width:1050px){.pc-decisions footer:has([data-pc-new]) span{display:none}}
+.pc-decisions .identity[data-slot] i{font:500 17px Georgia,serif;opacity:.68}
+.pc-decisions .select-title{display:flex;align-items:center;justify-content:space-between;gap:18px}
+@media(min-width:900px) and (min-height:510px){
+ .steam-pc #select-screen.pc-select{
+   --gutter:clamp(24px,4.4vw,110px);
+   display:grid;grid-template-columns:minmax(300px,37fr) minmax(0,63fr);align-items:stretch;
+   gap:0;padding:0;box-sizing:border-box;overflow:hidden;min-height:0;
+   background:var(--paper) url('../assets/img/ui/dialog-chart.webp') center right/cover;
+   color:var(--ink);
+ }
+ .pc-select .pc-scene-print{position:relative;display:block;min-height:0;overflow:hidden;background:#28251d}
+ .pc-select .pc-scene-print img{height:100%;width:100%;object-fit:cover;object-position:center 25%}
+ .pc-select .pc-scene-print>div{position:absolute;inset:auto 0 0;color:#f9f3df;padding:16vh 3vw 7vh;background:linear-gradient(transparent,#0f100eec 54%,#0b0b0a);text-shadow:0 2px 5px #080705}
+ .pc-select .pc-scene-print small{color:#f3d89b;letter-spacing:.24em;font-size:clamp(12px,.85vw,18px)}
+ .pc-select .pc-scene-print h2{font-size:clamp(30px,3.1vw,75px);letter-spacing:.12em;margin:1.5vh 0}
+ .pc-select .pc-scene-print p{margin:0;font-size:var(--pc-size);line-height:1.8;max-width:34em}
+ #app .pc-select .pc-decisions{display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-items:stretch;justify-content:stretch;gap:clamp(12px,2.5vh,42px);padding:5vh var(--gutter) 4vh;width:auto;min-height:0;box-sizing:border-box;background:color-mix(in srgb,var(--paper) 95%,transparent)}
+ #app .pc-select .select-title{font-size:clamp(23px,2vw,52px);letter-spacing:.1em;padding-bottom:2vh;border-bottom:2px solid var(--ink)}
+ #app .pc-select .select-title :is(small,span[style]){letter-spacing:.05em;font-size:var(--pc-size)!important;display:flex;align-items:center;gap:.5em}
+ #app .pc-select .select-title .mini-btn{min-width:30px;min-height:30px}
+ #app .pc-select .identity-list{display:grid;grid-template-columns:minmax(0,1fr);width:100%;align-content:center;align-content:safe center;gap:clamp(9px,1.6vh,28px);padding:3px 8px 3px 3px;box-sizing:border-box;min-height:0;scrollbar-width:thin}
+ #app .pc-select .identity{border:1px solid #77644463;background:color-mix(in srgb,var(--paper) 85%,transparent);gap:.8vw;padding:clamp(11px,1.9vh,32px) clamp(14px,1.5vw,36px);box-shadow:none;min-width:0;transition:background .16s,color .16s;overflow:visible}
+ #app .pc-select .identity :is(span,b,i){color:inherit}
+ #app .pc-select .identity .id-body{gap:.5em}
+ #app .pc-select .identity b{font-size:clamp(16px,1.22vw,30px);letter-spacing:.08em}
+ #app .pc-select .identity span{font-size:var(--pc-size);line-height:1.52}
+ #app .pc-select .identity[data-slot]{min-height:clamp(66px,13vh,180px);display:grid;grid-template-columns:auto 1fr;gap:5px 1.6vw}
+ #app .pc-select .identity[data-slot] i{grid-row:span 2;font:italic clamp(28px,2.8vw,65px)/1 Georgia;opacity:.58}
+ #app .pc-select .identity[data-slot]>span{opacity:.86}
+ #app .pc-select .identity[data-slot]>b{align-self:end}
+ #app .pc-select .identity[data-slot]>span{align-self:start}
+ #app .pc-select .identity-profiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #app .pc-select .identity-profile{padding:0;display:grid;grid-template-columns:clamp(70px,7vw,156px) 1fr;min-height:clamp(88px,15.5vh,255px);gap:0}
+ #app .pc-select .id-card{width:auto;min-height:100%;border:0}
+ #app .pc-select .id-card .art-caption{font-size:clamp(13px,1vw,22px);letter-spacing:.05em;color:#fff6e3;text-align:center;padding-inline:3px}
+ #app .pc-select .identity-profile .id-body{padding:8px 12px}
+ #app .pc-select .identity .id-lock{opacity:.85;font-size:.9em}
+ #app .pc-select .identity .mode-tag{font-size:.8em;letter-spacing:0}
+ #app .pc-select[data-chapter=difficulty] .identity{padding-block:clamp(9px,1.45vh,26px)}
+ #app .pc-select[data-chapter=difficulty] .identity:disabled{opacity:.76}
+ #app .pc-select .difficulty-legend b{color:#896214}
+ #app .pc-select .difficulty-nightmare b{color:#892921}
+ #app .pc-select .identity:enabled:is(:focus-visible,:hover,.pc-active){background:#252620;color:#f3ecd8;box-shadow:inset 3px 0 #cda352}
+ #app .pc-select .identity:enabled:is(:focus-visible,:hover,.pc-active) b{color:#fff5da}
+ #app .pc-select footer{border-top:1px solid #77644469;padding-top:1.75vh;font-size:clamp(13px,.88vw,20px)}
+ #app .pc-select #sel-back{border:1px solid var(--ink);padding:6px 22px;text-decoration:none;font-size:var(--pc-size);min-height:38px}
+ #app .pc-select #sel-back:hover{background:var(--ink);color:var(--paper)}
+ #app .pc-select footer span{opacity:.8}
+ .steam-pc body:is(.modal-open,:has(#busy.open),:has(.story-screen),:not(:has(#main))) #tut{display:none}
+ .steam-pc #tut{top:auto;bottom:calc(var(--pc-dock) + 14px);width:max-content;max-width:62vw;gap:14px;background:#181813f7;box-sizing:border-box;padding:7px 12px 7px 18px;border:1px solid #b9a57a;border-radius:4px}
+ .steam-pc #tut .tut-text,.steam-pc #tut button{font-size:var(--pc-size);line-height:1.5}
+ .steam-pc #tut .tut-text{color:#fff7de}
+ .steam-pc #tut button{background:none;color:#ead29e;border:1px solid #e1ce9966;min-height:32px}
+ .steam-pc #tut button:hover{background:#e5cf95;color:#131311}
+ .steam-pc #tut button[data-pc-open]{border:0;white-space:normal;text-align:left}
+ .steam-pc #tut :is(button[data-pc-open],button.shore-text):is(:hover,:focus-visible){color:white;background:#ffffff18}
+ .steam-pc #tut kbd{display:inline-block;padding:0 6px;color:#f2d28e;border:1px solid #9f895e;border-radius:3px;font:600 14px/1.6 system-ui;margin-right:10px}
+}
+@media(min-width:900px) and (max-width:1239px){
+ #app .pc-select .pc-decisions{padding-inline:2.6vw}
+ #app .pc-select .identity-profile{grid-template-columns:75px 1fr}
+ #app .pc-select .identity-profile .id-body{padding:6px 8px}
+}
+@media(max-height:509px),(max-width:899px){
+ #app #select-screen.pc-select{padding:10px;overflow:auto}
+ .pc-select .pc-decisions{min-height:0;height:100%}
+ .pc-select .pc-decisions>.identity-list{align-self:center;flex:auto;overflow:auto;min-height:0}
+ .pc-select .identity-list>.identity{flex:none}
+ .pc-select .pc-decisions>footer{width:min(94vw,520px)}
+ .pc-select #sel-back{min-height:32px}
+ .steam-pc #tut button[data-pc-open]{background:none;border:0;color:#fff6de}
+}

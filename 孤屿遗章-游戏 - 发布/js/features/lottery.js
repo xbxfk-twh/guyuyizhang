@@ -1,12 +1,14 @@
 /* lottery：业务规则的唯一实现；Game 保留调用接口与装配。 */
 const LotteryRules = (() => {
   function create(deps) {
+    const adCurrencyName=(...args)=>deps.adCurrencyName(...args);
     const gameState=deps.gameState;
     const persistPair=(...args)=>deps.persistPair(...args);
     const log=(...args)=>deps.log(...args);
     const change=(...args)=>deps.change(...args);
     const invCount=(...args)=>deps.invCount(...args);
     const hasItem=(...args)=>deps.hasItem(...args);
+    const materialCount=(...args)=>deps.materialCount(...args);
     const addItem=(...args)=>deps.addItem(...args);
     const removeItem=(...args)=>deps.removeItem(...args);
     const syncToolkit=(...args)=>deps.syncToolkit(...args);
@@ -26,13 +28,13 @@ function migrateRedeemReceipts(meta) {
       const gifts=entry.mails || [entry];
       const i=gifts.findIndex(g=>(g.item || null)===(mail.item || null)&&(g.relic || null)===(mail.relic || null)&&(g.soul || 0)===(mail.soul || 0)&&(g.adCoins || 0)===(mail.adCoins || 0)&&(g.qty || 1)===(mail.qty || 1));
       if(i<0)continue;
-      mail.shopReceipt=mail.shopReceipt || `redeem:${code}:${i}`;
+      mail.shopReceipt=mail.shopReceipt || gifts[i].receipt || `redeem:${code}:${i}`;
       pending.add(mail.shopReceipt);
     }
     for(const code of Object.keys(meta.redeemed || {})) {
       if(!meta.redeemed[code] || !REDEEM_CODES[code])continue;
       (REDEEM_CODES[code].mails || [REDEEM_CODES[code]]).forEach((g,i)=>{
-        const key=`redeem:${code}:${i}`;
+        const key=g.receipt || `redeem:${code}:${i}`;
         if(!pending.has(key))meta.adDelivered[key]=1;
       });
     }
@@ -47,9 +49,30 @@ function mergeLotteryHistory(target,local) {
       else {prev.consumed=Math.max(prev.consumed||0,track.consumed||0);prev.sequence=Math.max(prev.sequence||prev.consumed,track.sequence||track.consumed||0);prev.consumedByTier=prev.consumedByTier||{};for(const [tier,n]of Object.entries(track.consumedByTier||{}))prev.consumedByTier[tier]=Math.max(prev.consumedByTier[tier]||0,n);}
     }
     migrateRedeemReceipts(target);migrateRedeemReceipts(local);
-    for (const [id,entry] of Object.entries(local.adWallet || {})) if (!(target.adWallet || {})[id] && entry.soul) target.soul = (target.soul || 0) + entry.soul;
+    // 每个自然日只有一份签到和一份商城赠礼。两端独立领取后互导，
+    // 保留该笔实际领过的较高额度，只补差额，不能把两份相加。
+    const wallet={...target.adWallet};
+    const signedTier=e=>e?.soul===10&&e.backups===1?1:e?.soul===20&&e.backups===2?2:0;
+    for (const [id,entry] of Object.entries(local.adWallet || {})) {
+      const saved=wallet[id];
+      const signedDay=id.startsWith('sign-daily:')?id.slice(11):null;
+      if (saved && signedDay && signedTier(saved) && signedTier(entry)) {
+        if (signedTier(entry)>signedTier(saved)) {
+          target.soul=(target.soul||0)+entry.soul-saved.soul;
+          target.backupPoints=(target.backupPoints??3)+entry.backups-saved.backups;
+          wallet[id]=entry;
+        }
+        continue;
+      }
+      if (saved && id.startsWith('shop-daily:') && saved.coins>=entry.coins) continue;
+      wallet[id]=entry;
+      if (saved || (signedDay && signedDay===target.lastSign)) continue;
+      if (entry.soul) target.soul=(target.soul||0)+entry.soul;
+      if (signedDay && [1,2].includes(entry.backups)) target.backupPoints=(target.backupPoints??3)+entry.backups;
+    }
+    if ((local.lastSign || '') > (target.lastSign || '')) target.lastSign=local.lastSign;
     target.soul = Math.max(0, target.soul || 0);
-    target.adWallet = Object.assign({}, target.adWallet || {}, local.adWallet || {});
+    target.adWallet = wallet;
     target.adDelivered = Object.assign({}, target.adDelivered || {}, local.adDelivered || {});
     const mail = target.mailbox || (target.mailbox = []);
     for (const gift of (local.mailbox || [])) if (gift.shopReceipt && !target.adDelivered[gift.shopReceipt] && !mail.some(x=>x.shopReceipt===gift.shopReceipt)) mail.push(JSON.parse(JSON.stringify(gift)));
@@ -99,12 +122,17 @@ const LOTTERY_COST = 100, LOTTERY_PITY_DRAWS = 10;
 const LOTTERY_DAILY_LIMIT = 200, LOTTERY_BATCH_LIMIT = 50;
 
 const LOTTERY_POOLS = [
-    {id:'common',name:'普通',weight:70,items:['wood','honey','adCoins']},
+    {id:'common',name:'普通',weight:70,items:['water','honey','adCoins']},
     {id:'rare',name:'稀有',weight:25,items:['lotusPill','tideVitalPill','abyssBreathPill','bpBlack','bpLotus','bpDive','bpCoralBlade','bpPistol']},
     {id:'epic',name:'史诗',weight:5,items:['vampire','dodge','satchel','bloodvest','divineBow']}
   ];
 
-function lotteryPools() { return LOTTERY_POOLS.map(p=>({...p,items:p.items.slice()})); }
+function availablePrizes(pool) {
+    if (!gameState.run) return pool.items.slice();
+    return pool.items.filter(id => ITEMS[id]?.cat !== 'bp' || !gameState.run.learnedBlueprints?.[id] && !materialCount(id));
+  }
+
+function lotteryPools() { return LOTTERY_POOLS.map(p=>({...p,items:availablePrizes(p)})); }
 
 function lotteryRandom(run, nonce, label) {
     let h=lotteryHash(`${run}:${nonce}:v2:${label}`);
@@ -194,7 +222,8 @@ function lotteryTransact(id,qty,value,times) {
         if (!won) {track.misses++;continue;}
         track.misses=0;
         const roll=lotteryRandom(oldS._runId,nonce,'pool'),pool=LOTTERY_POOLS[roll<0.70?0:roll<0.95?1:2];
-        const key=pool.items[Math.floor(lotteryRandom(oldS._runId,nonce,'item')*pool.items.length)];
+        const prizes=availablePrizes(pool);
+        const key=prizes[Math.floor(lotteryRandom(oldS._runId,nonce,'item')*prizes.length)];
         const reward={tier:pool.id,pity:guaranteed};
         if (key==='adCoins') {
           reward.adCoins=2+Math.floor(lotteryRandom(oldS._runId,nonce,'quantity')*2);
@@ -207,7 +236,7 @@ function lotteryTransact(id,qty,value,times) {
           } else { next.relics.push(key);updateMailCheckpoint(next,null,0,key); }
         } else {
           reward.item=key;
-          reward.qty=key==='wood'?5+Math.floor(lotteryRandom(oldS._runId,nonce,'quantity')*6):key==='honey'?1+Math.floor(lotteryRandom(oldS._runId,nonce,'quantity')*2):1;
+          reward.qty=key==='water'?2+Math.floor(lotteryRandom(oldS._runId,nonce,'quantity')*3):key==='honey'?1+Math.floor(lotteryRandom(oldS._runId,nonce,'quantity')*2):1;
           if(!addItem(key,reward.qty,true))throw new Error('背包放不下奖品，本次操作已取消。');
         }
         rewards.push(reward);
@@ -219,7 +248,7 @@ function lotteryTransact(id,qty,value,times) {
     });
     if(failure)return failure;
     const result=persistPair(next,meta,false);if(!result.ok)return result;
-    const text=rewards.map(r=>r.adCoins?`星之点×${r.adCoins}`:r.relic?RELICS[r.relic].name+(r.mailed?'（已存邮箱）':''):`${ITEMS[r.item].name}×${r.qty}`).join('、');
+    const text=rewards.map(r=>r.adCoins?`${adCurrencyName()}×${r.adCoins}`:r.relic?RELICS[r.relic].name+(r.mailed?'（已存邮箱）':''):`${ITEMS[r.item].name}×${r.qty}`).join('、');
     const msg=!draws?`存入 ${value} 价值，当前余额 ${credit}；满 100 即可抽奖。`:
       `抽了 ${draws} 次，${rewards.length?`中奖 ${rewards.length} 次：${text}`:'本次未中奖'}。剩余 ${lotteryState().credit} 价值。`;
     log(msg,rewards.length?'good':'sys');change();

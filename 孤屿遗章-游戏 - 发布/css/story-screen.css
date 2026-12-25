@@ -1,0 +1,254 @@
+#modal.open.story-screen-open {
+  inset: 0;
+  padding: 0;
+  background: #171815;
+  display: block;
+  z-index: 240;
+}
+body:has(#modal.open.story-screen-open) #tut { display: none; }
+.story-screen {
+  --story-brass: #e2ceab;
+  --story-rule: #827459;
+  position: absolute;
+  inset: 0;
+  background: #191a16;
+  color: #f0ead9;
+  font-family: var(--serif, Georgia, serif);
+  overflow: hidden;
+}
+.story-sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap; margin: 0;
+}
+.story-stage { position: absolute; inset: 0; isolation: isolate; overflow: hidden; }
+.story-tools {
+  position: absolute; z-index: 3;
+  top: max(5px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  display: flex; flex-direction: row-reverse;
+}
+html[data-tap-host] .story-tools {
+  top: max(60px, calc(env(safe-area-inset-top, 0px) + 12px));
+}
+#modal .story-tools button {
+  width: 44px; height: 44px; min-width: 0; margin: 0; padding: 0;
+  display: grid; place-items: center; border: 0; border-radius: 50%;
+  background: radial-gradient(closest-side, #161710a6, transparent);
+  color: #fff7e4; box-shadow: none;
+}
+#modal .story-tools .land-now {
+  width:auto; border-radius:3px; padding:0 14px; background:rgba(16,15,12,.67);
+  font:inherit; font-size:clamp(14px,1.3vw,18px);
+}
+.story-tools button.land-now::before {display:none}
+.story-tools button::before {
+  content: ''; width: 16px; height: 16px; background: currentColor;
+}
+[data-story-leave]::before { clip-path: polygon(11% 50%, 58% 6%, 68% 16%, 39% 43%, 95% 43%, 95% 57%, 39% 57%, 68% 84%, 58% 94%); }
+[data-story-skip]::before { clip-path: polygon(5% 8%, 72% 50%, 5% 92%, 5% 8%, 78% 8%, 94% 8%, 94% 92%, 78% 92%, 78% 8%); }
+.story-art, .story-plate { position: absolute; inset: 0; }
+.story-plate { display: grid; grid-template: minmax(0,1fr) / minmax(0,1fr); }
+.story-plate.story-diptych { grid-template-columns: minmax(0,1.22fr) minmax(0,1fr); gap: 3px; background: #bdad91; }
+.story-art img { width: 100%; height: 100%; object-fit: cover; object-position: center; filter: grayscale(1); pointer-events: none; }
+.story-diptych img + img { object-position: center 22%; }
+.story-colored .story-art img { filter: none; }
+.story-linghui .story-art img { filter: grayscale(1) sepia(.45) hue-rotate(168deg) saturate(2.6) brightness(.82); }
+.story-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 38px rgba(18,16,12,.35);
+  pointer-events: none;
+}
+.story-screen [hidden] { display: none !important; }
+#modal .story-hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  touch-action: pan-y;
+}
+#modal .story-hit:disabled { pointer-events: none; }
+#modal .story-hit:focus-visible { outline-offset: -4px; }
+#modal .story-hotspot {
+  position: absolute;
+  top: var(--hot-y);
+  left: var(--hot-x);
+  transform: translate(-50%, -50%);
+  color: #f7edd8;
+  background: #23241ded;
+  border-color: #e0c6a2;
+  box-shadow: 0 2px 14px #13140eb0;
+}
+.story-detail {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: 12px max(9vw, 16px);
+  background: linear-gradient(90deg,#12140fee,#12140fd9 48%,#12140f77);
+}
+.story-detail h3 { margin: 0; color: var(--story-brass); font-size: clamp(17px, 3.4vh, 28px); }
+.story-detail p { margin: 8px 0 12px; white-space: pre-line; font-size: clamp(13px, 2.7vh, 20px); line-height: 1.43; }
+.story-overlay-copy {
+  position: absolute; z-index: 1;
+  left: max(5vw, env(safe-area-inset-left));
+  right: max(5vw, env(safe-area-inset-right));
+  bottom: max(5vh, env(safe-area-inset-bottom));
+  display: grid; justify-items: center; gap: 8px; pointer-events: none;
+}
+#story-caption {
+  position: relative; isolation: isolate;
+  width: fit-content; max-width: min(39em, 100%); margin: 0;
+  color: #fff8e8; text-shadow: 0 1px 3px #080904, 0 0 4px #080904;
+  text-align: center; text-wrap: balance;
+  font: 600 clamp(15px, 2.65vh, 23px)/1.55 var(--serif, Georgia, serif);
+}
+#story-caption::before {
+  content: ''; position: absolute; z-index: -1; inset: -.8em -1.2em;
+  background: #10110bc9; border-radius: 48%; filter: blur(.6em);
+}
+.story-controls { display: flex; justify-content: center; gap: 9px; flex-wrap: wrap; }
+.story-controls:empty { display: none; }
+#modal .story-screen :is(.story-controls button,.story-hotspot,[data-story-detail-close]) {
+  pointer-events: auto; min-height: 44px; padding: 4px 14px;
+  border: 1px solid #dbcdb090; border-radius: 3px;
+  background: #201f19de; color: #f6efdf; box-shadow: none;
+  font: 600 clamp(13px, 2.35vh, 17px)/1.35 var(--serif, Georgia, serif);
+}
+.story-controls small { display: block; font-size: .87em; font-weight: 400; }
+.story-screen:has(.story-detail:not([hidden])) .story-overlay-copy { visibility: hidden; }
+.story-screen button:focus-visible { outline: 2px solid #f4c680; outline-offset: 1px; }
+
+#modal .story-screen .story-hotspot {
+  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  background: radial-gradient(closest-side, #211e16d9 45%, transparent);
+}
+.story-hotspot::before, .story-hotspot::after {
+  content: ''; position: absolute; color: #fff6e2;
+}
+.story-hotspot::before {
+  left: 13px; top: 12px; width: 11px; height: 11px;
+  border: 2px solid currentColor; border-radius: 50%;
+}
+.story-hotspot::after {
+  left: 25px; top: 25px; width: 8px; height: 2px;
+  background: currentColor; transform: rotate(48deg); transform-origin: left;
+}
+
+#modal .story-screen .story-engage {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  margin: 0; padding: 0; border-radius: 50%;
+}
+
+/* 洞窟路线沿用地图入口，水位以图形和文字共同标示。 */
+.refuge-map .refuge-pin {
+  padding:0 4px;
+  min-inline-size:40px;
+  min-block-size:38px;
+  border:0;
+  background:transparent;
+  box-shadow:none;
+  justify-content:flex-end;
+}
+.refuge-map .refuge-pin .arrow-label {
+  font-size:clamp(11px,1.55vw,16px);
+  letter-spacing:.04em;
+  padding:.18em .35em;
+}
+.refuge-map .refuge-pin:not(.here) .arrow-label { background:#151511db; }
+.refuge-map .refuge-pin .arrow-label i {font-style:normal;color:#d2c6a7}
+.refuge-map .refuge-pin .arrow-glyph {font-size:17px}
+.refuge-map .refuge-pin.locked .arrow-label {border-color:#beb298;color:#d7ccba}
+.refuge-map .refuge-pin.here .arrow-label i {color:inherit}
+.refuge-map .refuge-pin.here .arrow-label::after {content:none}
+.refuge-item.muted {filter:grayscale(1)}
+body:not(.skin-seasons) .battle-board :is(.enemy-img,.board-enemy-icon img)[src^="assets/img/story/chapter3/"] {filter:grayscale(1)}
+body:not(.skin-seasons) .battle-board #fight-targets .target.selected .enemy-img[src^="assets/img/story/chapter3/"] {
+  filter:grayscale(1) drop-shadow(0 0 3px #9e7a37) drop-shadow(0 5px 5px #211c1766);
+}
+/* 灯的位置随原图移动。灰度灯晕只作用于画，热点文字和点击区在灯光之上。 */
+#hotspots[data-house-light]:not([data-house-light=""])::before {
+  content:"";position:absolute;inset:0;pointer-events:none;
+  --lamp:rgb(255 255 255 / .54) 0%,rgb(255 255 255 / .21) 32%,transparent 100%;
+}
+#hotspots[data-house-light="ch3Lane"]::before {
+  background:radial-gradient(ellipse 8% 15% at 26% 33%,var(--lamp)),radial-gradient(ellipse 8% 16% at 48% 44%,var(--lamp)),
+    radial-gradient(ellipse 7% 12% at 39% 50%,var(--lamp)),radial-gradient(ellipse 3% 7% at 58% 52%,var(--lamp));
+}
+#hotspots[data-house-light="ch3Liang"]::before {
+  background:radial-gradient(ellipse 12% 21% at 49.5% 25.5%,var(--lamp)),radial-gradient(ellipse 9% 16% at 72.7% 37%,var(--lamp)),
+    radial-gradient(ellipse 10% 16% at 54.8% 57%,var(--lamp));
+}
+#hotspots[data-house-light="ch3Keeper"]::before {
+  background:radial-gradient(ellipse 10% 18% at 10.5% 34%,var(--lamp)),radial-gradient(ellipse 11% 21% at 47.7% 22%,var(--lamp)),
+    radial-gradient(ellipse 10% 17% at 66% 58%,var(--lamp)),radial-gradient(ellipse 8% 13% at 60% 28%,var(--lamp));
+}
+#scene-wrap[data-refuge-water="浅水"] #scene-vignette {
+  box-shadow:inset 0 -24vh 22vh -24vh rgba(130,146,143,.52);
+}
+#scene-wrap[data-refuge-water="黑雾"] #scene-vignette {
+  box-shadow:inset 0 -25vh 23vh -19vh rgba(39,35,43,.85);
+}
+#scene-wrap[data-refuge-water="干爽"] #scene-vignette {
+  box-shadow:inset 0 -1.2rem 2rem -.6rem rgba(27,26,22,.4);
+}
+.refuge-status {font-size:.83em}
+.story-art::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:var(--story-base) center / cover;
+  filter:grayscale(1);
+}
+.story-colored .story-art::before {filter:none}
+.story-linghui .story-art::before {filter:grayscale(1) sepia(.45) hue-rotate(168deg) saturate(2.6) brightness(.82)}
+.story-plate img.story-art-pending {opacity:0}
+.story-diptych:has(img.story-art-pending) {background:transparent}
+.board-valves {position:absolute;inset:0;pointer-events:none;z-index:4}
+.board-valve {
+  position:absolute;
+  translate:-50% -50%;
+  width:clamp(29px,4vw,48px);
+  height:clamp(29px,4vw,48px);
+  padding:0;
+  border-radius:5px;
+  border:1px solid #807252;
+  background:#2d342c;
+  color:#f1daa2;
+  pointer-events:auto;
+  font-size:1.3rem;
+}
+.board-valve:disabled {opacity:.68;pointer-events:none}
+#modal .board-valve.occupied {width:26px;height:26px;min-height:0;min-width:0;translate:-5% -95%;border-radius:50%;line-height:1}
+#modal .board-valve.closed {opacity:1;background:none;border:0;box-shadow:none}
+.board-valve.drawing {outline:2px solid #a53926;outline-offset:2px}
+.board-valve.drawing:disabled {opacity:1}
+@media(prefers-reduced-motion:no-preference) {
+  .board-valve.drawing {animation:valve-draw 1.2s ease-in-out infinite alternate}
+  @keyframes valve-draw {to {outline-offset:5px;outline-color:#a5392655}}
+}
+.board-valve.closed span {
+  position:absolute;right:-3px;top:-1px;display:grid;place-items:center;width:14px;height:14px;
+  border-radius:50%;color:white;background:#31584b;font:bold 12px/1 sans-serif;
+}
+.board-threat.well-wave,.board-fork {top:0;height:100%;opacity:.75}
+.board-threat.split,.board-fork {background:repeating-linear-gradient(133deg,#95301e85 0 3px,#98392f30 3px 9px)}
+
+/* 剧情笔记把日常流水折起来，避免淹没可回查的证据。 */
+.diary-next { margin: 0 0 10px; padding: 6px 9px; border-left: 2px solid var(--ink); font-size: 13px; }
+.diary-section { border-bottom: 1px solid var(--gray); padding: 6px 0; }
+.diary-section summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+.diary-section ul { list-style: none; margin-top: 5px; }
+.diary-section li { padding: 5px 0 5px 10px; font-size: 13px; }
+.diary-section li p { margin-top: 3px; line-height: 1.55; }
+.story-links { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 8px; }
+.story-shelf { margin-top: 12px; }

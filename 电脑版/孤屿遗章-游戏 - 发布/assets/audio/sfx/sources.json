@@ -1,0 +1,498 @@
+[
+  {
+    "file": "bow.mp3",
+    "original": "pluck_002.ogg",
+    "pack": "interface",
+    "license": "CC0",
+    "source": "https://kenney.nl/assets/interface-sounds",
+    "description": "弓弦",
+    "seconds": 0.137,
+    "sha256": "57aec30f403b0f9d329b3b24eb7fb62f76e03e7b747af7b44eeed06a875bb09b"
+  },
+  {
+    "file": "build.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "木榫合紧",
+    "seconds": 0.606,
+    "sha256": "252024fed9d9c3987eb7a98a49119b5e4e969f1b3c5b64da5383492dd0ed8bd6"
+  },
+  {
+    "file": "clash.mp3",
+    "original": "metalClick.ogg",
+    "pack": "rpg",
+    "license": "CC0",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "description": "交锋",
+    "seconds": 0.385,
+    "sha256": "2ec3af6a988a8a3d28fec08810f0b726c8c2edc9ce2b4133bc37b77e3f19a16b"
+  },
+  {
+    "file": "click.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "按下木扣",
+    "seconds": 0.115,
+    "sha256": "0748ecd3b2b4d5d0f8bfd68b23fb6c1eac57fd0b157637bd0f5647e31f71f261"
+  },
+  {
+    "file": "combatcritical.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "利刃重击",
+    "seconds": 0.353,
+    "sha256": "fe80d32fb570e406fd298cf4263e77122db2d6a16149fc53a4352e41f6e0ecec"
+  },
+  {
+    "file": "combatslash-2.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "刀锋掠过",
+    "seconds": 0.2,
+    "sha256": "79fb7233a00fcee00684b3ecad4a3a45034110c0b31a2b16cdf2121d9f2580a2"
+  },
+  {
+    "file": "combatslash.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "刀锋掠过",
+    "seconds": 0.258,
+    "sha256": "570b05adecebdb6da5bf0a1faa07d6fb1f32946e0b789fa76b4a105045589d7f"
+  },
+  {
+    "file": "combatstrike-2.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "近身击中",
+    "seconds": 0.232,
+    "sha256": "7fd7585ba2f1bc5da0a0c777ef3d2d64bf1bafaa42603e6fc4d4c8dec82adeb5"
+  },
+  {
+    "file": "combatstrike-3.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "近身击中",
+    "seconds": 0.289,
+    "sha256": "9e0870e4e04655b0d1f4751fb065904091b6de59e91c65bef9f57a7ec4bf6aeb"
+  },
+  {
+    "file": "combatstrike.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "近身击中",
+    "seconds": 0.349,
+    "sha256": "bb00497fd49f8a6ef694f5fbd8e79f3d8bac48ec5f990344cb450e134cf858c2"
+  },
+  {
+    "file": "construction-2.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "敲木榫",
+    "seconds": 0.347,
+    "sha256": "ea12ea8019396d75b278280f5f258c893a56f3e8f405b3f48cda6ec3ee1eb273"
+  },
+  {
+    "file": "construction.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "敲木榫",
+    "seconds": 0.279,
+    "sha256": "17d12feb9630628d8b632e7257570cbbbf03f7e9b9e725157b8747fc8500d1cd"
+  },
+  {
+    "file": "cooking-2.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "锅里滋滋作响",
+    "seconds": 0.836,
+    "sha256": "5e552295bad402959206928c84ef0ac3cb572acfcdaff5558796fd18ebb400c7"
+  },
+  {
+    "file": "cooking.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "锅里滋滋作响",
+    "seconds": 0.848,
+    "sha256": "54d22f91b6cdd9ebb070f97ef3ab0ad46840dac33b787eacfc1a931f08d2bf8f"
+  },
+  {
+    "file": "creel.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "篓口没入浅水",
+    "seconds": 0.575,
+    "sha256": "ce274585bc7f539aff400fc9cb494495ff413de4b984c0fa0583156c0e001c7d"
+  },
+  {
+    "file": "critical.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "重击",
+    "seconds": 0.311,
+    "sha256": "488973750aba51e90668ac8ce71db6c4416d33400b3bba91649319d712ebe8c0"
+  },
+  {
+    "file": "dodge.mp3",
+    "original": "cloth2.ogg",
+    "pack": "rpg",
+    "license": "CC0",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "description": "闪避",
+    "seconds": 0.322,
+    "sha256": "666c775131018f850693b94debcbc8ab748f4a556f7391da2e97d38d4db56b19"
+  },
+  {
+    "file": "fire.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "几颗火星",
+    "seconds": 0.72,
+    "sha256": "3743a0af113d8708ac3deab129ccf1ab09028a2b353a3a11f2a12480a9a3471f"
+  },
+  {
+    "file": "fishing-2.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "鱼线入水",
+    "seconds": 0.321,
+    "sha256": "7ec0045a267dca551d3c01cc2add97f4243358817290d9c801f2440e303fccca"
+  },
+  {
+    "file": "fishing-3.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "鱼线入水",
+    "seconds": 0.384,
+    "sha256": "43e8658afbeb8923f4ad99f995847161f7906c97ac7917a4f8897b233940838e"
+  },
+  {
+    "file": "fishing.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "鱼线入水",
+    "seconds": 0.403,
+    "sha256": "40d626f7602ba649b0826ce7c477233c1e4e7af6384544c278265631ee8e0511"
+  },
+  {
+    "file": "forage-2.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "手拨草叶",
+    "seconds": 0.534,
+    "sha256": "b7167a0af6311537821434c9abc408ffe0d9940bc69561b3a633d5bef21b0f6b"
+  },
+  {
+    "file": "forage-3.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "手拨草叶",
+    "seconds": 0.36,
+    "sha256": "49e5d2d0b1680ac1884c98be602f94e7abeab6f3359f34cd90113a0c8f4ecffc"
+  },
+  {
+    "file": "forage.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "手拨草叶",
+    "seconds": 0.576,
+    "sha256": "4c11d62a155f4a1953c4023dfa4386075d72c8373e9682dd67f911fe5a48123d"
+  },
+  {
+    "file": "good.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "轻轻扣紧",
+    "seconds": 0.156,
+    "sha256": "f5eb0072646aebdaba1b8c5d5cd96a412d93575455b1ef11c9bdc2e261edf5e3"
+  },
+  {
+    "file": "guard.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "盾牌格挡",
+    "seconds": 0.329,
+    "sha256": "2098357e5f3006c1237cd466578f162006f7e435a7d9959cf93673a93a207ff6"
+  },
+  {
+    "file": "haul.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "藤绳拉紧，水从木排上流下",
+    "seconds": 0.615,
+    "sha256": "d6de77c0ee111bf0f5836d6bd6131e9fad53ec8930b3a76c59875fa7aec4cb16"
+  },
+  {
+    "file": "hit.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "击中",
+    "seconds": 0.256,
+    "sha256": "dad3e74f2ab79bbc398a08910ac942cd83bb139ddff26eebadba5d97dcccab5a"
+  },
+  {
+    "file": "latch.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "扳下开关",
+    "seconds": 0.343,
+    "sha256": "5c8ccb7615685ea96604d25b55b2cf9fad52e5b2913050d0d7c53f114a7f64ef"
+  },
+  {
+    "file": "lotteryEmpty.mp3",
+    "original": "back_002.ogg",
+    "pack": "interface",
+    "license": "CC0",
+    "source": "https://kenney.nl/assets/interface-sounds",
+    "description": "未抽中",
+    "seconds": 0.115,
+    "sha256": "8f011ddc70d4a430e68e8c5709cdc31b9e25c48a29c799411cf40f43964b077b"
+  },
+  {
+    "file": "lotteryStart.mp3",
+    "original": "dice-shake-1.ogg",
+    "pack": "casino",
+    "license": "CC0",
+    "source": "https://kenney.nl/assets/casino-audio",
+    "description": "摇动",
+    "seconds": 1.202,
+    "sha256": "7a812057b03743040ebd4c56f989a4d4f7df29ab4f870cee26adb87beff372b3"
+  },
+  {
+    "file": "lotteryTick.mp3",
+    "original": "chips-collide-2.ogg",
+    "pack": "casino",
+    "license": "CC0",
+    "source": "https://kenney.nl/assets/casino-audio",
+    "description": "转动",
+    "seconds": 0.126,
+    "sha256": "f327a815f55be77b4b304ac0233105103526df937b4d4caeb75c103d55f1d736"
+  },
+  {
+    "file": "lotteryWin.mp3",
+    "original": "confirmation_004.ogg",
+    "pack": "interface",
+    "license": "CC0",
+    "source": "https://kenney.nl/assets/interface-sounds",
+    "description": "抽中",
+    "seconds": 0.49,
+    "sha256": "9d9b3633504df2115f905d3cf23c322e9aca0c21e6f3e9f4948f3c915c7d27f9"
+  },
+  {
+    "file": "meadowglow.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "夏草与虫鸣",
+    "seconds": 3.27,
+    "sha256": "b604af0fa9d3a70dd4c635c7b79b509748a9330d5b9a02ff1fdf1f13db9accc8"
+  },
+  {
+    "file": "metalwork-2.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "锤击砧铁",
+    "seconds": 0.269,
+    "sha256": "523d91b6e42e77aaf8d768b2478c6117ef572005719e047ec8b473837db9b111"
+  },
+  {
+    "file": "metalwork-3.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "锤击砧铁",
+    "seconds": 0.195,
+    "sha256": "cb79bb2a226f56ce89af03dd589fc4355ae31ff5adf0ed2d0036051696dd2bbd"
+  },
+  {
+    "file": "metalwork.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "锤击砧铁",
+    "seconds": 0.193,
+    "sha256": "8d90ab76813ca04b2b8de8008eb1fcb8f705bfcdb3534aab464c816b6bef0e8f"
+  },
+  {
+    "file": "petalboat.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "梨花船入水",
+    "seconds": 1.754,
+    "sha256": "edd46375124f06bbed9eda1761a1ca87f3860cd3af67ec6750e80a77d6624694"
+  },
+  {
+    "file": "pickup.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "放入背包",
+    "seconds": 0.569,
+    "sha256": "87877f4adca529064047181b31800732ed74499645997f191db1f53d81baeb31"
+  },
+  {
+    "file": "pinenibble.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "啃松果",
+    "seconds": 2.19,
+    "sha256": "9befbe90b8067e2660ccb5d17615d4fb9222ab1067d016d4c3b64b1d2c01f672"
+  },
+  {
+    "file": "snowflight.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "小鸟从雪地里扑起",
+    "seconds": 2.225,
+    "sha256": "280a7d503d30d38fbe76283443f5e4a952e76efd4033e73d7b23c4273089ad87"
+  },
+  {
+    "file": "sticks-2.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "从叶堆里捡起枯枝",
+    "seconds": 0.343,
+    "sha256": "dea9a9aca55746c059267f2abf24d74aa84d97031428f2945a5bebb4a6a36ec3"
+  },
+  {
+    "file": "sticks.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "从叶堆里捡起枯枝",
+    "seconds": 0.373,
+    "sha256": "0b3a1512b9711a3ab1f9e47a367726a520d9d467320ce95ac8c3cb14acbc5777"
+  },
+  {
+    "file": "stonework-2.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "敲开石块",
+    "seconds": 0.269,
+    "sha256": "2f0ebffbd34ea9fad1172b7d81867c5a4c538584af75e5925743d0952d71fc12"
+  },
+  {
+    "file": "stonework-3.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "敲开石块",
+    "seconds": 0.18,
+    "sha256": "563400437ff66431acb31923dc36710e4c956e451b97f0847981b8691cccad4e"
+  },
+  {
+    "file": "stonework.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "敲开石块",
+    "seconds": 0.203,
+    "sha256": "353dc81799a4e5927354d32a96c6c51806d1f33413279c67525bb0ce33a4bd3e"
+  },
+  {
+    "file": "swing.mp3",
+    "original": "knifeSlice.ogg",
+    "pack": "rpg",
+    "license": "CC0",
+    "source": "https://kenney.nl/assets/rpg-audio",
+    "description": "挥击",
+    "seconds": 0.358,
+    "sha256": "f6c689a36a7ea154c2d617df3bf7a6f0ada4e4a10bfdd77fc88a23091b69857c"
+  },
+  {
+    "file": "thunder.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "岛外的远雷",
+    "seconds": 8.63,
+    "sha256": "dae6b07e93cbf6f4a562a254a4cf0b09c7eefb458c06c8900f2efd838113b956"
+  },
+  {
+    "file": "trade.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "贝壳落袋",
+    "seconds": 0.666,
+    "sha256": "5af13b42bd4accf791d4fac30a8654c79a502cc6ac23e4f6e6744453ed347ac5"
+  },
+  {
+    "file": "travel-2.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "脚下的砂石",
+    "seconds": 0.723,
+    "sha256": "fad59b92f65bca5c0c8e31140e53b659bc26e1afd65615b4518940666d706ba1"
+  },
+  {
+    "file": "travel.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "脚下的砂石",
+    "seconds": 0.62,
+    "sha256": "996ee7788c3589bd31e5a952bb00e902a9c79f57d7091f6407107357fd17a042"
+  },
+  {
+    "file": "waterwork-2.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "舀水",
+    "seconds": 0.425,
+    "sha256": "4206a50bed61f1279091a80e6416c813c7c06a25f0a6eade993f05528964d19c"
+  },
+  {
+    "file": "waterwork-3.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "舀水",
+    "seconds": 0.557,
+    "sha256": "f642dd97592c8234bc0dcc83052f9a0bbf9996f4c60645ffac78f02fc6baf53b"
+  },
+  {
+    "file": "waterwork.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "舀水",
+    "seconds": 0.47,
+    "sha256": "47e6b1bd47e320b35127409deef63b7c4ca99e34dac768926c5360a607dee7fc"
+  },
+  {
+    "file": "weave-2.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "拧紧草绳和布料",
+    "seconds": 0.383,
+    "sha256": "22bf84422d8aef7a1841b1452250a9ba5b720c8797aed55851ecff6814506c18"
+  },
+  {
+    "file": "weave.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "拧紧草绳和布料",
+    "seconds": 0.553,
+    "sha256": "fbc2bf4f0a0a3e5f290d795d6bf7e753e1e7ec6404c3b9c6c50cc6517d7313c3"
+  },
+  {
+    "file": "woodwork-2.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "斧头砍入木头",
+    "seconds": 0.183,
+    "sha256": "f14889c7cf6e3872e6d11e16b191fe3d6bb81159b29d6b5909139a8588d47c62"
+  },
+  {
+    "file": "woodwork-3.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "斧头砍入木头",
+    "seconds": 0.176,
+    "sha256": "81be11d0273a1ddab8746f1804c573d6a8ab4ae46aff52bcc89724f19e100a0f"
+  },
+  {
+    "file": "woodwork.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "斧头砍入木头",
+    "seconds": 0.232,
+    "sha256": "041b6b10b639a9e11d5f4e88287dad6084307fb7ba399a5a9abb2dfdabf911ee"
+  },
+  {
+    "file": "work.mp3",
+    "source": "游戏原创拟音",
+    "author": "Sound",
+    "description": "轻敲木头",
+    "seconds": 0.166,
+    "sha256": "c510d1cf7a725024f088434df2eb9eec379491e36f9388e36a8390a2580fc6ca"
+  }
+]

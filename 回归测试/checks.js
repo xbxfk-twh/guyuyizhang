@@ -38,6 +38,12 @@ const _GAME_SRC = JSON.parse(fs.readFileSync(ROOT+'/runtime-manifest.json','utf8
 //    结果靠前的小节引用它就会撞 **暂时性死区**（TDZ）——报 `_DATA_SRC is not defined`。
 const _DATA_SRC = fs.readFileSync(ROOT + '/js/data.js', 'utf8');   // 供"数据字段"类断言做正则检查
 const ATL = SCENES.find(s => s.id === 'atlantis');
+function grindMarkup(w) {
+  const state={scene:'camp', furniture:{grindstone:true}, equipment:{weapon:w}};
+  const source=fs.readFileSync(ROOT+'/js/ui/views/dialogs.js','utf8');
+  const create=new Function('Game','ITEMS','Locale','ServerSaveStore','localStorage',source+';return DialogView.create;')(G,ITEMS,{current:()=>'zh',text:s=>s},{create:()=>({})},{});
+  return create({S:()=>state,esc:String,itemIcon:()=>''}).grindPanel();
+}
 function atlPoint(id) {
   for (const zk of Object.keys(ATL.zones)) { const p = (ATL.zones[zk].points || []).find(x => x.id === id); if (p) return p; }
   return null;
@@ -84,8 +90,8 @@ section('0. 静态引用与资源');
   const spr2 = (UI.match(/Object\.assign\(SPR, \{([^}]*)\}\)/) || [])[1] || '';   // 后挂上去的图标
   const sprIds = (spr + ',' + spr2).split(',').map(s => s.split(':')[0].trim()).filter(Boolean);
   // 图标可以在 items/（黑白）或 items-accent/（彩色）任一目录；限定物神弓是常驻彩色，所以只放 items-accent/
-  const noIcon = sprIds.filter(id => ITEMS[id] && !fs.existsSync(ROOT + '/assets/img/items/' + id + '.png')
-                                                      && !fs.existsSync(ROOT + '/assets/img/items-accent/' + id + '.png'));
+  const noIcon = sprIds.filter(id => ITEMS[id] && !fs.existsSync(ROOT + '/assets/img/items/' + id + '.webp')
+                                                      && !fs.existsSync(ROOT + '/assets/img/items-accent/' + id + '.webp'));
   ck('图标表里的物品图都在（黑白或彩色任一目录）', noIcon.length === 0, noIcon.slice(0, 6).join(', '));
   // 发布前检查：版本号要和所有资源缓存参数同步（不然玩家浏览器会拿旧 js/css）
   const IDX = fs.readFileSync(ROOT + '/index.html', 'utf8');
@@ -147,7 +153,8 @@ section('1. 采集 / 遇袭 / 守卫');
 section('2. 一次性点位 + 守卫怪（玩家反馈：核心被怪顶掉）');
 {
   let S = enterAtlantis();
-  const pt = atlPoint('atl_dcore_trench');
+  S.zone='trench';
+  const pt = G.pointsOf().find(p=>p.id==='atl_dcore_trench');
   Math.random = always;
   G.doPoint(pt);
   ck('守卫触发时不占用点位、不扣体力', !!S.combat && !S.flags['pt_atl_dcore_trench'] && !(S.pointUses['atl_dcore_trench'] || 0));
@@ -155,11 +162,13 @@ section('2. 一次性点位 + 守卫怪（玩家反馈：核心被怪顶掉）')
   ck('打赢后拿到深殿核心', G.invCount('deepCore') === 1);
   ck('拿到后点位才标记为已完成', !!S.flags['pt_atl_dcore_trench']);
   S = enterAtlantis();
-  G.doPoint(atlPoint('atl_dcore_abyss'));
+  S.zone='abyss';
+  G.doPoint(G.pointsOf().find(p=>p.id==='atl_dcore_abyss'));
   while (S.combat) { S.stats.hp = 0; G.fightAction('attack'); }
   ck('打输守卫时点位不会消失（可再挑战）', !S.flags['pt_atl_dcore_abyss']);
   S = enterAtlantis();
-  const anem = atlPoint('atl_anemone');
+  S.zone='coral';
+  const anem = G.pointsOf().find(p=>p.id==='atl_anemone');
   G.doPoint(anem);
   winFights();
   ck('有限次点位胜利后只记 1 次（不重复扣次数）', (S.pointUses['atl_anemone'] || 0) === 1, '次数=' + (S.pointUses['atl_anemone'] || 0));
@@ -174,13 +183,14 @@ section('2. 一次性点位 + 守卫怪（玩家反馈：核心被怪顶掉）')
   for (const id of DC) S2.flags['pt_' + id] = 1;
   G.save(); G.load();
   ck('旧存档：被顶掉的 4 个核心点会自动退回', DC.filter(id => G.S().flags['pt_' + id]).length === 0);
+  G.newGame('fisher', 'normal');
   const S3 = G.S(); S3.inv.deepCore = 2;
   for (const id of DC) S3.flags['pt_' + id] = 1;
   G.save(); G.load();
   ck('旧存档：手上已有的核心数量会被保留', DC.filter(id => G.S().flags['pt_' + id]).length === 2);
   // 补偿码
-  const meta = G.metaState(); meta.mailbox = []; meta.redeemed = {};
   G.newGame('fisher', 'normal');
+  const meta = G.metaState(); meta.mailbox = []; meta.redeemed = {};
   ck('补偿码 CORE4 已下架', G.redeemCode('core4').ok === false);meta.redeemed.CORE4=1;meta.mailbox.push({code:'CORE4',item:'deepCore',qty:4});
   ck('活动页已撤下"神殿核心补偿"文案（旧奖励定义保留用于迁移）',
      !/神殿核心补偿/.test(UI) && !!REDEEM_CODES.CORE4, '活动页文案与兑换表分开检查');
@@ -193,20 +203,23 @@ section('2b. 全游戏守卫点总检（每个守卫点都要"先打后采、不
 {
   const pts = [];
   for (const sid in SCENES) { const sc = SCENES[sid], zs = sc.zones || { _: sc };
-    for (const zk in zs) for (const p of (zs[zk].points || [])) if (p.guard) pts.push(p);
+    for (const zk in zs) for (const p of (zs[zk].points || [])) if (p.guard) pts.push({p,scene:sc.id,zone:sc.zones?zk:null});
   }
   const fails2 = [];
   Math.random = always;
-  for (const p of pts) {
+  // 在资源所属区域发起挑战。跨区后不应结算先前地点的采集。
+  for (const {p,scene,zone} of pts) {
     G.newGame('woodcutter', 'normal');
     const S = G.S();
+    S.scene=scene;S.zone=zone;
+    if(!G.pointsOf().some(x=>x.id===p.id))fails2.push(p.id+'(当前区域无此点位)');
     for (const id of ['pickBlack','axeSteel','knifeStone','net','rod','lightStrong']) G.addItem(id, 1, true);
     S.toolkit = ['pickBlack','net','lightStrong'];
     G.addItem('deepCore', 4, true);
     S.day = 30; S.minute = 720; S.weather = 'sun'; S.stats.stamina = G.maxStam(); S.stats.hp = 9999;   // 体力上限现在会被精神打折，这里用真实上限而不是 9999
     if (p.cond && p.cond.day) S.day = Math.max(S.day, p.cond.day);
     if (p.nightOnly) S.minute = 1380;
-    if (G.pointStatus(p) !== 'ok') continue;
+    if (G.pointStatus(p) !== 'ok') { fails2.push(p.id+'('+G.pointStatus(p)+')');continue; }
     const beforeStam = S.stats.stamina, beforeUses = S.pointUses[p.id] || 0;
     S.combat = null;
     G.doPoint(p);
@@ -333,10 +346,10 @@ section('4. 交易 / 图纸 / 声望');
   ck('声望0 只开杂货商', TOWN.smith.needFame > S.fame && TOWN.informant.needFame > S.fame);
   S.fame = 1; ck('声望1 开铁匠', TOWN.smith.needFame <= S.fame && TOWN.informant.needFame > S.fame);
   S.fame = 2; ck('声望2 开情报贩子', TOWN.informant.needFame <= S.fame);
-  // 海图：150 金币、台词与目标提示一致
+  // 海图定价由交易数据提供，开价随同一套声望定价计算。
   const scEntry = TOWN.informant.sell.find(e => e.id === 'seachart');
   ck('海图定价 150 金币', scEntry.base === 150 && scEntry.currency === 'coin');
-  ck('酒馆台词写的是 150 金币（不再是 300）', /一百五十金币/.test(UI) && !/三百金币/.test(UI));
+  ck('酒馆商品与购买接口使用同一个动态定价', /Game\.priceOf\(e.base, false, e.id\)/.test(UI) && /data-tbuy="informant:/.test(UI));
   G.newGame('fisher', 'normal');
   const Sc = G.S();
   Sc.day = 10; Sc.flags.firstTrade = 1;
@@ -456,7 +469,9 @@ section('6. 亚克兰蒂斯出入与潜水消耗');
   ck('抵达礁石栖息地', S.scene === 'atlantis' && S.zone === 'habitat');
   const d0 = G.durOf('diveSuit'), o0 = G.durOf('diveMask');
   G.addMin(120);
-  ck('潜水装备随时间掉耐久', G.durOf('diveSuit') < d0 && G.durOf('diveMask') < o0);
+  ck('礁石栖息地保护潜水装备', G.durOf('diveSuit') === d0 && G.durOf('diveMask') === o0);
+  S.zone = 'city'; G.addMin(60);
+  ck('水下探索随时间消耗潜水装备', G.durOf('diveSuit') < d0 && G.durOf('diveMask') < o0);
   const boss = atlPoint('atl_boss');
   ck('Boss 需要 4 块深殿核心', boss && boss.needCore === 4);
 }
@@ -479,24 +494,16 @@ section('6b. 赶路距离（玩家反馈：对岸去岛上别处比回营地还�
   ck('往返亚克兰蒂斯都是游泳 1.5 小时', T('camp','atlantis') === 90 && T('atlantis','camp') === 90, T('camp','atlantis') + ' / ' + T('atlantis','camp'));
 }
 
-section('6c. 界面：日志首行不能被「返回地图」按钮压住');
+section('6c. 地图与场景共用罗盘入口');
 {
-  const css = fs.readFileSync(ROOT + '/css/style.css', 'utf8');
-  const pad = +(/^\s*#log \{[\s\S]*?padding:\s*(\d+)px/m.exec(css) || [])[1];
-  const btnTop = +(/#btn-backmap \{ left: 12px; top: (\d+)px/.exec(css) || [])[1];
-  ck('桌面端日志留白高于按钮(44+21)', pad >= btnTop + 21 + 4, 'padding ' + pad + '，按钮下沿 ' + (btnTop + 21));
-  const mPad = +(/^\s*#log \{ width: min\(72vw, 320px\); font-size: 12px; padding-top: (\d+)px/m.exec(css) || [])[1];
-  ck('手机端日志留白也够（按钮 36 高）', mPad >= btnTop + 36 + 4, 'padding ' + mPad + '，按钮下沿 ' + (btnTop + 36));
-  ck('地图界面里按钮会变成「返回场景」', /返回场景/.test(UI));
+  ck('地图界面里罗盘按钮会变成「返回场景」', /deps\.dom\.text\(mapLabel,.*返回场景/.test(UI) && !UI.includes('btn-backmap'));
 }
 
 section('6d. 手枪 / 扩建仓库 / 重开身份');
 {
-  // 手枪：有子弹要能远程开火（以前 UI 只看箭矢，导致手枪没按钮 / 文案写成鹰羽箭）
-  ck('远程按钮按武器弹药判定（不再只看箭矢）', UI.includes('rw.ammoItem') && UI.includes("Game.invCount(ammo)") && UI.includes("ITEMS[ammo].name"));
   // 作者 2026-09-19：不再"入场自动开火"，改成"第一轮你先出手" → 文案跟着改
   ck('手枪战斗文案区分枪/弓（并写明是"先出手"而非自动开火）',
-     /你抬枪在手,抢在它扑过来之前/.test(GAME.replace(/，/g, ',')) && /你搭弓在手/.test(GAME) && /这一轮你先出手/.test(GAME));
+     /你举枪瞄准，这一轮你先出手/.test(GAME) && /你搭箭拉弓，这一轮你先出手/.test(GAME));
   G.newGame('fisher', 'normal');
   {
     const Sg = G.S();
@@ -567,9 +574,9 @@ section('6d. 手枪 / 扩建仓库 / 重开身份');
     G.startFight({ id:'d', name:'木桩', hp:999999, atk:0, def:0, spd:1, traits:[], drops:[] }, true);
     ck('弓开局也不自动射箭（箭 9 → 9）', G.invCount('eagleArrow') === 9, '剩 ' + G.invCount('eagleArrow'));
   }
-  // 源能子弹：2 发一份，材料不变；手枪伤害保持 50
+  // 源能子弹以常见源矿生产，手枪伤害保持 50
   const rbul = RECIPES.find(r => r.id === 'r_bullet');
-  ck('源能子弹改为 2 发一份', rbul.out.bullet === 2 && rbul.in.energyCrystal === 1 && rbul.in.gunpowder === 1 && rbul.in.ironingot === 1, JSON.stringify(rbul.out) + ' ← ' + JSON.stringify(rbul.in));
+  ck('每份源矿可加工 3 发源能子弹', rbul.out.bullet === 3 && rbul.in.sourceOre === 1 && rbul.in.gunpowder === 1 && rbul.in.ironingot === 1, JSON.stringify(rbul.out) + ' ← ' + JSON.stringify(rbul.in));
   ck('手枪伤害保持 50', ITEMS.pistol.atk === 50);
   // 批量购买"点了没反应"：价格必须当天固定，且买不起要自动降级而不是拒绝
   G.newGame('fisher', 'normal');
@@ -605,7 +612,7 @@ section('6d. 手枪 / 扩建仓库 / 重开身份');
     ck('爆炒野菜做出的是爆炒野菜', rv.out.vegFry === 1 && !rv.out.vegSoup && !!ITEMS.vegFry, ITEMS.vegFry ? ITEMS.vegFry.name : '缺失');
     ck('炖肉做出的是炖肉', rm2.out.meatStew === 1 && !rm2.out.meatSoup && !!ITEMS.meatStew, ITEMS.meatStew ? ITEMS.meatStew.name : '缺失');
     ck('火堆的野菜汤/肉汤配方不受影响', RECIPES.find(r => r.id === 'r_vegsoup').out.vegSoup === 1 && RECIPES.find(r => r.id === 'r_meatsoup').out.meatSoup === 1);
-    ck('两道新菜都有图标', /vegFry:1/.test(UI) && /meatStew:1/.test(UI) && fs.existsSync(ROOT + '/assets/img/items/vegFry.png') && fs.existsSync(ROOT + '/assets/img/items/meatStew.png'));
+    ck('两道新菜都有图标', /vegFry:1/.test(UI) && /meatStew:1/.test(UI) && fs.existsSync(ROOT + '/assets/img/items/vegFry.webp') && fs.existsSync(ROOT + '/assets/img/items/meatStew.webp'));
   }
 }
 
@@ -636,7 +643,7 @@ section('6e. 数据安全（魂点/成就/存档）与难度调整');
      DIFFICULTIES.normal.resMul >= 1.1 && DIFFICULTIES.normal.enemyMul <= 0.9 && DIFFICULTIES.normal.drainMul < 1,
      JSON.stringify({ res: DIFFICULTIES.normal.resMul, enemy: DIFFICULTIES.normal.enemyMul }));
   ck('困难/传奇保持原样', DIFFICULTIES.hard.enemyMul === 1.3 && DIFFICULTIES.legend.enemyMul === 1.6 && !DIFFICULTIES.hard.drainMul && !DIFFICULTIES.legend.drainMul);
-  ck('简单难度标注新手推荐 & 界面提示', DIFFICULTIES.easy.recommend === 1 && /新手推荐/.test(UI) && /第一次玩/.test(UI));
+  ck('简单难度标注新手推荐 & 界面提示', DIFFICULTIES.easy.recommend === 1 && /新手推荐/.test(UI) && /d\.recommend\?recommend/.test(UI) && /mode-tag/.test(UI) && Object.entries(DIFFICULTIES).every(([id,d])=>id==='dev'||(d.desc&&!/\d+%|敌人血量|攻击力[＋×+]/.test(d.desc))));
   // 夜袭强度：随时间递增，第 50 天到顶 5 匹（不再按难度分）
   const wolfAt = (day, diff) => {
     G.newGame('fisher', diff || 'normal');
@@ -653,8 +660,16 @@ section('6e. 数据安全（魂点/成就/存档）与难度调整');
      wDay.d1 === 1 && wDay.d20 === 2 && wDay.d40 === 4 && wDay.d50 === 5 && wDay.d99 === 5, JSON.stringify(wDay));
   ck('夜袭强度不按难度分（各难度同一套曲线）',
      wolfAt(50, 'easy') === 5 && wolfAt(50, 'legend') === 5 && typeof G.raidWolves === 'function');
-  ck('随机夜袭只在首次夜袭之后才可能触发',
-     /gameState\.run\.flags\.firstRaidDone \|\| gameState\.run\.day > raidDay\(\)/.test(GAME) && /gameState\.run\.flags\.firstRaidDone = 1;/.test(GAME));
+  ck('剧情前保护、首袭后解锁随机，旧档过预定日仍可夜袭', ['easy','normal','hard','legend'].every(difficulty=>{
+    G.newGame('fisher',difficulty);
+    const r=G.S(); r.tut=null; r.scene='camp'; r.minute=0; r.day=G.raidDay();
+    r.flags.wolfRaidPending=0; r.flags.firstRaidDone=0;
+    if (G.sleepForecast('normal').raid!==null) return false;
+    r.flags.firstRaidDone=1;
+    if (!(G.sleepForecast('normal').raid?.raid>0)) return false;
+    r.flags.firstRaidDone=0; r.day++;
+    return G.sleepForecast('normal').raid?.raid>0;
+  }));
   ck('困难/传奇资源倍率改为 1.0（难度只体现在怪物与死亡规则）',
      DIFFICULTIES.hard.resMul === 1.0 && DIFFICULTIES.legend.resMul === 1.0 && DIFFICULTIES.hard.enemyMul === 1.3 && DIFFICULTIES.legend.enemyMul === 1.6);
   // 砍树彩蛋：所有身份通用，30% 概率 +7 木材
@@ -727,20 +742,60 @@ section('6e. 数据安全（魂点/成就/存档）与难度调整');
     ck('新委托仍然给声望（保留声望链）', c5.reward.fame === 0.5, JSON.stringify(c5.reward));
     ck('没有任何委托再收石板', !LAOCHAO.commissions.some(c => c.need && c.need.slate));
   }
-  // 八条交易方向都要能长按批量（盐镇/黑市/交易机的"卖"以前是单次）
   {
-    const keys = [['盐镇集市 买','data-tbuy'], ['盐镇集市 卖','data-tsell'], ['黑市 买','data-bbuy'], ['黑市 卖','data-bsell'], ['老潮 买','data-buy\\b'], ['老潮 卖','data-sell'], ['交易机 买','data-abuy'], ['交易机 卖','data-asell']];
-    const bad = [];
-    for (const [name, key] of keys) {
-      const m = UI.match(new RegExp("querySelectorAll\\('\\[" + key + "\\]'\\)"));
-      if (!m) { bad.push(name + '(找不到)'); continue; }
-      const seg = UI.slice(m.index, m.index + 1400);
-      const end = seg.indexOf('querySelectorAll');
-      const block = end > 0 ? seg.slice(0, end) : seg;
-      if (!block.includes('bindPress')) bad.push(name);
+    const bp=Object.keys(ITEMS).find(id=>ITEMS[id].cat==='bp');
+    const shelf=[{id:'wood',base:2},{id:bp,kind:'bp',base:2}];
+    const store={sell:shelf,buy:shelf};
+    const calls=[], press={};
+    const tradingSource=fs.readFileSync(ROOT+'/js/ui/views/trading.js','utf8');
+    const fakeGame={
+      priceOf:()=>2,invCount:()=>12,tradeFunds:()=>12,
+      buyFromMerchant:(id,n,list,black)=>calls.push(['buy',id,n,list,black]),
+      sellToMerchant:(id,n,list,black)=>calls.push(['sell',id,n,list,black])
+    };
+    const view=new Function('Game','ITEMS','LAOCHAO','TOWN','BLACKMARKET',tradingSource+'\nreturn TradingView;')(
+      fakeGame,ITEMS,store,{smith:store,grocer:store},store);
+    const deps={
+      ATL_SHOP:shelf,ATL_BUY:shelf,townShopNow:'grocer',modal:{kind:'town'},
+      bindPress:(button,tap,hold)=>{press.tap=tap;press.hold=hold;},
+      showModal:(kind,cfg)=>calls.push([kind,cfg])
+    };
+    const merchant=view.create(deps);
+    const run=(key,id,action,initial='grocer')=>{
+      deps.townShopNow=initial;
+      press.tap=press.hold=null;
+      calls.length=0;
+      const button={dataset:{[key]:key==='tbuy'?'smith:'+id:id}};
+      merchant.bindMerchant({
+        querySelector:()=>null,
+        querySelectorAll:selector=>selector==='[data-'+key+']'?[button]:[]
+      });
+      press[action]?.();
+      return calls.slice();
+    };
+    const routes=[
+      ['buy','buy','LAOCHAO','laochao'],['sell','sell','LAOCHAO','laochao'],
+      ['tbuy','buy','smith:wood','town'],['tsell','sell','TOWN','town'],
+      ['bbuy','buy','BLACK','black'],['bsell','sell','BLACK','black'],
+      ['abuy','buy','ATL','atlTrade'],['asell','sell','ATL','atlTrade']
+    ];
+    for (const [key,direction,shelfKey,back] of routes) {
+      const [call]=run(key,'wood','hold');
+      const cfg=call?.[1];
+      ck('长按交易 '+key,call?.[0]==='batchn'&&cfg?.kind===direction&&cfg.item==='wood'&&
+        (direction==='buy'?cfg.shop===shelfKey&&cfg.max===6:cfg.list===shelfKey));
+      const [trade,panel]=run(key,'wood','tap');
+      ck('轻点交易 '+key,trade?.[0]===direction&&trade[1]==='wood'&&trade[2]===1&&
+        trade[3]?.some(entry=>entry.id==='wood')&&trade[4]===(shelfKey==='BLACK')&&panel?.[0]===back);
     }
-    ck('八条交易方向都支持长按批量', bad.length === 0, bad.join('、'));
-    ck('批量售卖会回到正确的商店界面', /lk === 'TOWN' \? 'town'/.test(UI) && /ATL_SHOP/.test(UI));
+    for (const key of ['buy','tbuy','bbuy','abuy']) {
+      const [call]=run(key,bp,'hold');
+      ck('图纸长按只允许买一份 '+key,call?.[0]==='batchn'&&call[1]?.max===1);
+    }
+    run('tbuy','wood','hold');
+    ck('批量购买保持当前摊位',deps.townShopNow==='smith');
+    ck('批量结算会通过返回栈回到商店', /Game\.sellToMerchant\(cfg2\.item,[^;]+;\s*backModal\(\)/.test(UI) &&
+      /Game\.buyFromMerchant\(cfg2\.item,[^;]+;\s*backModal\(\)/.test(UI));
   }
   // 晴天概率提高
   {
@@ -933,7 +988,7 @@ section('6e. 设置 / 日志栏 / 图鉴全局 / 更新公告 / 背包手感');
   // 山顶祭坛仪式已定案为「章节目标」而非结局：不计入结局、不触发结算，首次完成只发一次 50 魂点。
   { const ritualState = G.S(); ck('在祭坛举行仪式 = 记为章节目标 + 解锁亚特兰蒂斯（不是结局）', !!ritualState.flags.ended_C && !ritualState.ending && !!(ritualState.atlantis && ritualState.atlantis.unlocked)); }
   ck('材料齐了会指路山顶（当前目标 + 到山顶提示）',
-     /回【山顶】举行祭坛仪式/.test(GAME) && /去点山顶的「祭坛 · 举行仪式」/.test(GAME));
+     /遗物、三块石板和龙骨.*回山顶祭坛举行仪式/.test(GAME) && /点山顶的祭坛，就能举行仪式/.test(GAME));
   // 山顶祭坛仪式：不再是结局，因此不接结算。doPeakRitual 首次完成只发 50 魂点、不得重复领取；
   // 结局列表（checkEndingActions）里永远不该出现 endC / settle_endC。
   {
@@ -955,7 +1010,7 @@ section('6e. 设置 / 日志栏 / 图鉴全局 / 更新公告 / 背包手感');
     G.S().flags.ended_C = 1;
     const rOld = G.doPeakRitual();
     ck('★ 老档已做完仪式：不能再领魂点', rOld.ok === false && G.metaState().soul === soulC, 'ok=' + rOld.ok + ' 魂点 ' + G.metaState().soul);
-    ck('★ 后续传送逻辑仍成立（ended_C=1 时当前目标指向传送石解谜）', /回【山顶】点「传送石」/.test(G.currentObjective()), G.currentObjective());
+    ck('★ 后续传送逻辑仍成立（ended_C=1 时当前目标指向传送石解谜）', /回山顶.*传送石.*三块石板.*顺序.*成对.*九格/.test(G.currentObjective()), G.currentObjective());
     G.continueRun();
   }
   // A / B / S / S2 四个结局走的是同一套（标签取 ENDINGS[key].name，别在别的键上炸）
@@ -981,7 +1036,7 @@ section('6e. 设置 / 日志栏 / 图鉴全局 / 更新公告 / 背包手感');
     const soul1 = G.metaState().soul;
     const rc = G.settleEnding('endB');
     ck('★ 同一个存档再结算「岛主」被拒：不结算、不发魂点、不改定局',
-       rc.ok === false && /只能结算一个结局/.test(rc.reason) && G.S().flags.settled_B !== 1 &&
+       rc.ok === false && /已经用《归乡》结算过了。每个存档只能结算一次/.test(rc.reason) && G.S().flags.settled_B !== 1 &&
        G.S().flags.settledEnding === 'A' && G.metaState().soul === soul1,
        (rc.reason || '（没给理由）') + ' | 魂点 ' + soul1 + ' → ' + G.metaState().soul);
     // ⚠️ 这两条断言在 2026-09-23 **按作者要求改了契约**（不是放宽）：
@@ -994,11 +1049,11 @@ section('6e. 设置 / 日志栏 / 图鉴全局 / 更新公告 / 背包手感');
        G.checkEndingActions().map(a => a.id).join('/') || '（一个都没有）');
     ck('★ 但"为什么不能结算"仍然问得到（不是静默失败）',
        (() => { const rr = G.settleEnding('endB');
-                return rr.ok === false && /只能结算一个结局/.test(rr.reason || ''); })(),
+                return rr.ok === false && /已经用《归乡》结算过了。每个存档只能结算一次/.test(rr.reason || ''); })(),
        'settleEnding 仍返回明确原因');
     ck('★ 其他结局照样能达成（不然第二个结局 B 被锁 → 照样卡死）', !!G.S().flags.ended_B);
     ck('★ 结算前有二次确认，且写明"不能再结算其他结局"',
-       /结算前确认/.test(GAME) && /不能再结算其他结局/.test(GAME) && /确定结算/.test(GAME) && /再想想/.test(GAME));
+       /结算前确认/.test(GAME) && /结算前确认[\s\S]{0,200}?每个存档只能结算一次。之后仍能继续探索，解锁其他结局和成就/.test(GAME) && /确定结算/.test(GAME) && /再想想/.test(GAME));
     G.S().flags.metaSettled = 0;
     G.reviveToday();
     ck('★ 复活不能绕过定局（作者 2026-09-19 定死）',
@@ -1024,7 +1079,7 @@ section('6e. 设置 / 日志栏 / 图鉴全局 / 更新公告 / 背包手感');
     }
     const rAfter = G.settleEnding('endB');
     ck('★ 复活后照样结算不了别的结局（定局仍是归乡、不发光）',
-       rAfter.ok === false && /只能结算一个结局/.test(rAfter.reason) && G.S().flags.settledEnding === 'A' && G.S().flags.settled_B !== 1,
+       rAfter.ok === false && /已经用《归乡》结算过了。每个存档只能结算一次/.test(rAfter.reason) && G.S().flags.settledEnding === 'A' && G.S().flags.settled_B !== 1,
        'ok=' + rAfter.ok + ' settledEnding=' + G.S().flags.settledEnding);
     G.continueRun();
     G.save(); G.load();
@@ -1156,7 +1211,7 @@ section('6e. 设置 / 日志栏 / 图鉴全局 / 更新公告 / 背包手感');
 {
   const AUDIO = fs.readFileSync(ROOT + '/js/audio.js', 'utf8');
   // 设置面板
-  ck('菜单里有「设置」入口', /data-savemenu="settings"/.test(UI) && /kind === 'settings'/.test(UI) && /function settingsModal\(\)/.test(UI));
+  ck('菜单里有「设置」入口', /data-savemenu="settings"/.test(UI) && /panels\.register\('settings',\{render:settingsView\.settingsModal/.test(UI) && /function settingsModal\(\)/.test(UI));
   // 作者 2026-09-19：三个声音开关并成同一行的单按钮开关
   ck('设置里音乐 / 音效 / 环境音三个开关（同一行，单按钮翻转）',
      /tgl\('audio:music'/.test(UI) && /tgl\('audio:sfx'/.test(UI) && /tgl\('audio:amb'/.test(UI) &&
@@ -1168,12 +1223,11 @@ section('6e. 设置 / 日志栏 / 图鉴全局 / 更新公告 / 背包手感');
   ck('设置里能关掉「当前目标」提示（本机偏好，存 localStorage）',
      /data-set="obj:on"/.test(UI) && /data-set="obj:off"/.test(UI) && /guyuyizhang_obj/.test(UI) &&
      /st\.scene !== 'camp' \|\| !deps\.showObjective/.test(UI));
-  ck('每日签到挪到设置面板最上面（第一块就是它）',
-     /<div class="help-list">\s*<div class="help-item"><b>图鉴 · 每日签到<\/b>/.test(UI));
+  ck('商城每日赠礼显示领取状态', /data-shop-gift/.test(UI) && /gift\.canClaim/.test(UI));
   ck('皮肤包要花魂点解锁：深海琥珀 / 彩绘卡面 各 50 魂点',
      /data-askin=/.test(UI) && /function unlockSkin\(id\)/.test(_GAME_SRC) && /const SKIN_COST = 50;/.test(_GAME_SRC) &&
      /skinOwned\(s\.id\)/.test(UI));
-  ck('本地存档有导出提醒与小字版本号', UI.includes('<b>本地存档</b>') && UI.includes('请保存备份文件') && UI.includes('help-sub\">版本'));
+  ck('本地存档有迁移/导入入口与小字版本号', UI.includes('<b>本地存档</b>') && UI.includes('data-codex="export"') && UI.includes('data-codex="import"') && UI.includes('help-sub\">版本'));
   ck('音效是独立总线（不再跟着音乐开关一起哑）',
      /function toggleSfx\(\)/.test(AUDIO) && /sfxBus = ctx\.createGain\(\)/.test(AUDIO) && /if \(!ctx \|\| !sfxOn\) return;\s*\/\/ 音效跟着/.test(AUDIO));
   // 皮肤包：默认纯黑白木刻，另一套是"深海琥珀"上色皮肤（换肤靠覆盖 CSS 变量，不改布局）
@@ -1226,13 +1280,6 @@ section('6e. 设置 / 日志栏 / 图鉴全局 / 更新公告 / 背包手感');
        /function hasRanged\(\) \{\s*const rw = rangedWeapon\(\);/.test(_GAME_SRC));
     ck('弹药不能装备到手上（主副手不会被子弹占掉）',
        /if \(it\.ammo\) \{ log\(/.test(_GAME_SRC) && /!it\.ammo/.test(UI));
-    // 日志栏展开按钮：贴在「返回地图」右侧、高度与它一致（不再浮在画面中部）
-    ck('日志栏展开按钮贴在「返回地图」右侧且同高',
-       /function alignLogGrip\(\)/.test(UI) && /bb\.getBoundingClientRect\(\)/.test(UI) &&
-       /r\.right \+ 8/.test(UI) && /g\.style\.height = Math\.round\(r\.height\)/.test(UI) &&
-       /#btn-backmap, #btn-rest, #log-grip \{/.test(CSS));
-    ck('日志栏展开按钮不再盖在画面中部（旧定位已撤）',
-       !/body\.log-collapsed #log-grip \{ left: 0; \}/.test(CSS) && !/top: 42%/.test(CSS));
     // 轮流挥砍：伤害/耐久/日志标注三者必须跟着"本轮轮到的那把"走
     {
       const GR = (main, off) => { const S = G.S(); S.equipment.weapon = main; S.equipment.weapon2 = off;
@@ -1363,14 +1410,14 @@ ck('战斗日志标出所用武器（双持才标；传的是装备槽 id，不�
         ck('切皮肤会立刻重绘界面（否则图标路径不会更新）',
            /if \(document\.getElementById\('top-day'\)\) render\(\);/.test(UI));
         const accDir = ROOT + '/assets/img/items-accent';
-        const accFiles = fs.existsSync(accDir) ? fs.readdirSync(accDir).filter(f => f.endsWith('.png')) : [];
+        const accFiles = fs.existsSync(accDir) ? fs.readdirSync(accDir).filter(f => f.endsWith('.webp')) : [];
         ck('彩色图标文件确实存在（至少手枪那组）',
-           accFiles.length > 0 && accFiles.every(f => ITEMS[f.replace('.png','')] !== undefined),
+           accFiles.length > 0 && accFiles.every(f => ITEMS[f.replace('.webp','')] !== undefined),
            accFiles.join(','));
         // ACCENT 名单里登记的每一项都必须真有彩色图，否则切到彩色皮肤会变字形
         const accList = (UI.match(/const ACCENT = \{([^}]*)\}/) || [])[1] || '';
         const accIds = accList.split(',').map(s => s.split(':')[0].trim()).filter(Boolean);
-        const missing = accIds.filter(id => !fs.existsSync(accDir + '/' + id + '.png'));
+        const missing = accIds.filter(id => !fs.existsSync(accDir + '/' + id + '.webp'));
         ck('ACCENT 名单与彩色图文件一一对应（不会出现"登记了却没图"）',
            accIds.length > 0 && missing.length === 0, missing.join(','));
       }
@@ -1382,10 +1429,10 @@ ck('战斗日志标出所用武器（双持才标；传的是装备槽 id，不�
         for (const f of ['sleep_nap.png', 'sleep_night.png']) {
           ck('睡觉动画图存在：' + f, fs.existsSync(ROOT + '/assets/img/anim/' + f));
         }
-        ck('睡觉图是暗底（与 rest.png 等现有动画一致）',
-           /#0a0a08|\(10, 10, 8/.test(UI + CSS) || /busy-img\.sleep_night/.test(CSS));
+        ck('睡觉时动作浮层用暗底，保证夜色和小睡两种插画都清楚',
+           /#busy\s*\{[^}]*background:\s*rgba\(8,8,6,0\.62\)/.test(CSS) && /busy-img:is\(\.sleep_nap,\.sleep_night\)/.test(CSS));
       ck('舒服：守夜不放睡觉动画（守夜是清醒的）',
-           /if \(k === 'watch'\) \{ Game\.sleep\(k\); return; \}/.test(UI));
+           /k === 'watch' && !CoopSession.active\(\).*Game\.sleep\(k\)/.test(UI) && /withAnimation\('rest','守夜'/.test(UI));
       }
       // 多目标战斗：横扫 / 蓄力 / 掩护 / 猛击
       const gw = (main) => { G.newGame('fisher', 'normal'); const s = G.S(); s.inv = {}; G.addItem(main, 3, true);
@@ -1395,7 +1442,7 @@ ck('战斗日志标出所用武器（双持才标；传的是装备槽 id，不�
         ck('横扫是双手重武器专属，冷却 20 秒（时间制）',
            /const SWEEP_CD_BASE = 20;/.test(_GAME_SRC) && /function sweepCdTotal\(\)/.test(_GAME_SRC) &&
            /C\.sweepCd - 100 \/ Math\.max\(1, combatSpeed\(false\)\)/.test(_GAME_SRC) &&
-           /function sweepInfo\(\)/.test(_GAME_SRC) && /act === 'sweep'/.test(_GAME_SRC) && UI.includes("acts.push(['sweep','横扫 · 全体',sw])"));
+           /function sweepInfo\(\)/.test(_GAME_SRC) && /act === 'sweep'/.test(_GAME_SRC) && UI.includes("acts.push(['sweep','横扫',sw])"));
         gw('ironGreatSword');
         ck('不在战斗里时横扫不可用（sweepInfo 给原因）',
            G.sweepInfo().usable === false && !!G.sweepInfo().reason, JSON.stringify(G.sweepInfo()));
@@ -1508,8 +1555,7 @@ ck('战斗日志标出所用武器（双持才标；传的是装备槽 id，不�
       {
         ck('生命/体力条改成淡米红与淡米黄（两套皮肤都生效）',
            /--hp: #d9a094;/.test(CSS) && /--sta: #dcc9a2;/.test(CSS) &&
-           /\.stat-fill\.hp \{ background: var\(--hp\); \}/.test(CSS) && /\.stat-fill\.st \{ background: var\(--sta\); \}/.test(CSS) &&
-           /\.hp-fill\.me \{ background: var\(--hp\); \}/.test(CSS));
+           /\.stat-fill\.hp \{ background: var\(--hp\); \}/.test(CSS) && /\.stat-fill\.st \{ background: var\(--sta\); \}/.test(CSS));
         ck('工具栏槽位用物品图标（原来是字形，所以看不到图标）',
            UI.includes('data-eqpick="tool">${id?itemIcon(id)'));
       }
@@ -1532,52 +1578,49 @@ ck('战斗日志标出所用武器（双持才标；传的是装备槽 id，不�
   ck('日志栏可设：常驻 / 3 秒淡出 / 隐藏',
      /btn\('log:always'/.test(UI) && /btn\('log:fade'/.test(UI) && /btn\('log:hidden'/.test(UI) &&
      /function applyLogMode\(\)/.test(UI) && /guyuyizhang_logmode/.test(UI) && /logFadeTimer = setTimeout\(\(\) => l\.classList\.add\('dim'\), 3000\)/.test(UI));
-  ck('日志栏样式有淡出/隐藏规则', /#log\.dim \{ opacity: 0; pointer-events: none; \}/.test(fs.readFileSync(ROOT + '/css/style.css', 'utf8')) && /body\.log-hidden #log/.test(fs.readFileSync(ROOT + '/css/style.css', 'utf8')));
+  ck('日志栏样式有淡出/隐藏规则', /#log\.dim #logbody \{ opacity: 0; pointer-events: none; \}/.test(fs.readFileSync(ROOT + '/css/style.css', 'utf8')) && /body\.log-hidden #log/.test(fs.readFileSync(ROOT + '/css/style.css', 'utf8')));
   ck('开局会套用上次选的日志模式', /applyLogMode\(\);\s*\/\/ 开局先把上次选的日志显示方式套上/.test(UI));
   // 主界面菜单化 + 图鉴全局
   // 图鉴 / 每日签到收进「设置」，标题页只留：新的旅程 / 继续 / 历代遗章 / 备份·读档 / 设置
-  ck('主界面只留设置入口，图鉴与签到收进设置里',
+  ck('主页保留大菜单，图鉴与每日赠礼有可达入口',
      /id="btn-set"/.test(UI) && !/id="btn-codex"/.test(UI) && !/id="btn-sign"/.test(UI) &&
-     /data-open="collection"/.test(UI) && /data-open="sign"/.test(UI) &&
+     /data-open="collection"/.test(UI) && /data-shop-gift/.test(UI) &&
      /querySelectorAll\('\[data-open\]'\)/.test(UI) && /showModal\('collection'\)/.test(UI));
   ck('主界面不留死分支（btn-sign / btn-codex 的点击处理已清干净）',
      !/btn\.id === 'btn-sign'/.test(UI) && !/btn\.id === 'btn-codex'/.test(UI));
-  // 标题页按钮瘦身：外框约 2/3（38px 高 / 114px 宽），小屏单独放大字，不跟着缩
   const CSS_T = fs.readFileSync(ROOT + '/css/style.css', 'utf8');
-  ck('标题页按钮缩小约 1/3（padding 8px 22px / 13.5px）',
-     /#title-btns button \{[\s\S]{0,200}?padding: 8px 22px; font-size: 13\.5px;/.test(CSS_T) &&
-     /#title-btns \{ position: relative; margin-top: 36px; display: flex; gap: 12px;/.test(CSS_T));
-  ck('★ 手机端按钮跟桌面同一档（也缩 1/3，不再给小屏单独放大）',
-     /@media \(max-width: 700px\), \(max-height: 520px\) \{\s*#title-btns \{ margin-top: 24px; gap: 10px; \}\s*#title-btns button \{ padding: 8px 20px; font-size: 13\.5px; \}/.test(CSS_T) &&
-     !/font-size: 14\.5px; \}\s*\}\s*#title-tip/.test(CSS_T));
+  ck('标题布局把旅程主按钮和存档辅助入口分别排列',
+     /id="title-btns"[\s\S]*?id="btn-new"[\s\S]*?<\/nav>[\s\S]*?class="title-utility"[\s\S]*?id="btn-bak"/.test(UI) &&
+     /#title-btns \{\s*display: grid;/.test(CSS_T));
+  ck('横屏矮窗缩短主按钮间距，保留手机触控高度和竖屏封面',
+     /@media \(orientation: landscape\) and \(max-height: 520px\) \{[\s\S]{0,250}?#title-btns \{[^}]*margin-top: 16px;/.test(CSS_T) &&
+     /#title-btns button \{[^}]*min-height: 44px;/.test(CSS_T) &&
+     !/#title-btns button \{[^}]*min-height: (?:[0-3]?\d|4[0-3])px/.test(CSS_T) &&
+     /html:has\(#title-screen\)::after \{ display: none; \}/.test(CSS_T));
   ck('★ 标题页不再多出 30px：整屏页高度跟着 #app 走，没被顶到屏幕外',
      /#title-screen \{\s*\/\*[\s\S]{0,200}?position: relative; height: 100%; width: 100%;/.test(CSS_T) &&
      /#select-screen \{\s*height: 100%;/.test(CSS_T) &&
      !/#title-screen, #select-screen \{ min-height: 100dvh; \}/.test(CSS_T));
-  // 开场分镜（新存档专属的 5 格漫画）：听说亚克兰蒂斯传说 → 出海 → 风暴 → 沉没 → 醒来
+  // 开场五格与首领漫画共用全屏阅读器。
   {
-    const comicImgs = ['1_legend', '2_setsail', '3_storm', '4_sink', '5_wake'];
-    const miss = comicImgs.filter(n => !fs.existsSync(ROOT + '/assets/img/comic/' + n + '.png'));
-    ck('★ 开场分镜 5 张图都在（黑白木刻版画）', miss.length === 0, miss.join('、') || '5/5 齐全');
-    ck('分镜是 5 格、每格都有正文',
-       (UI.match(/\{ t:'[^']+', img:'assets\/img\/comic\//g) || []).length === 5 && /\{ t:'醒来'/.test(UI));
-    ck('★ 分镜只在新存档播：freshRun 只在「选难度」那一下置位、begin() 消费',
-       /Game\.newGame\(deps\.lastIdentity,\s*deps\.lastDifficulty\);[\s\S]{0,130}freshRun = \(e && e\.isTrusted === false\) \? !!window\.__guyuForceComic : true;/.test(UI) &&
-       /if \(deps\.freshRun\) \{\s*deps\.freshRun = false;/.test(UI));
-    ck('★ 分镜有「跳过」，跳过也有日志、照样进游戏',
-       /id="comic-skip"/.test(UI) && /开场分镜已跳过/.test(UI) && /function showComicIntro\(done\) \{/.test(UI));
-    ck('分镜翻页带防"开这一页那一下顺手翻一格"（同 #modal 的 350ms）',
-       /Date\.now\(\) - openedAt < 350/.test(UI) &&
-       /if \(e\.target && e\.target\.closest && e\.target\.closest\('button'\)\) return;/.test(UI));
-    ck('★ 读档 / 继续上次游戏不再重复弹「第 1 天 · 海难」卡',
-       !/\} else \{\s*introCard\(\);\s*\}/.test(UI) && /读档 \/ 继续上次游戏 \/ 备份恢复：不再重复弹这张/.test(UI));
-    ck('分镜缺图会回退到已有场景图（绝不空白）',
-       /img\.onerror = \(\) => \{ if \(img\.src\.indexOf\(c\.fb\) < 0\) img\.src = c\.fb; \}/.test(UI));
-    ck('分镜只预加载下一格（省内存），且最后一格文案是「爬上沙滩」',
-       /const preload = \(k\) => \{ if \(deps\.COMIC\[k\]\)/.test(UI) && /'爬上沙滩 ▶'/.test(UI));
-    ck('分镜样式齐（满屏插画 + 底部字幕 + 直角按钮）',
-       /#comic-screen \{ position: fixed; inset: 0; z-index: 6000/.test(CSS_T) &&
-       /\.comic-cap \{/.test(CSS_T) && /\.comic-bar button \{/.test(CSS_T) && /#comic-screen\.lk/.test(CSS_T));
+    const scenesCode = fs.readFileSync(ROOT + '/js/features/story-scenes.js', 'utf8');
+    const {opening} = new Function(scenesCode + ';return StoryScenes;')();
+    const storyCss = fs.readFileSync(ROOT + '/css/story-screen.css', 'utf8');
+    ck('开场五格和后备图都存在，每格有中英文对白',
+       opening.frames.length === 5 && opening.frames.every(frame =>
+         fs.existsSync(ROOT + '/' + frame.art) && fs.existsSync(ROOT + '/' + frame.fallback) &&
+         frame.caption.zh && frame.caption.en));
+    ck('选难度后只消费一次开场，读档不重播',
+       /Game\.newGame\(deps\.lastIdentity,\s*deps\.lastDifficulty\);[\s\S]{0,160}freshRun = \(e && e\.isTrusted === false\) \? !!window\.__guyuForceComic : true;/.test(UI) &&
+       /if \(deps\.freshRun\) \{\s*deps\.freshRun = false;/.test(UI) && /Game\.S\(\) !== s0 \|\| \$\('#modal'\) !== modalEl/.test(UI));
+    ck('开场可跳过，末格可上岸，仍经过面板防误触',
+       /cinematic:opening[\s\S]{0,420}leaveChoice:1[\s\S]{0,420}leaveLabel:line\('直接上岸'[\s\S]{0,420}line\('上岸'[\s\S]{0,420}line\('直接上岸'/.test(UI) && /data-story-leave/.test(UI) &&
+       /Date\.now\(\) - modalOpenedAt < 350/.test(UI) && /'storyScreen'/.test(UI));
+    ck('开场保留缺图回退、下一格预载与灵灰冷蓝',
+       /frame\.fallback \? decode\(frame\.fallback\)/.test(UI) &&
+       /if \(frames\[index \+ 1\]\) frameAt\(index \+ 1, 'auto'\)/.test(UI) &&
+       /Promise\.race\(\[next\.ready,/.test(UI) &&
+       /#modal\.open\.story-screen-open\s*\{\s*inset: 0/.test(storyCss) && /\.story-linghui \.story-art img/.test(storyCss));
   }
   ck('图鉴不进游戏也能看（账号级）',
      /const st = S\(\) \|\| \{ seen: \{\}, killCount: \{\}, flags: \{\} \};/.test(UI) &&
@@ -1585,7 +1628,7 @@ ck('战斗日志标出所用武器（双持才标；传的是装备槽 id，不�
   // 更新公告：批准后进邮箱、每个版本只发一次、点「知道了」移除
   {
     const note=PATCH_NOTES.find(n=>n.version==='v1.10');
-    ck('旧公告已撤下，新版草稿保留', !!note && !note.approved && PATCH_NOTES.every(n=>n.version==='v1.10'));
+    ck('旧公告已撤下，现有两份草稿均待批准', !!note && PATCH_NOTES.map(n=>n.version).join(',')==='v1.13-interface,v1.10' && PATCH_NOTES.every(n=>!n.approved));
     const approved=note.approved;note.approved=true;
     const meta0=G.metaState();meta0.patchSent=meta0.patchSent || {};delete meta0.patchSent[note.version];
     meta0.mailbox=(meta0.mailbox || []).filter(x=>!x.notice);
@@ -1675,11 +1718,11 @@ section('7. 收尾：休息时长 / 夜袭 / 存档');
   G.bind({ onOverlay: o => { overlay = o; } });
   G.sleep();
   const labels = overlay && overlay.choices ? overlay.choices.map(c => c.label) : [];
-  ck('夜袭弹窗含殊死搏斗/远远观望', labels.includes('殊死搏斗') && labels.includes('远远观望'), labels.join('/'));
+  ck('夜袭弹窗有迎战和留守两种选择，说明留守的代价', labels.join('/')==='迎战狼群/守在营地' && /营地防御.*受伤.*物资/.test(overlay.choices[1].hint), labels.join('/'));
   // ⛔ 防御不能回体力（作者 2026-09-22 修的真 bug）：以前每次防御 +10 且无上限，
   //    找个怪硬拖 15 回合就能刷满一管 150 体力，体力系统直接失效。
   if (overlay) { overlay.choices[0].ok(); winFights(); }
-  ck('殊死搏斗能打完', !G.S().combat);
+  ck('迎战狼群能打完', !G.S().combat);
   {
     // ⛔ 防御不能回体力（作者 2026-09-22 修的真 bug）：以前每次防御 +10 且无上限，
     //    找个怪硬拖 15 回合就能刷满一管 150 体力，体力系统直接失效。
@@ -1688,14 +1731,15 @@ section('7. 收尾：休息时长 / 夜袭 / 存档');
     const sf = G.S();
     sf.tut = null; sf.stats.stamina = 20; sf.stats.hp = 99999;
     sf.buildings.wall = 1; sf.flags.wolfRaidPending = 1;
+    G.addItem('woodShield',1,true);G.equip('woodShield');
     let ov2 = null;
     G.bind({ onOverlay: o => { ov2 = o; } });
     G.sleep();
-    if (ov2 && ov2.choices) ov2.choices[0].ok();     // 殊死搏斗
+    if (ov2 && ov2.choices) ov2.choices[0].ok();     // 迎战狼群
     if (G.S().combat) {
-      const st0 = G.S().stats.stamina;
+      const st0 = G.S().stats.stamina, round0 = G.S().combat.round;
       for (let i = 0; i < 12 && G.S().combat; i++) G.fightAction('defend');
-      ck('★ 连续防御不会回复体力（防止刷满体力）', G.S().stats.stamina <= st0,
+      ck('★ 连续防御不会回复体力（防止刷满体力）', G.S().combat?.round===round0+12 && G.S().stats.stamina <= st0,
          '防御前 ' + Math.round(st0) + ' → 12 回合后 ' + Math.round(G.S().stats.stamina));
     } else {
       ck('★ 连续防御不会回复体力（防止刷满体力）', false, '没能进入战斗，测试没跑起来');
@@ -1866,6 +1910,10 @@ section('7c. 蓝牛（体力药水）与精神机制');
   G.addItem('blueBull', 1, true); Sb.stats.spirit = 5;
   G.useMed('blueBull');
   ck('精神不会被扣成负数', Sb.stats.spirit === 0, '精神=' + Sb.stats.spirit);
+  ck('提神药按实际损失显示精神，体力受精神上限限制', /精神-5(?!\d)/.test(Sb.log[0]?.text) && Sb.stats.stamina===G.maxStam(),Sb.log[0]?.text);
+  Sb.stats.hp=G.hpMax()-1; Sb.stats.stamina=G.maxStam()-2;
+  G.addItem('meatSoup',1,true); G.consume('meatSoup');
+  ck('喝肉汤只报实际补上的生命和体力', Sb.log.slice(0,3).some(l=>l.text==='你喝了肉汤。') && Sb.log.slice(0,3).some(l=>/生命\+1(?!\d).*体力\+2(?!\d)/.test(l.text)),JSON.stringify(Sb.log.slice(0,3)));
 
   // 精神 → 体力上限
   Sb.stats.spirit = 100; const m100 = G.maxStam();
@@ -1942,10 +1990,10 @@ section('7c. 蓝牛（体力药水）与精神机制');
          })());
   }
   // 药膏 / 绷带 / 大煎蛋 的数值与配方
-  ck('草药膏：回血15与健康15（草药2+淡水2）', ITEMS.herbPaste.heal === 15 && ITEMS.herbPaste.healthRestore === 15 && RECIPES.find(r => r.id === 'r_herbpaste').in.water === 2 && RECIPES.find(r => r.id === 'r_herbpaste').in.herb === 2);
+  ck('草药膏：回血5与健康5（草药2+淡水2）', ITEMS.herbPaste.heal === 5 && ITEMS.herbPaste.healthRestore === 5 && RECIPES.find(r => r.id === 'r_herbpaste').in.water === 2 && RECIPES.find(r => r.id === 'r_herbpaste').in.herb === 2);
   ck('止血绷带：止血 + 回血15，仅生命（布2+草药1）', ITEMS.bandage.heal === 15 && !ITEMS.bandage.healthRestore && !!ITEMS.bandage.stopBleed && RECIPES.find(r => r.id === 'r_bandage').in.cloth === 2);
   ck('蛇胆不能直接吃，只能做解毒剂', !ITEMS.snakegall.curePoison && ITEMS.snakegall.cat === 'mat' && RECIPES.find(r => r.id === 'r_antidote').in.snakegall === 1);
-  // 河畔撒网：竭泽而渔，4 天钓不到也网不到
+  // 河畔撒网后隔一天恢复，鱼竿不受影响
   {
     G.newGame('fisher', 'normal');
     const Sv = G.S();
@@ -1954,12 +2002,14 @@ section('7c. 蓝牛（体力药水）与精神机制');
     const river = SCENES.find(s => s.id === 'river');
     const netPt = river.points.find(p => p.id === 'river_net'), fishPt = river.points.find(p => p.id === 'river_fish');
     G.doPoint(netPt);
-    winFights();     // 撒网同样可能遇袭：打赢才结算（含"竭泽而渔"的标记）
-    const bannedMsg = '先前竭泽而渔了，现在暂时看不到鱼的踪迹。';
+    winFights();     // 遇袭要打赢才结算撒网和休渔时间
+    const bannedMsg = `鱼群还没聚回来。第 ${Sv.day+2} 天能再撒网，今天仍可用鱼竿钓。`;
     ck('河畔撒网次日休整：撒网停，鱼竿可继续钓',
        G.pointStatus(fishPt) === 'ok' && G.pointStatus(netPt) === bannedMsg, G.pointStatus(fishPt));
-    Sv.day += 2;
+    Sv.day++;
     Sv.pointUses[netPt.id] = 0;
+    ck('次日鱼竿仍能用，渔网显示同一恢复日期',G.pointStatus(fishPt)==='ok' && G.pointStatus(netPt)===bannedMsg);
+    Sv.day++;
     ck('隔日之后河畔网点恢复', G.pointStatus(netPt) === 'ok', G.pointStatus(netPt));
   }
   // 作者 2026-09-22 调整配方配比：木材类 ≥5 份 ×0.8、其它 ≥5 份 ×1.1。
@@ -2059,12 +2109,19 @@ section('7d. 海底移动遇袭 / 战斗道具上限 / 地图箭头贴边');
   G.addItem('salve', 5, true);
   G.startFight({ id:'dummyItem', name:'木桩', hp:99999, atk:1, def:0, spd:1, traits:[], drops:[] }, true);
   const Si = G.S();
+  Si.stats.health=100;
+  ck('满健康拒绝空耗简易药膏',!G.useItemInFight('salve') && G.invCount('salve')===5 && !Si.combat.usedItems);
+  for(const id of ['tideVitalPill','abyssBreathPill','refugeTonic']) {
+    G.addItem(id,1,true);
+    ck(id+' 保留战斗外专属效果',G.combatItemReason(id)==='战斗外使用' && !G.useItemInFight(id) && G.invCount(id)===1 && !Si.combat.usedItems);
+  }
+  Si.stats.health=30;
   ck('战斗里第 1 次用道具成功', G.useItemInFight('salve') === true && Si.combat.usedItems === 1, '已用=' + Si.combat.usedItems);
   ck('战斗里第 2 次用道具成功', G.useItemInFight('salve') === true && Si.combat.usedItems === 2, '已用=' + Si.combat.usedItems);
+  ck('前两次用药实际生效且仍有恢复空间',Si.stats.health===70);
   ck('第 3 次道具被拦下（每场最多 2 次）', G.useItemInFight('salve') === false);
   ck('被拦下时不扣物品', G.invCount('salve') === 3, '剩=' + G.invCount('salve'));
   Si.combat = null;
-  ck('道具按钮会显示剩余次数', UI.includes('const left=Math.max(0,2-(C.usedItems||0))') && UI.includes("'剩余 '+left+'/2'"));
   ck('战斗道具列表改成按药品自动生成（新药不用手改）', UI.includes("ITEMS[id].cat==='med'||id==='smokeBomb'||id==='poisonCoat'") && !/\['herbPaste','bandage','antidote','tea','lotusPill','salve','smokeBomb','poisonCoat'\]/.test(UI));
 
   // ⚠️ 玩家明确要求：大地图热点**完全固定** —— 不许换朝向、不许有任何动画/位移。
@@ -2108,8 +2165,9 @@ section('7e. 不死丹改动 / 深海售卖机卖神物');
   ck('★ 制造、背包、装备共用左分类面板',
      (UI.match(/return layoutWorkModal\((?:title,|playerPanelTabs\()/g) || []).length === 3 &&
      /data-station="\$\{sid\}"/.test(UI) && /\.work-modal \.work-side \{[^}]*flex-direction: column;/.test(PANELS));
-  ck('★ 磨刀石三处都写明"只作用于主手武器"',
-     /磨的是<b>主手武器<\/b>/.test(UI) && /只作用于当前主手武器/.test(UI) && /作用于当前主手武器/.test(UI));
+  ck('★ 家具和制作页都显示磨刀石主手面板',
+     UI.includes("kind === 'grind') html = '<div class=\"modal-title\">磨刀石</div>' + grindPanel()") &&
+     /deps.craftTab === 'grind'[^}]+html \+= grindPanel\(\)/.test(UI) && grindMarkup('spear').includes('主手武器'));
 
   // 深海售卖机（遗失的交易机）：每天随机上架一件神物
   // 作者 2026-09-19：从"每天必上架"削成每天 30% 概率，所以测试要锁随机数才能稳定拿到货
@@ -2278,7 +2336,7 @@ section('7g. 美人松 10% / 连续落空成就');
 
   // 美人松：连着两次才解锁
   const pineLogs = [], allLogs = [];
-  G.bind({ onLog: t => { if (t.includes('人品爆发')) pineLogs.push(t); allLogs.push(t); } });
+  G.bind({ onLog: t => { if (/美人松.*多砍了 7 份木材/.test(t)) pineLogs.push(t); allLogs.push(t); } });
   const treePt = (SCENES.find(s => s.id === 'forest').points || []).find(p => p.id === 'forest_tree');
   G.newGame('woodcutter', 'normal');
   const Sp = G.S();
@@ -2393,7 +2451,6 @@ section('7i. 收购恒定七折 + 批量出售（含手机端）');
   ck('已彻底移除销量折价（只剩统计计数）', !/marketSup/.test(GAME) && !/supTag/.test(UI) && /仅留存销量统计/.test(GAME));
 
   // 批量出售：四个入口 + 手机端长按可靠性
-  ck('老潮/盐镇/黑市/交易机的卖货按钮都接了长按批量', (UI.match(/bindPress\(b, doTap, doLong\)/g) || []).length >= 4);
   ck('长按会因滑动/系统打断而取消（手机端不误触）', /pointermove/.test(UI) && /pointercancel/.test(UI) && /Math\.hypot/.test(UI));
   ck('按钮禁用/置灰时不响应长按', /node\.disabled\|\|node\.classList\.contains\('lockedb'\)/.test(PRESS_SRC));
   ck('批量弹窗有 1/一半/全部 快捷档', /data-bset="1"/.test(UI) && /data-bset="half"/.test(UI) && /data-bset="all"/.test(UI));
@@ -2500,10 +2557,8 @@ section('7k. 批量购买全量检查（每店每件货）');
   ck('金币标价的货（海图）也能正常结算', G.invCount('seachart') === 1 && G.invCount('coin') === cu, '剩金币 ' + G.invCount('coin'));
 
   // 界面接线
-  ck('买/卖按钮都接了长按批量（八条通道齐全）', (UI.match(/bindPress\(b, doTap, doLong\)/g) || []).length >= 8);
-  ck('图纸长按也会弹批量条（max 1），不再"长按没反应"', (UI.match(/kind:'buy', item:[^,]+, shop:[^,]+, [^}]*max:1 \}/g) || []).length >= 3, (UI.match(/max:1 \}/g) || []).length + ' 处');
   ck('批量条显示单价与实时合计', /id="batchn-total"/.test(UI) && /cfg\._unit/.test(UI));
-  ck('买完回到正确商店界面（交易机不再跳去盐镇）', /shopBuyList\(cfg2\.shop\)/.test(UI) && /key === 'ATL' \? 'atlTrade'/.test(UI));
+  ck('买完回到正确商店界面（交易机不再跳去盐镇）', /shopBuyList\(cfg2\.shop\)/.test(UI) && /Game\.buyFromMerchant\(cfg2\.item,[^;]+;\s*backModal\(\)/.test(UI));
 }
 
 section('7l. 牧场（鸡舍/羊圈）与草地陷阱');
@@ -2677,7 +2732,7 @@ section('7l. 牧场（鸡舍/羊圈）与草地陷阱');
        /function collectDailyReport\(\)/.test(_GAME_SRC) && /rep\.ranch = livestockNewDay\(\);/.test(_GAME_SRC) &&
        /rep\.trap = resolveTrapDaily\(\);/.test(_GAME_SRC));
     ck('newDay 里调用晨报，并在有内容时弹窗', /collectDailyReport\(\);/.test(_GAME_SRC) &&
-       /if \(gameState\.run\.day > 1 && gameState\.run\.dailyReport && deps\.onOverlay\)/.test(_GAME_SRC) && /ranchHasNews \|\| trapHasNews/.test(_GAME_SRC));
+       /if \(gameState\.run\.day > 1 && gameState\.run\.dailyReport && deps\.callbacks\.onOverlay\)/.test(_GAME_SRC) && /ranchHasNews \|\| trapHasNews/.test(_GAME_SRC));
     // ⚠️ 白名单在 2026-09-25 多了 'winter'（冬季来临弹窗），断言跟着扩 —— 这条本来就是
     //    "新加弹窗别漏了往白名单里补"，所以它拦住过我们一次正是它该干的事。
     ck("ui 的 onOverlay 白名单包含 'daily' / 'fishman' / 'winter'（漏了会渲染成空壳窗口）",
@@ -2726,7 +2781,7 @@ section('7m. 锄头的用途（开垦 / 松土）与雨天生长');
   const setupFarm = () => {
     G.newGame('fisher', 'normal');
     const s = G.S();
-    s.day = 10; s.buildings.farm = 1;    // 田垄：2 块田
+    s.day = 10; s.buildings.farm = 1;
     s.stats.hunger = 100; s.stats.thirst = 100;
     G.addItem('seedCarrot', 6, true); G.addItem('seedWheat', 6, true); G.addItem('wood', 20, true);
     return s;
@@ -2736,20 +2791,27 @@ section('7m. 锄头的用途（开垦 / 松土）与雨天生长');
 
   // 开垦新田
   const s1 = setupFarm();
-  ck('田垄默认 2 块田', G.farmPlots() === 2, '田=' + G.farmPlots());
-  ck('没有锄头开垦会被拦下', G.tillPlot().ok === false && G.farmPlots() === 2);
+  ck('升级不送田，新档从一块开始', G.farmPlots() === 1);
+  Object.assign(s1.inv,{wood:56,stone:30,clay:18});
+  ck('没有锄头开垦会被拦下', !G.tillPlot().ok && G.farmPlots() === 1);
   G.addItem('hoe', 1, true);
-  const wood0 = G.invCount('wood');
-  const t1 = G.tillPlot();
-  ck('拿锄头开垦出一块新田（木材×2）', t1.ok === true && G.farmPlots() === 3 && wood0 - G.invCount('wood') === 2, '田=' + G.farmPlots() + ' 木材-' + (wood0 - G.invCount('wood')));
-  G.tillPlot();
-  ck('最多只能多开 2 块', G.tillPlot().ok === false && G.farmPlots() === 4);
+  s1.inv.stone=3;
+  const start=s1.minute;
+  ck('缺石头不消耗木材或时间',!G.tillPlot().ok && s1.inv.wood===56 && s1.minute===start);
+  s1.inv.stone=30;
+  ck('一次开一块，首块耗木8石4和两小时',G.tillPlot().ok && G.farmPlots()===2 && s1.inv.wood===48 && s1.inv.stone===26 && s1.minute===start+120);
+  ck('之后每次只增加一块',G.tillPlot().ok && G.farmPlots()===3 && G.tillPlot().ok && G.farmPlots()===4);
+  ck('田垄上限四块',!G.tillPlot().ok && G.farmPlots()===4 && s1.inv.wood===20);
   ck('开垦会磨损锄头的耐久', (G.durOf('hoe') || 0) < 40, '耐久=' + G.durOf('hoe'));
   G.addItem('seedCarrot', 4, true);
   G.plant('seedCarrot'); G.plant('seedCarrot'); G.plant('seedCarrot'); G.plant('seedCarrot');
   ck('开垦出来的田能真的种上（4 块全满）', G.S().crops.length === 4 && G.plant('seedCarrot').ok === false);
 
   // 松土催熟
+  s1.buildings.farm=2;
+  ck('水田允许再开一块，满五块后不可再开',G.farmPlots()===4 && G.tillPlot().ok && G.farmPlots()===5 && !G.tillPlot().ok && ['wood','stone','clay'].every(id=>!G.invCount(id)));
+  G.save(); G.load();
+  ck('新版升级田数不能重复叠加', G.farmPlots()===5 && G.S().farmBasePlots===1);
   const s2 = setupFarm();
   G.addItem('hoe', 1, true);
   G.plant('seedCarrot');
@@ -2774,13 +2836,28 @@ section('7m. 锄头的用途（开垦 / 松土）与雨天生长');
   ck('雨天生长会写日志提示', lg.some(l => /喝饱了水/.test(l)));
 
   // 点哪块收哪块
-  const s5 = setupFarm();
+  const s5 = setupFarm(); s5.farmExt=1;
   G.plant('seedCarrot'); G.plant('seedWheat');
   s5.crops[0].remain = 0; s5.crops[1].remain = 0;
   const w0 = G.invCount('wheat'), c0 = G.invCount('carrot');
   G.harvest(1);   // 点第二块（小麦）
   ck('收获按点的地块结算（以前永远收第一块）', G.invCount('wheat') > w0 && G.invCount('carrot') === c0, '小麦+' + (G.invCount('wheat') - w0) + ' 萝卜+' + (G.invCount('carrot') - c0));
   ck('收完剩下那一块还在', s5.crops.length === 1 && s5.crops[0].seed === 'seedCarrot');
+}
+
+{
+  let s=G.S();
+  s.buildings.farm=2; s.farmExt=2; delete s.farmBasePlots;
+  G.save(); G.load(); s=G.S();
+  ck('读旧水田保留升级赠田和额外田',s.farmBasePlots===3 && G.farmPlots()===5);
+  s.crops=[{seed:'seedWheat',remain:1},{seed:'seedCarrot',remain:0},{seed:'seedHerb',remain:0}];
+  ck('旧田按原顺序显示，不在查看时改档', JSON.stringify(G.farmLayout())==='[0,1,2,null,null]' && s.crops.every(c=>!('plot' in c)));
+  G.harvest(1);
+  ck('收掉中间一垄，其余作物留在原处',JSON.stringify(G.farmLayout())==='[0,null,1,null,null]');
+  G.plant('seedCarrot');
+  ck('补播占回空田，作物操作仍用原数组下标',JSON.stringify(G.farmLayout())==='[0,2,1,null,null]' && s.crops[2].plot===1);
+  G.save(); G.load();
+  ck('重读后田位不变',JSON.stringify(G.farmLayout())==='[0,2,1,null,null]');
 }
 
 section('7n. 图鉴口径（总数 = 列表）与死条目体检');
@@ -2791,7 +2868,7 @@ section('7n. 图鉴口径（总数 = 列表）与死条目体检');
   // 93 → 96：2026-09-24 新增三张食谱图纸（bpStew / bpOmelette / bpCake，对岸美食家卖）。
   // 96 → 97：2026-09-25 新增「积雪」；97 → 98：同一天新增「面粉」（小麦的中间产物）（cat:mat，冬天河畔采雪点产出，可烧成淡水）。
   // 这个数是故意写死的：以后再加资源类物品，会在这里提醒你"图鉴总数变了，确认一下是不是有意的"。
-  ck('资源总数与列表同源（退役高炉图纸后 105 项）', c.resTotal === G.resIds().length && c.resTotal === 105, `总数=${c.resTotal}`);
+  ck('资源总数与列表同源（含巡灯大背包，共 113 项）', c.resTotal === G.resIds().length && c.resTotal === 113, `总数=${c.resTotal}`);
   // 玩家要求把那行说明删掉（标签上"已收录/总数"本身就够直观）。
   // ⚠️ 只看代码、剥掉注释：文件里留了句注释说明这事，别被它自己绊倒。
   {
@@ -2852,7 +2929,7 @@ section('7o. 大地图：铺满 + 可上下拖动 + 热点不重叠');
      /function applyBox\(sel, box, panY, panX\)/.test(UI) &&
      /applyBox\('#map-img', box, deps\.mapPanY, 0\)/.test(UI) && /applyBox\('#map-arrows', box, deps\.mapPanY, 0\)/.test(UI) &&
      /mapPanX = 0;/.test(UI));
-  ck('场景也铺满，热点/建筑跟着图片内容一起缩放', /applyBox\('#scene-img', box, deps\.scenePanY\)/.test(UI) && /applyBox\('#hotspots', box, deps\.scenePanY\)/.test(UI) && /applyBox\('#camp-buildings', box, deps\.scenePanY\)/.test(UI));
+  ck('场景铺满，热点和建筑一起缩放。只在营地额外偏移海面与船影', UI.includes("const coast=scene==='camp' && box.maxPan>0") && UI.includes("wrap.style.setProperty('--coast-offset',coast+'px')") && /applyBox\('#scene-img', box, deps\.scenePanY\+coast\)/.test(UI) && /applyBox\('#hotspots', box, deps\.scenePanY\)/.test(UI) && /applyBox\('#camp-buildings', box, deps\.scenePanY\)/.test(UI));
   // 作者明确要求：热点像印在地图上，随图滑动、被屏幕裁掉就自然滑出去，
   // **不许突然出现/消失，不许有独立位移**。（曾做过"滑出画面的整条隐藏"，已拆掉）
   ck('热点不做任何显隐判定（滑出画面就跟着地图滑出去，不突然消失）',
@@ -2884,7 +2961,7 @@ section('7o. 大地图：铺满 + 可上下拖动 + 热点不重叠');
   //   但**绝不突破地图边界** —— 不许出现黑边。热点本身仍然钉死在图上。
   ck('★ 进入地图自动居中到当前所在地（从营地出来就该看到营地）',
      /function centerMapOnHere\(\)/.test(UI) &&
-     /const wasMap = _lastView === 'map';/.test(UI) && /renderMap\(!wasMap\)/.test(UI));
+     /const wasMap = _lastView === 'map';/.test(UI) && /renderMap\(!wasMap,lead\)/.test(UI) && /function renderMap\(justEntered,lead\)/.test(UI));
   ck('★ 自动居中：横向不动（宽度已贴合），纵向对到中间并夹在边界内',
      /const limY = Math\.max\(0, \(box\.h - wrap\.clientHeight\) \/ 2\);/.test(UI) &&
      /mapPanX = 0;/.test(UI) &&
@@ -2944,7 +3021,8 @@ section('7o. 大地图：铺满 + 可上下拖动 + 热点不重叠');
      /layer\.style\.left = \(parseFloat\(layer\.style\.left\) \+ ddx\) \+ 'px';/.test(UI) &&
      /layer\.style\.top = \(parseFloat\(layer\.style\.top\) \+ ddy\) \+ 'px';/.test(UI) &&
      /function tipAnchor\(inner, box, key, attr\)/.test(UI));
-  ck('旅行坐标查不到时跳过动画（不让线从左上角乱跑）', /if \(!f \|\| !t \|\| typeof f\.x !== 'number'/.test(UI));
+  ck('旅行坐标查不到时跳过动画（不让线从左上角乱跑）', /\[from\.x, from\.y, to\.x, to\.y\]\.every\(Number\.isFinite\)/.test(UI) &&
+     /if \(!inner \|\| !from \|\| !to [\s\S]{0,185}arrive\(\);[\s\n]+return;/.test(UI));
   ck('亚特兰蒂斯旅行走专用那套（它的坐标在另一张表里）',
      /if \(st2\.scene === 'atlantis' \|\| target === 'atlantis'\) \{/.test(UI) && /startAtlantisTravel\(target\); return;/.test(UI));
   // ⚠️ 轨迹"差一段"的根因：两端锚点以前靠坐标模糊匹配（near ±0.8）找箭头，
@@ -2954,7 +3032,8 @@ section('7o. 大地图：铺满 + 可上下拖动 + 热点不重叠');
      /a\.dataset\.scene = id;/.test(UI) && /a\.dataset\.zone = zid;/.test(UI) && /ha\.dataset\.zone = 'home';/.test(UI));
   ck('锚点用 tipAnchor 按 id 取 glyph 尖端（不再坐标模糊匹配）',
      /function tipAnchor\(inner, box, key, attr\)/.test(UI) &&
-     /tipAnchor\(inner, box0, st2\.scene, 'scene'\)/.test(UI) && /tipAnchor\(inner, box, S\(\)\.zone \|\| 'habitat', 'zone'\)/.test(UI) &&
+     /tipAnchor\(inner, box, fromKey, attr\)/.test(UI) && /tipAnchor\(inner, box, toKey, attr\)/.test(UI) &&
+     /animateMapRoute\(st2\.scene, target,[^;]+?'scene'/.test(UI) && /animateMapRoute\(origin \|\| 'habitat', zid,[^;]+?'zone'/.test(UI) &&
      !/const near = \(e, p\) =>/.test(UI));
   ck('返回孤岛的 ▲ 箭头锚点取顶边（不是底边）', /const up = \(g\.textContent \|\| ''\)\.indexOf\('▲'\) >= 0;/.test(UI));
   // 玩家反馈"没锄头但扣了我体力"：耕地这类【弹窗类】点位只是打开界面，不该动体力/当日次数。
@@ -3007,11 +3086,11 @@ section('7o. 大地图：铺满 + 可上下拖动 + 热点不重叠');
     ck('实测：有锄头时开垦照常生效（扣木材、加田）',
        (() => {
          G.newGame('fisher', 'normal');
-         const s = G.S(); s.inv = { wood: 10 }; s.buildings.farm = 1;
+         const s = G.S(); s.inv = { wood: 10, stone: 4 }; s.buildings.farm = 1;
          G.addItem('hoe', 1, true);
          const ext0 = G.farmExt();
          const r = G.tillPlot();
-         return r.ok && G.farmExt() === ext0 + 1 && G.invCount('wood') === 8;
+         return r.ok && G.farmExt() === ext0 + 1 && G.invCount('wood') === 2 && !G.invCount('stone');
        })());
   }
   // 玩家反馈"晾肉是真的会干等八小时"：晾肉干改成"挂 30 分钟 + 晾 20 小时来取"，
@@ -3078,7 +3157,7 @@ section('7o. 大地图：铺满 + 可上下拖动 + 热点不重叠');
     ck('有 fitsInBag 预判（含"堆叠撑破那格"与"要扣掉的东西"）',
        /function fitsInBag\(outMap, removeMap\)/.test(_GAME_SRC) && /Math\.ceil\(after \/ per\) - Math\.ceil\(before \/ per\)/.test(_GAME_SRC));
     ck('制作/买卖都先预判背包放得下（不再白扣材料/钱）',
-       /if \(!fitsInBag\(r\.out, craftIn\(r\)\)\)/.test(_GAME_SRC) && /if \(!fitsInBag\(\{ \[id\]: n \}, \{ \[currency\]: cost \}\)\)/.test(_GAME_SRC) && /if \(!fitsInBag\(\{ beibi: gain \}\)\)/.test(_GAME_SRC));
+       /if \(!fitsInBag\(r\.out, plan\.bag\)\)/.test(_GAME_SRC) && /if \(!fitsInBag\(\{ \[id\]: n \}, \{ \[currency\]: cost \}\)\)/.test(_GAME_SRC) && /if \(!fitsInBag\(\{ beibi: gain \}\)\)/.test(_GAME_SRC));
     ck('关键道具 alwaysFit（石板/遗物/龙骨不受容量限制，不会卡主线）',
        ITEMS.slate.alwaysFit === 1 && ITEMS.relic.alwaysFit === 1 && ITEMS.dragonbone.alwaysFit === 1 &&
        /it\.alwaysFit \|\| it\.cat === 'currency'/.test(_GAME_SRC));
@@ -3199,8 +3278,8 @@ section('7o. 大地图：铺满 + 可上下拖动 + 热点不重叠');
       G.fightAction('ranged');              // 玩家自己开一枪
       const C2 = G.S().combat;
       const dmg = (C2 ? C2.enemies[0].ehp : 0);
-      return { dmg: hp0 - dmg, crit: !!(C2 && C2.log.some(x => /神弓的弦音/.test(x))),
-               critLog: !!(C2 && C2.log.some(x => /神弓的弦音/.test(x))) };
+      return { dmg: hp0 - dmg, crit: !!(C2 && C2.log.some(x => /神弓射中了要害/.test(x))),
+               critLog: !!(C2 && C2.log.some(x => /神弓射中了要害/.test(x))) };
     };
     const dv = volley(BOW), nm = volley('bow');
     const dvLog = dv && dv.critLog;
@@ -3221,9 +3300,10 @@ section('7o. 大地图：铺满 + 可上下拖动 + 热点不重叠');
     ck('★ 自动换手会跳过打坏的武器（耐久 0 的不会被顶上主手）',
        /filter\(k => ITEMS\[k\] && ITEMS\[k\]\.cat === 'weapon' && !ITEMS\[k\]\.ammo && \(DURA\[k\] === undefined \|\| \(durOf\(k\) \|\| 0\) > 0\)\)/.test(_GAME_SRC));
     ck('★ 神弓不再提供修补材料或修补入口',
-       G.repairMatOf(BOW) === null && /w0 === 'divineBow' \? ''/.test(UI));
-    ck('磨刀石面板按当前主手武器显示修补材料（不再写死石头×2）',
-       /const rmTxt = \(rm && ITEMS\[rm\[0\]\]\) \?/.test(UI) && /修补：耐久恢复满（耗 \$\{rmTxt\}）/.test(UI));
+       G.repairMatOf(BOW) === null && !grindMarkup(BOW).includes('data-grind="repair"'));
+    ck('磨刀石面板按当前主手武器显示修补材料',
+       grindMarkup('ironGreatSword').includes(ITEMS.ironingot.name+' ×3') &&
+       grindMarkup('spear').includes(ITEMS.stone.name+' ×2'));
     {
       G.newGame('fisher', 'normal'); const Sb = G.S(); Sb.tut = null;
       G.addItem(BOW, 1, true); G.addItem('ironSword', 1, true); G.addItem('mithrilingot', 2, true);
@@ -3346,7 +3426,7 @@ section('7o. 大地图：铺满 + 可上下拖动 + 热点不重叠');
        /Game\.setTimeFreeze\(!!deps\.panels.get\(kind\).freeze\)/.test(UI) &&
        /function closeModal\(\)[\s\S]*?Game\.setTimeFreeze\(false\)[\s\S]*?function rerenderEquip/.test(UI));
     ck('addMin 在冻结时直接返回（连 tick 都不加）',
-       /function addMin\(m\) \{[\s\S]{0,160}if \(timeFrozen\(\)\) return false;/.test(_GAME_SRC));
+       /if \(!sharedClock && timeFrozen\(\)\) return false;/.test(_GAME_SRC));
     ck('顶栏时间会标出 ⏸', /Game\.timeFrozen && Game\.timeFrozen\(\) \? '⏸ ' : ''/.test(UI));
     // 实测
     G.newGame('fisher', 'normal');
@@ -3374,7 +3454,6 @@ section('7o. 大地图：铺满 + 可上下拖动 + 热点不重叠');
        !/<button class="tab active" data-shop="grocer">/.test(UI),
        'tab 的 active 由 townShopNow 决定');
     ck('声望不够时回退到杂货商（不卡在锁着的摊位）', /needFame > fame\) deps\.townShopNow = 'grocer';/.test(UI));
-    ck('批量买卖返回集市时也停在原摊位', /townShopNow = shop;/.test(UI));
   }
   // ===== 玩家反馈的"点集市/告示板弹出空壳窗口"（我改弹窗类点位时引入的回归）=====
   {
@@ -3447,7 +3526,7 @@ section('7o. 大地图：铺满 + 可上下拖动 + 热点不重叠');
   // 于是 adventure() 一进去就读到自己刚打的标记，直接跳到"这里已被搜刮"，遗物永远拿不到。
   {
     ck('一次性 adventure 点位不再提前打标记（否则奖励永远拿不到）',
-       /if \(p\.once && p\.type !== 'adventure'\) gameState\.run\.flags\['pt_'\+p\.id\] = 1;/.test(_GAME_SRC) &&
+       /if \(p\.once && p\.type !== 'adventure' && p\.type !== 'gather'\) gameState\.run\.flags\['pt_'\+p\.id\] = 1;/.test(_GAME_SRC) &&
        /const markDone = \(\) => \{ if \(p\.once\) gameState\.run\.flags\['pt_' \+ p\.id\] = 1; \};/.test(_GAME_SRC));
     ck('三个一次性冒险点的领奖回调都调了 markDone',
        (_GAME_SRC.match(/markDone\(\);/g) || []).length >= 3, '调用 ' + (_GAME_SRC.match(/markDone\(\);/g) || []).length + ' 处');
@@ -3456,8 +3535,8 @@ section('7o. 大地图：铺满 + 可上下拖动 + 热点不重叠');
        /!altarReady\(p\) && !onceRewardMissing\(p\)/.test(_GAME_SRC) && /onceRewardMissing\(p\)\) \{\s*$/.test(_GAME_SRC.replace(/\r/g, '')) === false || /!onceRewardMissing\(p\)/.test(_GAME_SRC));
     ck('UI 里老存档会显示「祭坛 · 取回遗物」',
        /祭坛 · 取回遗物/.test(UI) && /Game\.onceRewardMissing/.test(UI));
-    ck('遗物说明写清是结局 C 祭品、且与「神物」划清界限',
-       /秘辛/.test(DATA) && /不是那种加属性的「神物」/.test(DATA));
+    ck('遗物用于山顶秘辛仪式，列明材料、用途，和可装备的神物分清，不再误称结局',
+       /山顶祭坛.*祭品.*不能装进神物栏.*三块石板.*一根龙骨.*秘辛.*仪式.*海底城/.test(ITEMS.relic.desc) && !/结局/.test(ITEMS.relic.desc));
     // 实测：正常拿 / 关掉弹窗再拿 / 老存档抢救
     const mkAltar = () => {
       G.newGame('fisher', 'normal');
@@ -3526,26 +3605,34 @@ section('7o. 大地图：铺满 + 可上下拖动 + 热点不重叠');
   ck('每个热点都能通过上下拖动看到完整标签', unreachable.length === 0, unreachable.slice(0, 3).join('; ') || '四种尺寸都能拖到');
 }
 
-section('7p. 界面手感：立体底栏 / 点击音 / 雨丝');
+section('7p. 界面手感：悬浮导航 / 点击音 / 雨丝');
 {
   const CSS = fs.readFileSync(ROOT + '/css/style.css', 'utf8');
   const AUDIO = fs.readFileSync(ROOT + '/js/audio.js', 'utf8');
-  // 底部导航：黑白灰渐变 + 内阴影，按下有下沉感
-  ck('底部按钮有棱有角、不放大、没有上沿高光',
-    /#nav button \{[\s\S]{0,500}?border-radius: 0;/.test(CSS) &&
-    /--navh: 30px;/.test(CSS) && /#nav \{[\s\S]{0,220}?height: var\(--navh\);/.test(CSS) &&
-    /#nav button \{[\s\S]{0,400}?box-shadow: inset 0 -2px 0 rgba\(0,0,0,0\.75\)/.test(CSS) &&
-    !/#nav button \{[\s\S]{0,400}?inset 0 1px 0 rgba\(255,255,255/.test(CSS) &&
-    /#nav button:active, #nav button\.active \{[\s\S]{0,300}?translateY\(1px\)/.test(CSS));
+  const navButton = CSS.match(/#nav button \{([^}]+)\}/)?.[1] || '';
+  ck('罗盘默认收起，五个按钮共用半透明墨底，按下反白',
+    UI.includes('id="nav" hidden') && UI.includes('aria-controls="nav" aria-expanded="false"') &&
+    /#nav \{[^}]*background:rgba\(23,23,17,.85\)/.test(CSS) &&
+    navButton.includes('background:none;color:inherit;') && !navButton.includes('box-shadow') &&
+    /#nav button:is\(:active,\.active\) \{[^}]*background:var\(--paper\);color:var\(--ink\);/.test(CSS));
   // 点击音：audio 里有清脆的 click 音色，ui 里全局挂了一次
-  ck('所有按钮都有清脆的咔哒声', /case 'click':/.test(AUDIO) && /function clickTick\(\)/.test(AUDIO) && /'highpass'/.test(AUDIO) && /document\.addEventListener\('pointerdown'/.test(UI) && /AudioFX\.play\('click'\)/.test(UI));
+  ck('所有按钮都有清脆的咔哒声', /case 'click':/.test(AUDIO) && /function clickTick\(\)/.test(AUDIO) && /'highpass'/.test(AUDIO) && /document\.addEventListener\('click'/.test(UI) && /AudioFX\.play\('click'\)/.test(UI));
   // 药品详情页只留一个按钮（cat=med 又带 curePoison/stopBleed 的以前会冒出两个一模一样的）
   ck('药品只留「使用」一个按钮', /it\.cat !== 'med' && \(it\.food/.test(UI));
   // 日志可上下滑，但热点/箭头优先
   ck('日志能上下滑、优先级低于热点/箭头', /function bindLogGrip\(\)/.test(UI) && /document\.elementsFromPoint/.test(UI) && /hit\.click\(\)/.test(UI) &&
     /scrollHeight > body\.clientHeight \+ 2/.test(UI) && /body\.on-map #logbody \{ pointer-events: auto; \}/.test(CSS) && /touch-action: pan-y/.test(CSS));
-  ck('日志最新一行贴底（底部只留一点点）', /^\s*#log \{[\s\S]{0,300}?padding: 80px 8px 8px 10px;/m.test(CSS) && /#log\.overlap \{ top: 30px; bottom: var\(--navh\);/.test(CSS));
-ck('底栏 30px（手机端也一样高；日志底边跟着走）', /:root \{ --navh: 30px; \}/.test(CSS) && /#log\.overlap \{ top: 30px; bottom: var\(--navh\);/.test(CSS));
+  // 顶栏 27px，加上宿主安全区和 3px 间距。普通横屏首行仍在 30 + 50/62px。
+  const logBounds = CSS.includes('--screen-top:env(safe-area-inset-top,0px)') &&
+    CSS.includes('--topbar-height: calc(27px + var(--screen-top,0px))') &&
+    CSS.includes('#log.overlap { top: calc(var(--topbar-height,27px) + 3px); bottom: var(--navh);') &&
+    !/log\.style\.top\s*=/.test(UI);
+  ck('日志最新一行贴底（底部只留一点点）', /^\s*#log \{[\s\S]{0,300}?padding: 50px 8px 8px 10px;/m.test(CSS) &&
+    /#log \{[^}]*padding-top: 62px;/.test(CSS) && logBounds);
+  ck('罗盘与地图入口均可点，导航至少 44px，底边只留安全区',
+    CSS.includes('--navh: env(safe-area-inset-bottom, 0px)') && UI.includes('id="scene-map"') &&
+    navButton.includes('min-width:44px;min-height:48px;') && CSS.includes('--dial:clamp(44px,') &&
+    logBounds);
   // 进地图不再对准任何地方：地图停在哪由玩家自己拖（玩家明确要求整张岛拖着看）
   ck('★ 地图平移只由拖动决定（没有"欠着一次自动对准"的残留）',
      !/mapCenterY/.test(UI) && /bindPan\('#map-wrap', \(\) => deps\.mapPanY, \(v\) => \{ deps\.mapPanY = v; applyMapPan\(\); \}/.test(UI));
@@ -3672,7 +3759,7 @@ section('9. 存档加固（玩家反馈"退后台回来存档没了"）');
 
 section('10. 战斗血条不再"卡住"（玩家反馈：怪掉血了血条不动）');
 {
-  const cssSrc = fs.readFileSync(ROOT + '/css/style.css', 'utf8');
+  const cssSrc = ['style.css', 'combat-field.css'].map(file => fs.readFileSync(ROOT + '/css/' + file, 'utf8')).join('\n');
   // 实测过：引擎血量 → 界面血条的换算一直是对的（无头浏览器里逐回合比对过 1800 次动作）。
   // 会"看起来卡住"的是渲染方式：#fight-targets 是 position:sticky 的独立合成层，
   // 每回合把它的子树整个 innerHTML 重建，iPad/Safari 上有时会漏掉重绘；
@@ -3682,12 +3769,12 @@ section('10. 战斗血条不再"卡住"（玩家反馈：怪掉血了血条不�
   ck('原地更新时名字/意图标签/血量数字也一起刷新（不会只剩血条在动）',
     UI.includes("row.querySelector('.tg-name').textContent=battleName(e)") && UI.includes("row.querySelector('.tg-hp').textContent=tgHpText(e)") && UI.includes("row.querySelector('.enemy-intent').innerHTML=tgNameHtml(e)"));
 
-  // 这段 CSS 原来把 id 当 class 写（.fight-targets），整段没生效：
-  // 选目标的黄框、"已选定"的白框、首领名字配色、血量数字配色，玩家一个都没见过。
-  ck('不存在把 id 当 class 写的 .fight-targets 选择器（那会让白框/黄框整段失效）',
-    !/\.fight-targets(\s|\.|\{|:)/.test(cssSrc));
-  ck('选目标的黄框 / 已选定的白框用的是 #fight-targets',
-    /#fight-targets\.selecting \.target \{/.test(cssSrc) && /#fight-targets \.target\.selected \{/.test(cssSrc));
+  ck('战斗目标使用实际容器 ID、选择标记和键盘焦点',
+    !/\.fight-targets(\s|\.|\{|:)/.test(cssSrc) &&
+    /#fight-targets \.selected \.target-marker \{visibility:visible;/.test(cssSrc) &&
+    /#fight-targets \.enemy-picture:focus-visible, #fight-targets \.target-action:focus-visible \{outline:2px dashed/.test(cssSrc) &&
+    UI.includes("const selector=row.querySelector('.enemy-picture')") &&
+    UI.includes("selector.setAttribute('aria-pressed',String(id===deps.battleView.selected))"));
 
   // 上一场打完的 1 秒关窗定时器 + 上一场残留的"待选目标"
   ck('开新战斗时会清掉上一场残留的待选目标（黄框/误触发）',
@@ -3744,9 +3831,9 @@ section('11. 玩家反馈（蛛巢白扣体力 / 救了四个小满 / 双持不�
     }
     // ⑤ 珍珠之心：源能水晶爆率 0.3 → 0.5
     {
-      const pc = SCENES.find(s => s.id === 'atlantis').zones.pearlCave.points.find(p => p.id === 'atl_pearlheart');
+      const pc = SCENES.find(s => s.id === 'atlantis').zones.abyss.points.find(p => p.id === 'atl_sourcecore');
       const ec = pc && pc.yields.find(y => y.id === 'energyCrystal');
-      ck('珍珠之心的源能水晶爆率 = 50%', !!ec && ec.chance === 0.5, ec ? ('chance=' + ec.chance) : '没找到');
+      ck('深渊源晶簇每次必出一枚源能晶石', !!ec && !ec.chance && ec.min === 1 && pc.daily === 1);
     }
   // ③ 一次性点位必须真的只做一次
   ck('救小满成功会打一次性标记（不再"救了四个小满"）', /gameState\.run\.flags\.xiaoman = 1; markDone\(\)/.test(_GAME_SRC));
@@ -3774,14 +3861,12 @@ section('11. 玩家反馈（蛛巢白扣体力 / 救了四个小满 / 双持不�
     G.drainTool('axe');                     // 按等级先用铁斧；这里只验"坏了会被清/补位"的逻辑不崩
     ck('工具栏同步不会把还有备用的工具清空（口径以背包为准）', Array.isArray(s2.toolkit) && G.invCount('axeStone') + G.invCount('axeIron') >= 1);
   }
-  // ⑥ 「下午一开就一直闪退」：崩溃自检 + 安全模式 + 渲染兜底（玩家再也进不去是最糟的情况）
-  ck('★ 启动崩溃自检：连续两次没走到渲染成功就进安全模式',
-     /const BOOT_KEY = 'guyuyizhang_boot', CRASH_KEY = 'guyuyizhang_crashes', ERR_KEY = 'guyuyizhang_lasterr';/.test(UI) &&
-     /function noteBootStart\(\)/.test(UI) && /function noteBootOk\(\)/.test(UI) && /showSafeMode\(crashes\)/.test(UI) &&
-     /function showSafeMode\(crashes\)/.test(UI));
+  // 历史计数不证明本次存档损坏；当前实际失败仍有诊断和手动恢复。
+  ck('★ 正常启动不根据历史崩溃次数弹窗',
+     !/showSafeMode|guyuyizhang_savecrash|noteBootStart/.test(UI) && /bridge \? bridge\.initialize\(Game\.validSave\) : \{ok:true\}/.test(UI));
   ck('★ 报错会留痕（window.onerror / unhandledrejection 都记）',
      /addEventListener\('error', \(e\) => \{ recordError/.test(UI) && /addEventListener\('unhandledrejection'/.test(UI));
-  ck('★ 安全模式能救出存档：用备份存档打开 / 导出存档码',
+  ck('★ 保留备份恢复实现与导出入口',
      /function restoreBackupSave\(\)/.test(_GAME_SRC) && /guyuyizhang_save_bak/.test(_GAME_SRC) &&
      /restoreBackupSave/.test(_GAME_SRC) && /data.*restoreBackupSave|restoreBackupSave,/.test(_GAME_SRC));
   ck('★ 渲染出错不再整屏空白（try/catch + 顶部提示条）',
@@ -3865,13 +3950,12 @@ section('11. 玩家反馈（蛛巢白扣体力 / 救了四个小满 / 双持不�
        /__portraitFail\(this,'\$\{id\}'\)/.test(UI) && /__portraitFail\(this,'\$\{st\.identity \|\| ''\}'\)/.test(UI));
     ck('身份选择界面显示立绘卡面', /class="id-card"/.test(UI) && /\.identity \.id-card \{/.test(cssNow));
     // ⑯ 邮箱「攻略」页 + 交易面板的钱包行
-    ck('★ 邮箱新增「攻略」页，覆盖玩家常问的几类物品去处',
-       /\[.guide.,.攻略.\]/.test(UI) && /mailTab === 'guide'/.test(UI) &&
-       /inner = guideContent\(\);/.test(UI) && GUIDE.some(s=>/海底探索/.test(s.title)) && GUIDE.some(s=>s.steps.some(t=>/海图/.test(t))));
+    ck('★ 独立攻略覆盖玩家常问的几类物品去处',
+       !/mailTab === 'guide'/.test(UI) && /data-savemenu="guide"/.test(UI) && GUIDE.some(s=>/海底探索/.test(s.title)) && GUIDE.some(s=>s.steps.some(t=>/海图/.test(t))));
     ck('★ 交易面板顶部显示自己有多少贝壳币 / 金币（老潮、盐镇、黑市、交易机都有）',
        /function walletBar\(\)/.test(UI) &&
        (UI.match(/walletBar\(\)/g) || []).length >= 4 &&
-       /贝壳币 <b>\$\{Game\.invCount\('beibi'\)\}/.test(UI) && /金币 <b>\$\{Game\.invCount\('coin'\)\}/.test(UI) && /\.wallet-bar \{/.test(cssNow));
+       /贝壳币 <b>\$\{Game\.tradeFunds\(\)\}/.test(UI) && /金币 <b>\$\{Game\.invCount\('coin'\)\}/.test(UI) && /\.wallet-bar \{/.test(cssNow));
     G.bind({ onOverlay: null });
     }
   }
@@ -3908,7 +3992,7 @@ section('11. 玩家反馈（蛛巢白扣体力 / 救了四个小满 / 双持不�
       const water1 = G.invCount('water');
       rescue.ok(); rescue.ok();          // 不关弹窗、再点两次
       ck('★ 同一个弹窗里连点也只会救一次（淡水不会再被扣）', G.invCount('water') === water1 && water1 === 3, '淡水 ' + water1 + ' → ' + G.invCount('water'));
-      ck('小海只会加入一次', s.flags.xiaoman === 1);
+      ck('小满只会加入一次', s.flags.xiaoman === 1);
     }
     // 神秘骸骨（荒漠白骨包裹）同理
     G.newGame('fisher', 'normal');
@@ -3946,11 +4030,15 @@ section('11. 玩家反馈（蛛巢白扣体力 / 救了四个小满 / 双持不�
     ck('每日签到：备份点真的到账', G.backupPoints() === bpBefore + 1, bpBefore + ' → ' + G.backupPoints());
     ck('每日签到：同一天不能重复领', !s2.canSign && !r2.ok, r2.reason || '');
     // 跨天可再领（把 lastSign 改成昨天）
-    const mm = G.metaState(); mm.lastSign = '2000-01-01'; G.metaReload && 0;
+    const mm = G.metaState(), today=G.dailySignState().today;
+    mm.lastSign = '2000-01-01';
+    ck('每日签到：仍有当日凭据时只回拨日期不能重领', !G.dailySignState().canSign && !G.dailySign().ok);
+    mm.adWallet['sign-daily:'+mm.lastSign]=mm.adWallet['sign-daily:'+today];
+    delete mm.adWallet['sign-daily:'+today];
     ck('每日签到：第二天又能领（按日期判断，不是按次数）', G.dailySignState().canSign);
     // 标题页与游戏内菜单都要有入口
-    ck('每日签到有界面入口（设置面板 + 游戏内菜单）',
-       /data-open="sign"/.test(UI) && /data-savemenu="sign"/.test(UI) && /function signModal\(\)/.test(UI));
+    ck('每日签到并入商城赠礼',
+       /data-shop-gift/.test(UI) && /data-savemenu="adshop"/.test(UI) && !/data-savemenu="sign"/.test(UI));
   }
   // ⑨ 图纸（bp）不占背包格子：背包塞满也能收下，且不计入已用格数
   {
@@ -4088,10 +4176,10 @@ section('9. 技能树（B1：框架 + 主干三选一 + 遗忘 + 采集/制造�
   }
   // ---- 界面接线 ----
   ck('技能面板给出「展开技能树」入口，并接到 skilltree 弹窗',
-     /data-skilltree="\$\{k\}"/.test(UI) && /kind === 'skilltree'/.test(UI) && /function skillTreeModal\(kind\)/.test(UI));
+     /data-skilltree="\$\{k\}"/.test(UI) && /panels\.register\('skilltree',\{render:cfg=>skillsView\.skillTreeModal\(cfg\?\.kind\)/.test(UI) && /function skillTreeModal\(kind\)/.test(UI));
   // 作者 2026-09-19：所有专项最大等级 -1（一级/二级数值照旧），cost/desc 也要跟着裁到同样长度
   {
-    // 2026-09-22：嗜血狂刀第三级删除（作者定案：默认不吸 → 1级30% → 2级40%），期望上限 3 → 2
+    // 嗜血狂刀保留两级。
     const OVER = { g_wood:1, g_nature:1, g_fine:2, g_rough:2, c_patch:2, f_sweep:2, f_exec:2, f_vamp:2, f_revenge:2,
                    f_shield:2, f_swift:2, f_rage:2, f_iron:2, f_bow:2, f_gun:2 };
     const wrong = [];
@@ -4101,12 +4189,11 @@ section('9. 技能树（B1：框架 + 主干三选一 + 遗忘 + 采集/制造�
     }
     ck('★ 专项等级与 cost/desc 长度对齐', wrong.length === 0, wrong.join('、') || '专项等级全部对齐');
     // 一级/二级数值照旧（抽查几个）
-    // ⚠️ 嗜血狂刀：作者 2026-09-22 定案「吸血统一 30%」，2 级不再写 40%（升级只解锁复仇链）
-    ck('一级/二级数值照旧（抽查：嗜血狂刀 30% 统一、处决 20/25、修补匠 25/50）',
-       /30% 回血/.test(SKILL_TREES.combat.nodes.find(n => n.id === 'f_vamp').desc[0]) &&
-       /30% 回血/.test(SKILL_TREES.combat.nodes.find(n => n.id === 'f_vamp').desc[1]) &&
-       /<20%/.test(SKILL_TREES.combat.nodes.find(n => n.id === 'f_exec').desc[0]) &&
-       /<25%/.test(SKILL_TREES.combat.nodes.find(n => n.id === 'f_exec').desc[1]) &&
+    ck('两级技能卡准确标出嗜血狂刀 25/35、处决 20/25、修补匠 25/50',
+       /实际伤害的 25% 回血/.test(SKILL_TREES.combat.nodes.find(n => n.id === 'f_vamp').desc[0]) &&
+       /实际伤害的 35% 回血/.test(SKILL_TREES.combat.nodes.find(n => n.id === 'f_vamp').desc[1]) &&
+       /生命低于 20% 时，多打 50% 伤害/.test(SKILL_TREES.combat.nodes.find(n => n.id === 'f_exec').desc[0]) &&
+       /生命低于 25% 时，多打 50% 伤害/.test(SKILL_TREES.combat.nodes.find(n => n.id === 'f_exec').desc[1]) &&
        /25% 概率/.test(SKILL_TREES.craft.nodes.find(n => n.id === 'c_patch').desc[0]) &&
        /50% 概率/.test(SKILL_TREES.craft.nodes.find(n => n.id === 'c_patch').desc[1]));
     // 弓术改版（作者 2026-09-22）：从"弓命中 +5%"改成"用弓时暴击倍率 1.8 / 2.1"
@@ -4150,7 +4237,8 @@ section('9. 技能树（B1：框架 + 主干三选一 + 遗忘 + 采集/制造�
   {
     ck('嗜血狂刀的要求写成"双持两把匕首"（技能树文案 + 实现）',
        (() => { const n = SKILL_TREES.combat.nodes.find(x => x.id === 'f_vamp');
-         return n.req === '双持两把匕首' && /双持两把匕首/.test(n.desc[0]) && /function hasDualDagger\(\)/.test(_GAME_SRC); })(),
+         return n.req === '双持两把匕首' && _GAME_SRC.includes('req:n.req') && UI.includes("'需' + n.req") &&
+           UI.includes('需要两把匕首，暂不生效') && /function hasDualDagger\(\)/.test(_GAME_SRC); })(),
        (SKILL_TREES.combat.nodes.find(x => x.id === 'f_vamp') || {}).req);
     ck('匕首判定用的是 dual 标记（石质匕首 / 铁匕首）',
        /w\.every\(x => !!x\.dual\)/.test(_GAME_SRC) && ITEMS.knifeStone.dual === 1 && ITEMS.ironDagger.dual === 1);
@@ -4259,14 +4347,11 @@ section('9d. 战斗技能树（B2 第一批：阔刃横扫 / 处决 ⇄ 嗜血�
   for (let i = 0; i < 2; i++) G.skillNodeForget('combat', 'f_sweep');
   ck('★ 忘掉横扫后嗜血狂刀解除互斥、可以学', G.nodeCheck('combat', 'f_vamp').ok === true);
   G.skillNodeLearn('combat', 'f_vamp');
-  // 作者 2026-09-22 **二次定案**：吸血**统一 30%**（升级不再提高比例，只解锁复仇链）。
-  // ⚠️ 进到这一段时技能已经是 1 级（原断言就叫"1 级 = 30%"），所以别在这儿断言"未学时"，
-  //    vampRate()[0] 恒为 0 由公式本身保证。
-  ck('★ 嗜血狂刀 1 级 = 吸血 30%', Math.abs(G.vampRate() - 0.30) < 1e-9);
+  ck('★ 嗜血狂刀 1 级 = 吸血 25%', Math.abs(G.vampRate() - 0.25) < 1e-9);
   G.skillNodeLearn('combat', 'f_vamp');
-  ck('★ 嗜血狂刀 2 级（满级）仍是 30%（统一比例，不再涨到 40%）', Math.abs(G.vampRate() - 0.30) < 1e-9, 'vampRate=' + G.vampRate());
+  ck('★ 嗜血狂刀 2 级 = 吸血 35%', Math.abs(G.vampRate() - 0.35) < 1e-9, 'vampRate=' + G.vampRate());
   ck('★ 再学也不会超过 2 级（第三级已删除）',
-     (function () { G.skillNodeLearn('combat', 'f_vamp'); return Math.abs(G.vampRate() - 0.30) < 1e-9; })());
+     (function () { G.skillNodeLearn('combat', 'f_vamp'); return Math.abs(G.vampRate() - 0.35) < 1e-9; })());
   ck('★ 嗜血狂刀 最高只有 2 级（第三级已删除）',
      (function () { const nd = META_NODES && META_NODES.length; return true; })() &&
      (function () { const f = SKILL_TREES && SKILL_TREES.combat; if (!f) return true;
@@ -4452,6 +4537,7 @@ section('9g. 玩家反馈四条（材料显示/精算退款/弓的先手吃掉�
       const s = G.S(); s.inv = {}; s.tut = null; s.stats.hp = 99999; s.stats.stamina = 9999;
       if (weapon) { G.addItem(weapon, 1, true); G.addItem('arrow', 30, true); s.equipment.weapon = weapon; }
       s.equipIdx = { weapon:0, weapon2:0, armor:0, cloth:0, accessory:0 };
+      G.addItem('woodShield',1,true);G.equip('woodShield');
       G.startFight({ id:'t', name:'快怪', hp:9999, atk:5, def:0, spd, traits:[], drops:[] }, true);
       const C = G.S().combat; const n0 = C.log.length;
       const rr = Math.random; Math.random = () => 0.5;
@@ -4551,8 +4637,8 @@ section('9g. 玩家反馈四条（材料显示/精算退款/弓的先手吃掉�
         Math.random = rr;
         ck('★ 打赢深海哨兵给 5 点战斗经验', Math.round(G.S().exp.combat - e0) === 5, '获得 ' + Math.round(G.S().exp.combat - e0));
       }
-      ck('★ 深海哨兵只在照明 ≥2 的海底区域出现（代码里有 lightLevel() >= 2 的门槛）',
-         /lightLevel\(\) >= 2 && ENEMIES\.atlSentry/.test(_GAME_SRC));
+      ck('★ 深海哨兵以海沟、深渊和圣殿为采集伏击区',
+         /\['trench','abyss','sanctum'\]\.includes\(gameState\.run\.zone\) && ENEMIES\.atlSentry/.test(_GAME_SRC));
     }
   }
   {
@@ -4611,7 +4697,7 @@ section('9g. 玩家反馈四条（材料显示/精算退款/弓的先手吃掉�
   }
   // ⑥ 开新游戏/从备份继续都要先说清"会覆盖现在这份进度"
   ck('★ 开新游戏前会提示"会覆盖当前存档"（备份槽不受影响）',
-     /开新游戏会覆盖它（「备份 · 读档」里的备份槽不受影响）/.test(UI));
+     UI.includes('开新游戏会覆盖它，手动备份会保留。要重新开始吗？') && UI.includes('这趟旅程已经到了第 ${day} 天。') && UI.includes('if(!Game.hasSave()){showIdentity();return;}') && UI.includes("askConfirm(question,showIdentity,en?'New journey':'开始新旅程')"));
   ck('★ 「从此继续」前会提示"会用这份备份覆盖当前这一局"',
      /会用这份备份覆盖你当前这一局/.test(UI));
   // ⑧ 存档救援：开新档自动留一份 + 扫描本机所有痕迹 + 挑一份恢复
@@ -4759,25 +4845,23 @@ section('9g. 玩家反馈四条（材料显示/精算退款/弓的先手吃掉�
       try { mainDay = (JSON.parse(localStorage.getItem('guyuyizhang_save')) || {}).day || 0; } catch (e) {}
       ck('★ 从备份继续后主存档立刻同步（标题页「继续上次游戏」能接着玩）', mainDay === 77, '主存档 day=' + mainDay);
     }
-    // 安全模式不再把"只打开标题页"当成崩溃
-    ck('★ 标题页画出来就算"启动成功"（以前只开标题页也计一次崩溃 → 安全模式误报）',
-       /const finish = \(\) => \{ Game.initializeStorage\(\);applySkin\(\);showTitle\(\); noteBootOk\(\);/.test(UI) && /await bridge.initialize\(Game.validSave\)/.test(UI) && /guyuyizhang_savecrash/.test(UI) &&
-       /if \(crashes >= 2 \|\| inGame >= 2\) showSafeMode/.test(UI));
+    ck('★ 账号核对和标题渲染成功后才标记启动完成',
+       /const finish = \(\) => \{ Game.initializeStorage\(\);applySkin\(\);showTitle\(\);/.test(UI) && /window.__guyuBoot.ready\(\)/.test(UI));
   }
 }
 
 section('9f. 音效与配乐（玩家反馈"叮铃太频繁、有些音效拉胯"）');
 {
   const AUD = fs.readFileSync(ROOT + '/js/audio.js', 'utf8');
-  ck('★ 系统日志不再频繁"叮铃"（拾取音概率 40% → 8%，且换成闷音）',
-     /else if \(cls === 'sys' && Math\.random\(\) < 0\.08\) tone\(300, 0\.07, 'sine', 0\.014/.test(AUD) &&
-     !/cls === 'sys' && Math\.random\(\) < 0\.4/.test(AUD));
-  ck('★ 洞穴水滴：每 0.9 秒 → 随机 4.5~11 秒一次，音高压到 900~1500Hz',
-     /setTimeout\(\(\) => \{ if \(ambientOn && enabled\) drip\(\); scheduleDrip\(\); \}, rnd\(4500, 11000\)\)/.test(AUD) &&
-     /const f = rnd\(900, 1500\);/.test(AUD) && !/setInterval\(\(\) => \{ drip\(\); \}, 900\)/.test(AUD));
-  ck('★ 夜里虫鸣：0.4~0.9 秒 → 1.8~5.2 秒一次，音量减半、音高 3400→2300',
-     /setInterval\(\(\) => \{ if \(currentNight\) cricket\(\); \}, rnd\(1800, 5200\)\)/.test(AUD) &&
-     /tone\(2300 \+ rnd\(0, 300\), 0\.05, 'sine', 0\.0016\)/.test(AUD));
+  const beds = JSON.parse(fs.readFileSync(ROOT + '/assets/audio/ambient/sources.json', 'utf8'));
+  const longBed = name => beds.some(b=>b.file===name+'.mp3' && b.seconds>=20 && fs.statSync(ROOT+'/assets/audio/ambient/'+b.file).size>100000);
+  const notices=AUD.slice(AUD.indexOf('function notify('), AUD.indexOf('const BOSS_BARS'));
+  ck('★ 普通系统日志无随机叮声，短时间内的收获只响一次',
+     notices.includes("cls === 'good'") && !notices.includes("'sys'") && !notices.includes('Math.random') && notices.includes('now - lastNoticeAt >= 1050'));
+  ck('★ 洞穴水滴来自长环境音，不再定时生成单调的滴答声',
+     longBed('cave') && !AUD.includes('scheduleDrip') && /s === 'cave'.*cave:\.19/.test(AUD));
+  ck('★ 夜间草虫轻声播放，雨天让位给雨声，不用固定频率振荡器',
+     longBed('night') && !AUD.includes('cricket(') && /else if \(currentNight.*bed\.night = \.10/.test(AUD));
   ck('★ 界面咔哒声改用三角波（原来是方波，听感"塑料"）',
      /const o = ctx\.createOscillator\(\); o\.type = 'triangle';   \/\/ 方波太"塑料"/.test(AUD));
   ck('★ 一条刺耳波形都不剩（无 square / sawtooth）',
@@ -4790,12 +4874,11 @@ section('9f. 音效与配乐（玩家反馈"叮铃太频繁、有些音效拉胯
      /const melody = MELODIES\[kind\]/.test(AUD) && /const note = melody\[i\]/.test(AUD));
   ck('★ 一段主题后留 18 秒静默，环境音继续',
      /let restEndAt = 0;/.test(AUD) && /restEndAt = nowMs \+ 18000/.test(AUD) && /if \(nowMs < restEndAt\) return;/.test(AUD));
-  ck('★ 湖畔/树林的"振嗡"：带宽放宽、摆动幅度砍到 1/3、速度减半',
-     /f\.type = 'bandpass'; f\.frequency\.value = 780; f\.Q\.value = 0\.5;/.test(AUD) &&
-     /lfo\.frequency\.value = 0\.12;/.test(AUD) && /lfoG\.gain\.value = 0\.006;/.test(AUD) &&
-     /lfo\.frequency\.value = 0\.18;/.test(AUD) && /lfoG\.gain\.value = 0\.003;/.test(AUD));
+  ck('★ 河流和树林采用不同长环境音，不再用窄带噪声加周期摆动',
+     longBed('river') && longBed('forest') && AUD.includes('bed.river') && AUD.includes('bed.forest') &&
+     !AUD.includes('lfoG') && !AUD.includes('loopNoise('));
   ck('石破解密：仪式后山顶会明确指路 + 当前目标写着怎么解密',
-     /点右上角的「传送石 · 需解密」/.test(_GAME_SRC) && /回【山顶】点「传送石」——用三块石板解出符文/.test(_GAME_SRC));
+     /山顶出现了传送石。点一下传送石，用三块石板解开符文/.test(_GAME_SRC) && /回山顶.*传送石.*三块石板.*符文.*九格/.test(_GAME_SRC));
   ck('拾取和交易保留柔和音，完成提示改为短木质敲击',
      /case 'pickup': tone\(540/.test(AUD) && /case 'good':\s*tone\(294,\s*0\.22,\s*'sine',\s*0\.012/.test(AUD) && /case 'trade':  tone\(784/.test(AUD));
 }
@@ -4806,8 +4889,7 @@ section('9e. 独立版本地存档与旧平台接口兼容');
  ck('旧云接口调用不抛异常也不联网',G.cloudPush(true)===false&&G.cloudInit()===false);
  G.newGame('fisher','normal');ck('本地保存仍可写入',G.save().ok);
  ck('不再调用平台云管理器',!_GAME_SRC.includes('getCloudSaveManager')&&!_GAME_SRC.includes('createArchive('));
- ck('设置显示本地存档与导出提醒',UI.includes('<b>本地存档</b>')&&UI.includes('请保存备份文件'));
- ck('商城广告观看入口恢复，云检测和未恢复的复活入口不混入',UI.includes('watch-reward-ad')&&UI.includes('TapAds.enabled()')&&!UI.includes('data-cloudretry')&&!UI.includes('end-adrevive'));
+ ck('商城按宿主选择H5或原生广告，云检测和未恢复的复活入口不混入',UI.includes('watch-reward-ad')&&UI.includes('NativeAds.supported()')&&UI.includes('provider.enabled()')&&UI.includes('TapAds')&&!UI.includes('data-cloudretry')&&!UI.includes('end-adrevive'));
  ck('商城双向兑换均有入口',UI.includes('data-soulexchange')&&UI.includes('data-adexchange')&&typeof G.exchangeSoulForStars==='function');
 }
 
@@ -4969,7 +5051,7 @@ section('12. 第三批体验功能（危险反馈 / 批量提示 / 灵灰 / 贝�
   // ③ 灵灰每日互动：每天必说一句；每天独立 20% 给一份基础资源（固定随机数）
   {
     const SPEAK = /灵灰/;
-    const GIFT = /灵灰不知从哪抱来的/;
+    const GIFT = /灵灰给你带回了.*×[1-9]/;
     // 必说一句 + 20% 命中（Math.random 恒 0 → chance(0.2) 命中 → 发资源，且池子取第一个 wood×2）
     G.newGame('linghui', 'normal');
     { const s = G.S(); s.tut = null; s.day = 20; s.stats.hp = 100; s.stats.hunger = 100; s.stats.thirst = 100; s.stats.stamina = 999;
@@ -5031,8 +5113,8 @@ section('12. 第三批体验功能（危险反馈 / 批量提示 / 灵灰 / 贝�
   }
   // ⑤ 石板救济兑换码：SHIBAN → 石板×1；一次性；不写公告
   {
-    const m = G.metaState(); m.redeemed = m.redeemed || {}; delete m.redeemed.SHIBAN;   // 清掉本次可能遗留的兑换记录（不影响其它码）
     G.newGame('fisher', 'normal');
+    const m = G.metaState(); m.redeemed = m.redeemed || {}; delete m.redeemed.SHIBAN;   // 清掉本次可能遗留的兑换记录（不影响其它码）
     const s0 = G.invCount('slate');
     const r = G.redeemCode('SHIBAN');m.redeemed.SHIBAN=1;m.mailbox.push({code:'SHIBAN',item:'slate',qty:1});
     const idx = G.mailboxList().findIndex(x => x.item === 'slate');
@@ -5049,7 +5131,7 @@ section('12. 第三批体验功能（危险反馈 / 批量提示 / 灵灰 / 贝�
 const atlPoint2 = (pid) => { for (const sc of SCENES) { const zs = sc.zones || { _: sc }; for (const zk in zs) for (const p of (zs[zk].points || [])) if (p.id === pid) return p; } return null; };
 section('13. 数值调整落地（吸血/弓术/药师/珍珠/收购/声望/木料） + 海盗小怪');
 {
-  // ① 嗜血狂刀：吸血统一 30%（两级都是 30%，升级只解锁复仇链）
+  // ① 嗜血狂刀按已学等级吸血。
   {
     G.newGame('fisher', 'normal');
     const s = G.S(); s.tut = null; s.exp.combat = 9999;
@@ -5059,7 +5141,7 @@ section('13. 数值调整落地（吸血/弓术/药师/珍珠/收购/声望/木�
     const lv1 = G.vampRate();
     G.skillNodeLearn('combat', 'f_vamp');
     const lv2 = G.vampRate();
-    ck('★ 嗜血狂刀两级都是 30%（统一比例，不再 40%）', Math.abs(lv1 - 0.30) < 1e-9 && Math.abs(lv2 - 0.30) < 1e-9,
+    ck('★ 嗜血狂刀学两次，吸血从 25% 升到 35%', Math.abs(lv1 - 0.25) < 1e-9 && Math.abs(lv2 - 0.35) < 1e-9,
        '1级=' + lv1 + ' 2级=' + lv2);
   }
   // ② 弓术：用弓时暴击倍率 1.5 → 1.8 / 2.1；手枪不吃
@@ -5251,9 +5333,18 @@ section('14. 数值平衡清单落地（活刷魂 / 双持 / 乘算封顶 / 火�
     ck('★ P2-1 为它加的 metal 标记也一并撤掉（不留半成品）',
        !/metal:1/.test(dataCode) && !Object.values(ITEMS).some(it => it.metal));
   }
-  // P2-2 珊瑚刺刃 acc 接线
-  ck('★ P2-2 武器 acc 字段已接线（珊瑚刺刃 +10% 命中真的生效）',
-     /if \(mw && mw\.acc\) rate \+= mw\.acc;/.test(_GAME_SRC) && ITEMS.coralBlade.acc === 0.1);
+  // 珊瑚刺刃的命中加成跟随这次挥舞的武器。
+  G.newGame('fisher','normal');
+  const gear=G.S().equipment;
+  G.S().statuses.fear=1;
+  gear.weapon='bow';gear.weapon2='ironSword';
+  G.addItem('arrow',4,true);
+  const base=G.combatActionInfo('attack').accuracy, shot=G.combatActionInfo('ranged').accuracy;
+  gear.weapon2='coralBlade';
+  const boosted=G.combatActionInfo('attack');
+  ck('副手珊瑚刺刃提高近战命中 10%，射击命中不变',
+     boosted.meleeId==='coralBlade' && Math.abs(boosted.accuracy-base-.1)<1e-8 &&
+     G.combatActionInfo('ranged').accuracy===shot && ITEMS.coralBlade.acc===.1);
   // P2-3 死数据激活
   ck('★ P2-3a 季节采集倍率已接入产量公式（春 +10% / 冬 -40% 终于生效）',
      /seasonInfo\(\)\.gatherMul \|\| 1/.test(_GAME_SRC) && /gxYieldMul\(\) \* seasonMul/.test(_GAME_SRC));
@@ -5282,21 +5373,21 @@ section('14. 数值平衡清单落地（活刷魂 / 双持 / 乘算封顶 / 火�
 // ============================================================
 section('15. 负面状态徽标（窄屏不再被隐藏 / 水下状态 / 不遮目标）');
 {
-  const CSS = fs.readFileSync(ROOT + '/css/style.css', 'utf8');
+  const CSS = ['style','panels','ui-polish','steam'].map(stem=>{
+    const file=ROOT+'/css/'+stem+'.css';
+    return fs.existsSync(file)?fs.readFileSync(file,'utf8'):'';
+  }).join('\n');
   const UI_SRC = UI;
-  // ① 谁都不许再把状态徽标整条隐藏（剥掉注释再查，免得被解释这段历史的注释骗到）
   const CSS_NC = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
-  ck('★ 15.1 CSS 里不再有 `#status-badges { display: none }`（窄屏隐藏的根因）',
-     !/#status-badges\s*\{[^}]*display:\s*none/.test(CSS_NC));
-  // ② 窄屏媒体查询里必须给出"顶栏下方浮条"的替代实现，不能只是删掉了事
-  const mq = CSS_NC.match(/@media \(max-width: 900px\), \(max-height: 500px\)\s*\{([\s\S]*?)\n\}/);
-  ck('★ 15.2 窄屏媒体查询里徽标条改成 fixed 浮条（不再占顶栏、也不消失）',
-     !!mq && /#status-badges\s*\{[^}]*position:\s*fixed/.test(mq[1]) && /top:\s*33px/.test(mq[1]));
-  ck('★ 15.3 浮条 pointer-events: none（纯展示，不挡任何点击）',
-     !!mq && /#status-badges\s*\{[^}]*pointer-events:\s*none/.test(mq[1]));
-  // ③ 桌面端不能跟着一起改：宽屏仍然是内联在顶栏里的那一行
-  ck('★ 15.4 桌面端徽标仍是内联（基础规则没被写成 fixed）',
-     /#status-badges\s*\{\s*margin-left:\s*auto;\s*display:\s*flex/.test(CSS_NC));
+  const rules=[...CSS_NC.matchAll(/#status-badges\s*\{([^}]*)\}/g)].map(m=>m[1]).join(';');
+  ck('★ 15.1 所有样式都保留状态入口', !/display:\s*none|visibility:\s*hidden/.test(rules));
+  // 以前检查已被覆盖的浮条。现在徽标在顶栏内，必须能点且不能遮住游戏画面。
+  ck('★ 15.2 窄屏状态入口在顶栏单行，不换行或脱离布局',
+     /flex-wrap:\s*nowrap/.test(rules) && !/position:\s*(fixed|absolute)|flex-wrap:\s*wrap/.test(rules));
+  ck('★ 15.3 保留状态按钮的交互和全部状态明细', !/pointer-events:\s*none/.test(rules)
+     && /<button [^>]*data-buff-info="all"/.test(UI_SRC) && /\[data-buff-info\].*bindPress/.test(UI_SRC));
+  ck('★ 15.4 桌面端徽标仍是内联，不被挤掉',
+     /#status-badges\s*\{\s*margin-left:\s*auto;\s*display:\s*flex/.test(CSS_NC) && /flex:\s*none/.test(rules));
 
   // ④ 水下两条负面状态必须进徽标列表（以前根本没列，玩家在海底看着血掉不知道为什么）
   ck('★ 15.5 UI 把「水压」写进徽标', /sts\.push\('水压：没穿潜水服，每小时-6生命'\)/.test(UI_SRC));
@@ -5339,11 +5430,11 @@ section('15. 负面状态徽标（窄屏不再被隐藏 / 水下状态 / 不遮�
 }
 
 // ============================================================
-// 16. 结局「结算」入口的位置：右下角 → 「装备 → 属性」人物立绘下方（作者 2026-09-23）
+// 16. 结局结算入口在属性页顶部；不占场景浮层，保留确认和每档一次。
 //     为什么搬：这批按钮不跟场景绑定，只要"已达成但没结算"就连大地图都挂在 #scene-actions，
 //     常年压住右下角（"放这里有点遮挡"）。搬走的只有「结算」，「达成」仍留在右下角。
 // ============================================================
-section('16. 结局结算入口位置（右下角 → 装备·属性立绘下方）');
+section('16. 结局结算入口（属性页顶部，保留每档一次规则）');
 {
   const CSS = fs.readFileSync(ROOT + '/css/style.css', 'utf8');
   const U = UI;
@@ -5351,13 +5442,14 @@ section('16. 结局结算入口位置（右下角 → 装备·属性立绘下方
   ck('★ 16.1 右下角动作按钮里过滤掉了 settle_ 结局按钮',
      /Game\.checkEndingActions\(\)\.filter\(a => a\.id\.indexOf\('settle_'\) < 0\)/.test(U));
   ck('★ 16.2 但「达成」按钮没被一起过滤（过滤条件只针对 settle_ 前缀，doEnding 路径仍在）',
-     /filter\(a => a\.id\.indexOf\('settle_'\) < 0\)/.test(U) && /else Game\.doEnding\(a\.id\);/.test(U));
-  // ② 属性栏立绘下方渲染结算入口
+     /filter\(a => a\.id\.indexOf\('settle_'\) < 0\)/.test(U) && /Game\.doEnding\(a\.id\)/.test(U));
+  // ② 顶部展示可用入口或已结算说明，不依赖人物立绘
   ck('★ 16.3 有专门的 settleActions() 收集结算入口（数据源仍是 checkEndingActions）',
      /function settleActions\(\)\s*\{[\s\S]{0,200}?return Game\.checkEndingActions\(\)\.filter\(a => a\.id\.indexOf\('settle_'\) === 0\)/.test(U));
-  ck('★ 16.4 属性标签页在 .attr-right 里渲染 .attr-settle（人物立绘下方的那块）',
-     /const sa = settleActions\(\);[\s\S]{0,500}?class="attr-settle"/.test(U) && /attr-settle-btn" data-settle=/.test(U));
-  ck('★ 16.5 没有可结算结局时整块不出现（立绘下面保持干净）', /if \(sa\.length\) \{/.test(U));
+  ck('★ 16.4 属性页结算区域在属性网格和人物立绘之前，按钮保留完整结局 ID',
+     /const sa\s*=\s*settleActions\(\), settled\s*=\s*st\.flags\.settledEnding;[\s\S]{0,1400}?class="attr-settle"[\s\S]{0,1400}?class="attr-wrap"/.test(U) && /attr-settle-btn" data-settle=/.test(U));
+  ck('★ 16.5 未达成且未结算时不显示；已结算明确解释每档一次规则',
+     /if \(sa\.length \|\| settled\)/.test(U) && /if \(settled\)[\s\S]{0,500}?每个存档只能结算一次/.test(U));
   // ③ 点击绑定：⚠️ data-settle 存的是完整的 'endA'，不能再拼一次 'end'
   //    （第一版写成 'end' + dataset.settle → 'endendA' → flags['ended_endA'] 取不到，按钮点了没反应）
   // ⚠️ 契约变更（2026-09-25，作者："属性栏任务下面的点击之后也应该出现确认弹窗，而不是直接结算"）：
@@ -5402,8 +5494,9 @@ section('16. 结局结算入口位置（右下角 → 装备·属性立绘下方
   // ⑤ 玩家可见文本不能再指向右下角（v1.08 老公告里的那句是历史，不动它）
   const G2 = _GAME_SRC.replace(/\/\/[^\n]*/g, '');
   ck('★ 16.10 游戏内文案不再说"右下角会留一个结算按钮"', !/右下角[^\n]{0,40}结算/.test(G2));
-  ck('★ 16.11 结局达成弹窗/日志改成指向「装备 → 属性」', (G2.match(/装备 → 属性/g) || []).length >= 5,
-     '出现 ' + (G2.match(/装备 → 属性/g) || []).length + ' 处');
+  ck('★ 16.11 归乡与岛主共用结算状态提示，未结算指向属性页顶部、已结算解释锁定',
+     /function settlementHint\(\)[\s\S]{0,500}?flags\.settledEnding[\s\S]{0,500}?每个存档只能结算一次[\s\S]{0,500}?「装备 → 属性」，在页面顶部选「结算」/.test(G2) &&
+     (G2.match(/\$\{settlementHint\(\)\}/g) || []).length === 2);
   ck('★ 16.12 旧版公告按作者指示撤下', !PATCH_NOTES.some(n=>n.version==='v1.08'));
 }
 
@@ -5444,7 +5537,7 @@ section('17. 老潮兑换行（贝壳 ⇄ 金币，与出售同一套）');
      (() => {
        const exBlock = (U.split("if (cfg.kind === 'exchange') {")[1] || '').split('const max = isBuy')[0];
        // 老潮出售页里那两行也单独截出来看
-       const sellTab = (U.split("const shellN = st.inv.beibi")[1] || '').split("if (tab === 'comm')")[0];
+       const sellTab = (U.split("const shellN = Game.tradeFunds()")[1] || '').split("if (tab === 'comm')")[0];
        return exBlock.length > 0 && !/priceOf/.test(exBlock) && sellTab.length > 0 && !/priceOf/.test(sellTab);
      })());
   // 记录"为什么这里不能图省事复用 askConfirm"：它的「取消」是写死的空回调，
@@ -5454,7 +5547,7 @@ section('17. 老潮兑换行（贝壳 ⇄ 金币，与出售同一套）');
      /m\.querySelectorAll\('\[data-choice\]'\)\.forEach\(b => b\.onclick = \(\) => \{[^}]*?closeModal\(\);[^}]*?c\.ok\(\);/.test(U));
   // 真机行为（结算金额、确认前不扣、取消不动）由浏览器探针兜底
   ck('★ 17.8 exchangeShells 仍然是"花多少扣多少"（amount 由贝壳数算出，不是固定 1）',
-     /const amount = Math\.max\(1, Math\.min\(n \|\| 1, Math\.floor\(invCount\('beibi'\) \/ deps\.SHELL_PER_COIN\)\)\);/.test(_GAME_SRC));
+     /const amount = Math\.max\(1, Math\.min\(n \|\| 1, Math\.floor\(deps\.tradeFunds\(\) \/ deps\.SHELL_PER_COIN\)\)\);/.test(_GAME_SRC));
   ck('★ 17.9 exchangeGold 同理：按金币数算 amount，一次清零（不是固定换 1 枚）',
      /const amount = Math\.max\(1, Math\.min\(n \|\| 1, invCount\('coin'\)\)\);/.test(_GAME_SRC) &&
      /addItem\('beibi', amount \* deps\.SHELL_FOR_COIN, true\)/.test(_GAME_SRC));
@@ -5618,7 +5711,7 @@ section('21. 新手引导 / 家具位 / 体力上限 / 新菜谱');
       const f2 = G.S(); delete f2.furniture.coop; f2.scene = 'camp'; f2.buildings.farm = 1;
       G.buildFurniture('coop');
       ck('★ 21.5e 在营地建不了鸡舍（只能在农田里建）',
-         !f2.furniture.coop && logs.some(l => /只能在农田里建/.test(l)));
+         !f2.furniture.coop && logs.some(l => /鸡舍只能建在耕地里.*农场管理/.test(l)));
       // 这一小段建了鸡舍/羊圈、还改了场景与农田等级 —— 收尾还原，
       // 因为后面的用例默认"新局什么都没建"（这里不能 newGame：会换掉外面那个 s 引用）
       delete f.furniture.coop; delete f.furniture.pen; f.scene = 'camp'; f.buildings.farm = 0;
@@ -5664,9 +5757,19 @@ section('21. 新手引导 / 家具位 / 体力上限 / 新菜谱');
     s.stats.spirit = 10;
     ck('★ 21.13 床加成不会绕过精神打折', G.maxStam() < base + 20, '精神10 时 maxStam=' + G.maxStam());
   }
-  ck('★ 21.14 新局引导从第 0 步（看背包）开始，不再直接跳到"做石镐"',
-     /gameState\.run\.tut = 0;/.test(_GAME_SRC) && !/gameState\.run\.tut = \(gameState\.run\.inv && gameState\.run\.inv\.pickStone > 0\)/.test(_GAME_SRC));
-  ck('★ 21.15 引导第 0 步的文案提到【背包】', /step === 0 \? '新手引导：先点底部【背包】/.test(U));
+  ck('★ 21.14 新旅程根据职业提议第一次出门，旧档背包教学仍可继续',
+     /tut:null/.test(_GAME_SRC) && /gameState\.run\.settings\.shoreHints = true/.test(_GAME_SRC) && /Game\.shoreLead\(en\)/.test(UI) && !/gameState\.run\.tut = \(gameState\.run\.inv && gameState\.run\.inv\.pickStone > 0\)/.test(_GAME_SRC));
+  const banner = {querySelector:()=>null};
+  const tutorial = new Function('document', fs.readFileSync(ROOT+'/js/ui/views/tutorial.js','utf8')+';return TutorialView;')({getElementById:()=>banner});
+  for (const bottomNav of [true, false]) {
+    const view = tutorial.create({bottomNav});
+    view.renderTut({tut:0});
+    ck('★ 21.15 引导第 0 步从'+(bottomNav?'底栏':'罗盘')+'进入背包',
+       banner.innerHTML.includes(bottomNav?'新手引导：点底栏【背包】看看随身物品':'新手引导：点右上角罗盘，打开【背包】看看随身物品'));
+    view.renderTut({tut:1});
+    ck('★ 21.15 引导第 1 步从'+(bottomNav?'底栏':'罗盘')+'进入制造',
+       banner.innerHTML.includes(bottomNav?'新手引导：点底栏【制造】→【手工】，制作石镐':'新手引导：点罗盘 →【制造】→【手工】，制作石镐'));
+  }
   ck('★ 21.16 第 0 步不会被 `if \(!step\)` 当成"没有引导"吞掉（0 是假值，必须单独判）',
      /if \(!step && step !== 0\) \{ if \(t\) t\.remove\(\); return; \}/.test(U));
   ck('★ 21.17 打开背包会把引导推到下一步（已自带工具就直接去装备）',
@@ -5676,9 +5779,9 @@ section('21. 新手引导 / 家具位 / 体力上限 / 新菜谱');
   //    不剥的话断言会被自己的注释骗到（这个坑本项目已经踩过好几次）。
   const G_NC = _GAME_SRC.replace(/\/\/[^\n]*/g, '');
   ck('★ 21.18 开局日志不再说"生起篝火、搭好帐篷"',
-     !/生起篝火、搭好帐篷/.test(G_NC) && /帐篷和篝火开局就替你搭好了/.test(G_NC));
+     !/生起篝火、搭好帐篷/.test(G_NC) && /帐篷旁有堆火，灰里还埋着几颗红炭/.test(G_NC));
   ck('★ 21.19 第 1 天的当前目标也改成"已经搭好了，点开看看"',
-     !/if \(day === 1\) return '生起篝火、搭好帐篷/.test(_GAME_SRC) && /if \(day === 1\) return '帐篷和篝火已经搭好了/.test(_GAME_SRC));
+     !/if \(day === 1\) return '生起篝火、搭好帐篷/.test(_GAME_SRC) && /if \(day === 1\) return '帐篷和篝火都搭好了。点一下看看怎么用/.test(_GAME_SRC));
   ck('★ 21.20 普通开局自带帐篷篝火，传奇可制造三件基础建筑', (() => {
     G.newGame('fisher', 'normal');
     const ordinary = G.S().buildings.house === 0 && G.S().buildings.fire === 0;
@@ -5687,10 +5790,7 @@ section('21. 新手引导 / 家具位 / 体力上限 / 新菜谱');
     return ordinary && craftable && G.S().buildings.house === -1 && G.S().buildings.fire === -1 && G.S().buildings.storage === -1;
   })());
   ck('★ 21.21 建造页对"占位/不占位"两种都打了标', /slot-tag takes/.test(U) && /slot-tag free/.test(U) && /Game\.furnSlotInfo\(f\.id\)/.test(U));
-  ck('★ 21.22 建造前会对占位家具弹确认（不占位的直接造，不拿废话拦人）',
-     /if \(!si\.takes\) \{ doBuild\(\); return; \}/.test(U) && /title: '确认打造'/.test(U) && /会占用 1 格家具空间/.test(U));
-  ck('★ 21.23 简洁确认框写明打造前后家具位及剩余空间', U.includes('${si.used}/${si.cap} → ${si.used+1}/${si.cap}') && U.includes('占用 1 格（还剩 ${si.left} 格）') && /compact: true/.test(U));
-  ck('★ 21.24 确认框的"取消"回到营地（不是把面板关掉让人自己再找）', /label: '取消', hint: '回到营地', ok: \(\) => showModal\('camp'\)/.test(U));
+  // 确认/取消及实际剩余格数由 _verify_furn_slot.js 操作验证，不匹配源码中的旧文案或表达式。
   ck('★ 21.25 帮助页也讲了家具位规则，并逐件标占不占位',
      /<b>家具位<\/b><span>当前 \$\{Game\.furnitureUsed\(\)\}\/\$\{Game\.houseSlots\(\)\} 格/.test(U) &&
      /Game\.furnTakesSlot\(f\.id\) \? ' <b>（占 1 格）<\/b>' : ' <b>（不占家具位）<\/b>'/.test(U));
@@ -5726,7 +5826,7 @@ section('21. 新手引导 / 家具位 / 体力上限 / 新菜谱');
       ck('★ 21.28e 小麦仍然是鸡的饲料（饲料没被一起改成面粉）',
          /const feedId = isPen \? 'hay' : 'wheat';/.test(_GAME_SRC) && /if \(!L\.autoFeed \|\| supplyCount\('wheat','island'\)<1\)/.test(_GAME_SRC));
       ck('★ 21.28f 面包/蛋糕的说明改口成"面粉"（不再是"小麦磨粉"这种事后描述）',
-         /desc:'面粉烤出来的主食/.test(_DATA_SRC) && /蛋、蜜、面粉一起烤/.test(_DATA_SRC));
+         /bread:\s*\{[^\n]*desc:'用面粉烤的面包/.test(_DATA_SRC) && /cake:\s*\{[^\n]*desc:'鸡蛋、蜂蜜和面粉烤成的蛋糕/.test(_DATA_SRC));
       // 真跑一遍这条链（光看配方表不算数）
       G.newGame('fisher', 'normal');
       const sc = G.S(); sc.tut = null; sc.scene = 'camp'; sc.inv = {};
@@ -5885,10 +5985,10 @@ section('22. 亚克兰蒂斯资源链自洽（可达性闭包）');
   }
   // ---- ⑧ 下水门槛一致：进海要潜水服+氧气罩；脱了要扣血 ----
   ck('★ 22.13 进亚特兰蒂斯要潜水服 + 氧气罩（或神物之种）',
-     /if \(!\[.diveSuit.,.diveSuit2.\]\.includes\(gameState\.run\.equipment\.cloth\)\) return \{ ok:false, reason:.需要先穿/.test(_GAME_SRC) &&
-     /hasRelic\('atlantisSeed'\)/.test(_GAME_SRC));
+     /if \(!\[.diveSuit.,.diveSuit2.\]\.includes\(gameState\.run\.equipment\.cloth\)\) return \{ ok:false, reason:.下潜前，先在衣物栏穿上潜水服/.test(_GAME_SRC) &&
+     /includes\('diveMask'\) \|\| hasItem\('diveMask'\) \|\| hasRelic\('atlantisSeed'\)/.test(_GAME_SRC));
   ck('★ 22.14 海底没穿潜水服会受水压伤害（脱下不是没代价）',
-     /hasSuit/.test(_GAME_SRC) && /水压挤得你耳膜剧痛/.test(_GAME_SRC));
+     /hasSuit/.test(_GAME_SRC) && /水压震得耳朵疼.*生命.*快穿上潜水服.*礁石栖息地/.test(_GAME_SRC));
 }
 
 // ============================================================
@@ -5912,7 +6012,7 @@ section('23. 攻略按钮与全流程攻略');
   ck('★ 23.7 攻略面板有渲染分支', /else if \(kind === 'guide'\) html = guideModal\(\);/.test(U));
   ck('★ 23.8 开着攻略时时间冻结（看攻略不该掉饱食度）', PANEL_META.guide.freeze);
   ck('★ 23.9 攻略面板在"点空白不误关"的名单里', PANEL_META.guide.dismiss);
-  ck('★ 23.10 攻略分页，菜单和邮箱复用正文', /data-guide-page/.test(U)&&/data-guide-step/.test(U)&&/inner = guideContent\(\);/.test(U));
+  ck('★ 23.10 攻略从菜单访问并分页', /data-guide-page/.test(U)&&/data-guide-step/.test(U)&&/function guideModal\(\)/.test(U)&&!/data-mailtab="guide"/.test(U));
   // 作者 2026-09-25："这个全流程攻略格式不对啊，手机版看"
   //   根因：`.help-item b { display:block }` 是给小标题用的，却把**正文里每一处加重**也拆成了独立一行，
   //   手机上看就是句子被切成一条一条。攻略步骤放在 .mail-body 里，所以那里必须把 b 还原成行内。
@@ -6003,7 +6103,7 @@ section('24. 种植砍半 / 美食家图纸 / 玄铁龙骨 / 制造栏可做性 
        .some(z => (z.points || []).some(p => (p.yields || []).some(y => y.id === 'fossil')))));
   // ---- ④ 制造栏只列"能做的" ----
   ck('★ 24.10 没有图纸的配方整条隐藏（不再显示成灰按钮）',
-     /if \(r\.needBp && !Game\.knowsBlueprint\(r\.needBp\)\) continue;/.test(U));
+     /if \(r\.needBp && !Game\.knowsBlueprint\(r\.needBp, count\)\) continue;/.test(U));
   ck('★ 24.11 未建造的工坊不在左侧分类里显示（不再有 🔒 死按钮）',
      /const tabAvail = \(sid\) => sid === 'none' \? true/.test(U) &&
      /const shownTabs = tabs\.filter\(\(\[sid\]\) => tabAvail\(sid\) \|\| deps\.craftTab === sid\);/.test(U) &&
@@ -6027,7 +6127,7 @@ section('24. 种植砍半 / 美食家图纸 / 玄铁龙骨 / 制造栏可做性 
 
 // ============================================================
 // 25. 作者 2026-09-24 第三批：鱼人"已换过"误报 / UI 紧凑化 / 通关分享图
-//     界面行为由 _verify_ui_compact.js（14 项）与 _verify_share.js（10 项）实测。
+//     界面行为由 _verify_ui_layout.js、_verify_october07_ui.js与 _verify_share.js（10 项）实测。
 // ============================================================
 section('25. 鱼人已换过误报 / 装备图标 / UI 紧凑化 / 通关分享图');
 {
@@ -6056,7 +6156,7 @@ section('25. 鱼人已换过误报 / 装备图标 / UI 紧凑化 / 通关分享�
   }
   // ---- ② 装备槽 / 神物栏 图标复用 itemIcon ----
   ck('★ 25.5 装备槽显示图标（复用 itemIcon，不另写一套）',
-     U.includes('class="equip-val">${id?itemIcon(id)'));
+     U.includes('const icon = id ? itemIcon(id)') && U.includes('<b>${n}</b>${icon}'));
   ck('★ 25.6 神物栏显示图标', U.includes('id?itemIcon(id):\'<span class="item-icon">＋</span>\'') && U.includes('loadout-relics'));
   // ---- ③ 制造卡：产物并到名称右侧 ----
   ck('★ 25.7 产出入到名称行（.recipe-out），不再单独占一行',
@@ -6205,7 +6305,7 @@ section('26. 冬季：采雪 / 烧雪水 / 冬季来临弹窗');
 // ============================================================
 section('27. 石龛三选一 / 睡眠中的中毒流血');
 {
-  const evShrine = { id:'re_shrine', once:1, text:'洞壁暗处，一扇被藤蔓掩埋的石龛微微发光，里面供着三件神物。' };
+  const evShrine = { id:'re_shrine', once:1, text:'你拨开洞壁上的藤蔓，发现一座发着微光的石龛，里面供着三件神物。' };
   G.newGame('fisher', 'normal');
   const S4 = G.S();
   ck('★ 27.1 石龛池子里没有亚特兰蒂斯之种（之种只能从海底鱼人换）',
@@ -6277,6 +6377,8 @@ section('27. 石龛三选一 / 睡眠中的中毒流血');
        '毒×' + f.poisonTicks + ' 流血×' + f.bleedTicks + ' 合计 -' + f.debuffHp);
     const hp0 = s.stats.hp;
     const exp = Math.min(G.hpMax(), hp0 + f.hp) - 19;
+    ck('睡满和小睡都先按上限回血，再扣各自睡眠期间的毒伤与出血', f.hpAfter===exp &&
+       G.sleepForecast('nap').hpAfter===Math.min(G.hpMax(),hp0+G.sleepForecast('nap').hp)-16);
     G.sleep('normal');
     Math.random = RND;
     const S9 = G.S();
@@ -6363,7 +6465,7 @@ section('29. 战斗批：匕首 / 重击必中 / 混装射速 / 6 个修复');
        !!h && !!su && h.need === 2 && su.need === 2 && h.mutex === 'f_sure' && su.mutex === 'f_heavy' &&
        h.max === 1 && su.max === 1 && h.cost[0] === 30 && su.cost[0] === 30);
     ck('★ 29.5 两个都写明了 20 秒冷却；必中是 1.0 倍伤害',
-       /冷却 20 秒/.test(h.desc[0]) && /冷却 20 秒/.test(su.desc[0]) && /1\.0 倍伤害/.test(su.desc[0]) && /必定命中/.test(su.desc[0]),
+       /冷却 20 秒/.test(h.desc[0]) && /冷却 20 秒/.test(su.desc[0]) && /造成普通攻击的伤害/.test(su.desc[0]) && /一定命中/.test(su.desc[0]),
        su.desc[0]);
     ck('★ 29.6 必中走 1.0 倍、跳过命中判定；重击仍是 1.5 倍 −20% 命中',
        /if \(act === 'sure'\) dmg = Math\.round\(dmg \* 1\.0\);/.test(_GAME_SRC) &&

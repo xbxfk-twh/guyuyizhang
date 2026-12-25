@@ -23,7 +23,7 @@ const {Game:G,ITEMS,IDENTITIES} = new Function('localStorage','window','document
 let passed=0; const check=(yes,name)=>{if(!yes)throw Error(name);passed++};
 (async()=>{
   check(!!IDENTITIES.hunter && !!IDENTITIES.trainer,'两种身份出现在开局选择');
-  check(['bread','cake','carrotStew','flour','tideVitalPill','abyssBreathPill'].every(id=>fs.existsSync(path.join(root,'../assets/img/items',id+'.png'))) && ['hunter','trainer'].every(id=>fs.existsSync(path.join(root,'../assets/img/identities',id+'.png')) && fs.existsSync(path.join(root,'../assets/img/identities-card',id+'.png'))),'新增物品图与两种身份的黑白/彩绘立绘齐全');
+  check(['bread','cake','carrotStew','flour','tideVitalPill','abyssBreathPill'].every(id=>fs.existsSync(path.join(root,'../assets/img/items',id+'.webp'))) && ['hunter','trainer'].every(id=>fs.existsSync(path.join(root,'../assets/img/identities',id+'.png')) && fs.existsSync(path.join(root,'../assets/img/identities-card',id+'.webp'))),'新增物品图与两种身份的黑白/彩绘立绘齐全');
   G.newGame('hunter','normal');
   check(Math.abs(G.skillCritRate()-0.15)<1e-9,'猎人基础暴击增加 5 个百分点');
   check(G.combatAccuracy('attack')===1,'猎人近战基础命中增加 10 个百分点');

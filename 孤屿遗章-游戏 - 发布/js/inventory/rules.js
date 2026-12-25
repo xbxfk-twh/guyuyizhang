@@ -22,7 +22,7 @@ function invCount(id) { return deps.state.run.inv[id] || 0; }
 
 function hasItem(id, n=1) { return invCount(id) >= n; }
 
-function knowsBlueprint(id) { return !!deps.state.run.learnedBlueprints?.[id] || materialCount(id)>0; }
+function knowsBlueprint(id, count=materialCount) { return !!deps.state.run.learnedBlueprints?.[id] || count(id)>0; }
 
 function learnBlueprint(id,fromWarehouse=false) {
     if(!ITEMS[id] || ITEMS[id].cat!=='bp' || deps.state.run.combat || deps.state.run.death || deps.state.run.ending)return {ok:false,reason:'现在无法学习。'};
@@ -39,13 +39,12 @@ function notifyBagFull() {
     showOverlay({
       title: '背包已满',
       text: `背包装不下了：${capUsed()}/${capacity()} 格。\n\n· 回营地存进仓库，或丢弃不需要的东西\n· 更换容量更大的背包\n· 采集和战斗掉落仍可收入；超载会增加移动体力消耗`,
-      choices: [{label:'整理背包',ok:()=>deps.onOverlay&&deps.onOverlay({kind:'inv'})},{ label: '知道了', ok: () => {} }],
+      choices: [{label:'整理背包',ok:()=>deps.callbacks.onOverlay&&deps.callbacks.onOverlay({kind:'inv'})},{ label: '知道了', ok: () => {} }],
     });
   }
 
 function foodLots(id, count=invCount(id)) {
-    deps.state.run.foodBatches = deps.state.run.foodBatches || {};
-    let lots = (deps.state.run.foodBatches[id] || []).filter(x => Number.isSafeInteger(x.qty) && x.qty > 0 && Number.isFinite(x.exp)).map(x=>({...x}));
+    let lots = (deps.state.run.foodBatches?.[id] || []).filter(x => Number.isSafeInteger(x.qty) && x.qty > 0 && Number.isFinite(x.exp)).map(x=>({...x}));
     lots.sort((a,b)=>a.exp-b.exp);
     const sum=lots.reduce((n,x)=>n+x.qty,0);
     if(sum < count) lots.push({qty:count-sum,exp:(deps.state.run.foodExp && deps.state.run.foodExp[id]) || (deps.state.run.tick||0)+(ITEMS[id].spoil||24)*120});
@@ -104,16 +103,22 @@ function addItem(id, qty, silent, allowOverflow=false) {
       else deps.state.run.dur[id] = DURA[id];
       durSync(id);
     }
+    if (!deps.state.staging) deps.callbacks?.onGain?.(id,qty);
     return true;
   }
 
 function durList(id) {
     if (DURA[id] === undefined) return null;
     if (!deps.state.run.inv) deps.state.run.inv = {};
+    const n = invCount(id);
+    if (!n && ITEMS[id]?.durabilityOnAcquire) {
+      delete deps.state.run.toolDurs?.[id];
+      delete deps.state.run.toolMaxDurs?.[id];
+      return [];
+    }
     if (!deps.state.run.toolDurs) deps.state.run.toolDurs = {};
     let a = deps.state.run.toolDurs[id];
     if (!Array.isArray(a)) a = deps.state.run.toolDurs[id] = [];
-    const n = invCount(id);
     if (!a.length && n > 0 && deps.state.run.dur && deps.state.run.dur[id] !== undefined) a.push(Math.max(keepsBroken(id) ? 0 : 1, Math.min(deps.state.run.dur[id], DURA[id])));   // 老存档保留收藏武器的 0 耐久
     while (a.length < n) a.push(DURA[id]);
     if (a.length > n) a.length = n;
@@ -176,7 +181,7 @@ function durOf(id, idx) {
     return (deps.state.run.dur && deps.state.run.dur[id] !== undefined) ? deps.state.run.dur[id] : (DURA[id] !== undefined ? DURA[id] : null);
   }
 
-function selectedTool(kind, automatic=!!deps.state.run?.settings?.autoTools) {
+function selectedTool(kind, automatic=!!deps.state.run?.settings?.autoTools, previous=null) {
     if (!deps.state.run) return null;
     const equipped = (deps.state.run.toolkit || []).filter(Boolean), choices=[];
     const ids = automatic ? Object.keys(deps.state.run.inv || {}) : equipped;
@@ -194,6 +199,8 @@ function selectedTool(kind, automatic=!!deps.state.run?.settings?.autoTools) {
       }
     }
     choices.sort((a,b)=>b.tier-a.tier || a.priority-b.priority);
+    // 战斗存档只存工具和来源，读档后在现有库存中重新找到对应的耐久记录。
+    if(previous)return choices.find(t=>t.id===previous.id&&t.source===previous.source)||null;
     return choices[0] || null;
   }
 
@@ -315,11 +322,11 @@ function drainWeapon() {
 
 function recordBroken(id) {if(deps.state.run.combat){deps.state.run.combat.brokenItems=deps.state.run.combat.brokenItems || [];if(!deps.state.run.combat.brokenItems.includes(id))deps.state.run.combat.brokenItems.push(id);}}
 
-function drainEquipSlot(slot) {
+function drainEquipSlot(slot, reason) {
     const id = deps.state.run.equipment[slot];
     if (!id || DURA[id] === undefined) return;
     const it = ITEMS[id];
-    if (it.cat === 'shield') return;   // 盾的耐久在格挡时单独扣
+    if (it.cat === 'shield' && reason !== 'hit') return;   // 挥动武器不磨损盾牌
     const durs = durList(id);
     const ei = Math.min((deps.state.run.equipIdx && deps.state.run.equipIdx[slot]) || 0, Math.max(0, (durs || []).length - 1));   // 装备槽对应的实例索引
     const named = deps.state.run.weaponNames && deps.state.run.weaponNames[id];   // 已命名的武器：耐久归零不消失
@@ -342,6 +349,7 @@ function drainEquipSlot(slot) {
       if (cur - 1 <= 0) {recordBroken(id); if (keep) { deps.state.run.dur[id]=0; deps.state.run.equipment[slot] = null; log(keepMsg, 'orange'); diaryAdd(`我的${ITEMS[id].name}受损了。`); } else { removeItem(id, 1); deps.state.run.equipment[slot] = null; log(`你的${ITEMS[id].name}在战斗中折断了！`, 'orange'); diaryAdd(`我的${ITEMS[id].name}断了。`); } }
       else deps.state.run.dur[id] = cur - 1;
     }
+    if (it.cat !== 'weapon') return;   // 盾或护甲损坏时不替玩家换武器
     // 自动顶上备用武器时，跳过那些已经打坏的（耐久 0 的会"一装备就又坏"，等于白骗玩家一次）
     // ⚠️ 还要跳过弹药：箭矢/鹰羽箭的 cat 也是 'weapon'，以前弓一打坏，系统会把背包里的
     //    「箭矢」当成备用武器给你装备上（日志写"你迅速换上了箭矢继续战斗"），主手就变成了一把箭。
@@ -583,6 +591,68 @@ function commitInventoryTransfer(move) {
     return persistPair(next, meta, false);
   }
 
+function moveWarehouseItems(next,id,qty,toStore) {
+    const place = warehouseSite() === 'sea' ? atlantisCamp() : next;
+    place.warehouse = place.warehouse || { items: [] };
+    const items = place.warehouse.items;
+    const count = toStore
+      ? invCount(id)
+      : items.filter((x) => x.id === id).reduce((n, x) => n + x.qty, 0);
+    if (count < qty) throw Error('物品不足。');
+    for (let i = 0; i < qty; i++) {
+      if (toStore) {
+        const reserved = warehouseReservedIndices(id);
+        let idx = 0;
+        while (reserved.has(idx)) idx++;
+        const equipIndices = Object.fromEntries(
+          Object.entries(deps.state.run.equipment || {})
+            .filter(([, item]) => item === id)
+            .map(([slot]) => [slot, deps.state.run.equipIdx?.[slot] || 0])
+        );
+        const rec = { id, qty: 1 };
+        if (DURA[id] !== undefined) {
+          rec.dur = durOf(id, idx);
+          rec.maxDur = durMaxOf(id, idx);
+        }
+        if (ITEMS[id].spoil) rec.expiry = foodLots(id)[0]?.exp;
+        removeItem(id, 1, { durIdx: idx });
+        for (const [slot, oldIdx] of Object.entries(equipIndices)) {
+          deps.state.run.equipIdx = deps.state.run.equipIdx || {};
+          deps.state.run.equipIdx[slot] = oldIdx > idx ? oldIdx - 1 : oldIdx;
+        }
+        items.push(rec);
+        if (warehouseState().used > warehouseCapacity())
+          throw Error('仓库装不下了。');
+      } else {
+        const index = items.findIndex((x) => x.id === id),
+          rec = items[index],
+          out =
+            rec.expiry !== undefined && rec.expiry <= (deps.state.run.tick || 0)
+              ? 'rot'
+              : id;
+        const lots = ITEMS[out].spoil
+          ? JSON.parse(JSON.stringify(foodLots(out)))
+          : null;
+        if (!addItem(out, 1, true)) throw Error('背包装不下了。');
+        if (rec.dur !== undefined) {
+          const n = invCount(out) - 1;
+          deps.state.run.toolDurs[out][n] = rec.dur;
+          deps.state.run.toolMaxDurs[out][n] = rec.maxDur;
+          durSync(out);
+        }
+        if (lots) {
+          lots.push({ qty: 1, exp: rec.expiry });
+          syncFood(
+            out,
+            lots.sort((a, b) => a.exp - b.exp)
+          );
+        }
+        rec.qty--;
+        if (!rec.qty) items.splice(index, 1);
+      }
+    }
+  }
+
 function transferWarehouse(id, qty, toStore) {
     const access = warehouseAccessCheck(toStore);
     if (!access.ok) return access;
@@ -611,67 +681,7 @@ function transferWarehouse(id, qty, toStore) {
           (toStore ? '仓库' : '背包') +
           '空间不足。'
       };
-    const r = commitInventoryTransfer((next) => {
-      const place = warehouseSite() === 'sea' ? atlantisCamp() : next;
-      place.warehouse = place.warehouse || { items: [] };
-      const items = place.warehouse.items;
-      const count = toStore
-        ? invCount(id)
-        : items.filter((x) => x.id === id).reduce((n, x) => n + x.qty, 0);
-      if (count < qty) throw Error('物品不足。');
-      for (let i = 0; i < qty; i++) {
-        if (toStore) {
-          const reserved = warehouseReservedIndices(id);
-          let idx = 0;
-          while (reserved.has(idx)) idx++;
-          const equipIndices = Object.fromEntries(
-            Object.entries(deps.state.run.equipment || {})
-              .filter(([, item]) => item === id)
-              .map(([slot]) => [slot, deps.state.run.equipIdx?.[slot] || 0])
-          );
-          const rec = { id, qty: 1 };
-          if (DURA[id] !== undefined) {
-            rec.dur = durOf(id, idx);
-            rec.maxDur = durMaxOf(id, idx);
-          }
-          if (ITEMS[id].spoil) rec.expiry = foodLots(id)[0]?.exp;
-          removeItem(id, 1, { durIdx: idx });
-          for (const [slot, oldIdx] of Object.entries(equipIndices)) {
-            deps.state.run.equipIdx = deps.state.run.equipIdx || {};
-            deps.state.run.equipIdx[slot] = oldIdx > idx ? oldIdx - 1 : oldIdx;
-          }
-          items.push(rec);
-          if (warehouseState().used > warehouseCapacity())
-            throw Error('仓库装不下了。');
-        } else {
-          const index = items.findIndex((x) => x.id === id),
-            rec = items[index],
-            out =
-              rec.expiry !== undefined && rec.expiry <= (deps.state.run.tick || 0)
-                ? 'rot'
-                : id;
-          const lots = ITEMS[out].spoil
-            ? JSON.parse(JSON.stringify(foodLots(out)))
-            : null;
-          if (!addItem(out, 1, true)) throw Error('背包装不下了。');
-          if (rec.dur !== undefined) {
-            const n = invCount(out) - 1;
-            deps.state.run.toolDurs[out][n] = rec.dur;
-            deps.state.run.toolMaxDurs[out][n] = rec.maxDur;
-            durSync(out);
-          }
-          if (lots) {
-            lots.push({ qty: 1, exp: rec.expiry });
-            syncFood(
-              out,
-              lots.sort((a, b) => a.exp - b.exp)
-            );
-          }
-          rec.qty--;
-          if (!rec.qty) items.splice(index, 1);
-        }
-      }
-    });
+    const r = commitInventoryTransfer(next=>moveWarehouseItems(next,id,qty,toStore));
     if (r.ok) {
       r.moved = qty;
       log(`${toStore ? '存入仓库' : '取出'}：${ITEMS[id].name}×${qty}。`, 'good');
@@ -885,6 +895,32 @@ function discardItems(id, qty, fromWarehouse = false) {
     return r;
   }
 
+function storeMatchingMaterials() {
+    const status=warehouseAccessCheck(true);
+    if (!status.ok) return {...status,moved:0};
+    const stock=warehouseState().inv;
+    // 只给已有原料补货。优先填满不占新格子的堆叠，不改变自动存入偏好。
+    const ids=Object.keys(stock).filter(id=>{
+      const item=ITEMS[id];
+      return stock[id]>0 && item?.cat==='mat' && !item.alwaysFit && !item.tool &&
+        !item.ammo && !item.spoil && !item.packCapacity && DURA[id]===undefined && warehouseDepositCount(id)>0;
+    });
+    let moved=0;
+    if (!ids.some(id=>warehouseTransferMax(id,true)>0)) return {ok:false,moved,reason:'没有能放进现有仓位的同类材料。'};
+    const result=commitInventoryTransfer(next=>{
+      for (const partial of [true,false]) for (const id of ids) {
+        const per=stackSize(id), gap=per-(stock[id]%per);
+        const qty=Math.min(warehouseTransferMax(id,true),partial?(gap===per?0:gap):Infinity);
+        if (qty<=0)continue;
+        moveWarehouseItems(next,id,qty,true);
+        moved+=qty;
+      }
+    });
+    if (!result.ok) return {...result,moved:0};
+    change();
+    return {ok:true,moved,reason:'同类材料已入库 ×'+moved};
+  }
+
 function storeAllWarehouse() {
     if (
       !warehouseDepositAccess() ||
@@ -895,9 +931,12 @@ function storeAllWarehouse() {
     )
       return { ok: false, moved: 0, reason: '现在无法存入仓库。' };
     let moved = 0;
-    for (const id of Object.keys(deps.state.run.inv)) {
+    const stored = warehouseState().inv;
+    const ids = Object.keys(deps.state.run.inv).sort((a, b) => Number(!!stored[b]) - Number(!!stored[a]));
+    for (const id of ids) {
       const it = ITEMS[id];
       if (
+        ['deepCore', 'diveMask', 'goggles', 'lightWeak', 'lightStrong'].includes(id) ||
         ['currency', 'bp', 'food', 'drink', 'med'].includes(it.cat) ||
         it.alwaysFit
       )
@@ -910,7 +949,9 @@ function storeAllWarehouse() {
         it.cat === 'bp' || it.cat === 'currency' || it.alwaysFit
           ? invCount(id)
           : free * per + (current % per ? per - (current % per) : 0);
-      const qty = Math.min(warehouseDepositCount(id), room);
+      // 留在工具栏的实例已经计入随身数量。
+      const keep=['rod','net','trap','torch','lantern'].includes(id)?1:0;
+      const qty = Math.min(warehouseDepositCount(id), Math.max(0,invCount(id)-keep), room);
       if (!qty) continue;
       const r = transferWarehouse(id, qty, true);
       if (!r.ok)
@@ -925,8 +966,8 @@ function storeAllWarehouse() {
       ok: true,
       moved,
       reason: moved
-        ? '已存入' + moved + '份物品，食物、饮品、药品及正在使用的装备留在背包。'
-        : '没有可存物品或仓库已满（食物、饮品和药品保留）。'
+        ? '已存入' + moved + '份物品，随身补给和常用工具已保留。'
+        : '没有可归仓的物品，或仓库已满。'
     };
   }
 
@@ -1072,7 +1113,7 @@ function unequip(id, idx) {
     }
     log('这件没在装备。', 'warn');
   }
-    return Object.freeze({resetSwingTurn:()=>{_swingTurn=0;},invCount,hasItem,knowsBlueprint,learnBlueprint,notifyBagFull,foodLots,syncFood,foodFreshness,addItem,durList,durMaxOf,durSync,fixEquipIdx,removeItem,durOf,selectedTool,bestToolTier,autoToolsEnabled,setAutoTools,wearSelectedTool,autoToolkit,syncToolkit,equipTool,unequipTool,drainTool,weaponTurnSlot,meleeWeaponNow,drainWeapon,recordBroken,drainEquipSlot,drainById,keepsBroken,capUsed,capacity,settleStoredFood,warehouseSite,stackSize,warehouseAccess,warehouseDepositAccess,warehouseCapacity,storedCounts,storedSlots,warehouseState,equipBackpack,warehouseReservedIndices,warehouseDepositCount,warehouseAccessCheck,warehouseTransferMax,commitInventoryTransfer,transferWarehouse,cellarBuilt,cellarAccess,cellarState,cellarTransferMax,transferCellar,satchelEligible,satchelSelections,setSatchelSelections,toggleSatchelSelection,satchelStatus,satchelAvailable,discardItems,storeAllWarehouse,warehouseAutoEligible,warehouseAutoItems,setWarehouseAutoItems,autoStoreWarehouse,replacePending,hasTool,equipToSlot,equip,unequip});
+    return Object.freeze({resetSwingTurn:()=>{_swingTurn=0;},invCount,hasItem,knowsBlueprint,learnBlueprint,notifyBagFull,foodLots,syncFood,foodFreshness,addItem,durList,durMaxOf,durSync,fixEquipIdx,removeItem,durOf,selectedTool,bestToolTier,autoToolsEnabled,setAutoTools,wearSelectedTool,autoToolkit,syncToolkit,equipTool,unequipTool,drainTool,weaponTurnSlot,meleeWeaponNow,drainWeapon,recordBroken,drainEquipSlot,drainById,keepsBroken,capUsed,capacity,settleStoredFood,warehouseSite,stackSize,warehouseAccess,warehouseDepositAccess,warehouseCapacity,storedCounts,storedSlots,warehouseState,equipBackpack,warehouseReservedIndices,warehouseDepositCount,warehouseAccessCheck,warehouseTransferMax,commitInventoryTransfer,transferWarehouse,cellarBuilt,cellarAccess,cellarState,cellarTransferMax,transferCellar,satchelEligible,satchelSelections,setSatchelSelections,toggleSatchelSelection,satchelStatus,satchelAvailable,discardItems,storeAllWarehouse,storeMatchingMaterials,warehouseAutoEligible,warehouseAutoItems,setWarehouseAutoItems,autoStoreWarehouse,replacePending,hasTool,equipToSlot,equip,unequip});
   }
   return Object.freeze({create});
 })();

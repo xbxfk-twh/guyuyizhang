@@ -2,6 +2,7 @@
 const GamePanels = (() => {
   const defaults = Object.freeze({
     transferHelp: {freeze:true, dismiss:false},
+    storyScreen: {freeze:true, dismiss:false},
     bookFocus: {freeze:true, dismiss:false},
     cellar: {freeze:true, dismiss:false, work:true},
     cellarDeposit: {freeze:true, dismiss:false},
@@ -16,6 +17,8 @@ const GamePanels = (() => {
     buffInfo: {freeze:true, dismiss:false},
     warehouse: {freeze:true, dismiss:false, work:true},
     loot: {freeze:true, dismiss:false},
+    nightBook: {freeze:true, dismiss:true},
+    letter: {freeze:true, dismiss:true},
     nightmareInfusion: {freeze:true, dismiss:false},
     separator: {freeze:true, dismiss:false},
     inv: {freeze:true, dismiss:true, work:true},
@@ -31,6 +34,7 @@ const GamePanels = (() => {
     diary: {freeze:true, dismiss:true},
     mailbox: {freeze:true, dismiss:true},
     adshop: {freeze:true, dismiss:true},
+    shopExchange: {freeze:true, dismiss:true},
     guide: {freeze:true, dismiss:true},
     share: {freeze:true, dismiss:true},
     settings: {freeze:true, dismiss:true},

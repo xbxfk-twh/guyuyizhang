@@ -54,5 +54,25 @@ const StableDOM = (() => {
     function html(parent,markup,prepare){const template=document.createElement('template');template.innerHTML=markup;prepare?.(template.content);children(parent,template.content);}
     return Object.freeze({html,reconcile:children,text,style,dispose:clean});
   }
-  return Object.freeze({create});
+  // 固定原场景的交互对象，只为后加的浮层或角色寻找最近的足够大的留白。
+  function freeSlot(t,bounds,fixed,gap=5) {
+    const {minX,minY,maxX,maxY}=bounds;
+    if (maxX-minX<t.w+2*gap || maxY-minY<t.h+2*gap) return null;
+    const xs=[t.x,minX+gap,maxX-t.w-gap],ys=[t.y,minY+gap,maxY-t.h-gap];
+    for (const n of fixed) {
+      xs.push(n.x-t.w-gap,n.x+n.w+gap);
+      ys.push(n.y-t.h-gap,n.y+n.h+gap);
+    }
+    let best=null,distance=Infinity;
+    const clamp=(n,min,max)=>Math.max(min,Math.min(n,max));
+    for (const col of xs) for (const row of ys) {
+      const x=clamp(col,minX+gap,maxX-t.w-gap), y=clamp(row,minY+gap,maxY-t.h-gap);
+      const d=(x-t.x)**2+3*(y-t.y)**2;
+      if (d>=distance || fixed.some(n=>x<n.x+n.w+gap-.01 && x+t.w+gap>n.x+.01 &&
+          y<n.y+n.h+gap-.01 && y+t.h+gap>n.y+.01)) continue;
+      best={x,y,w:t.w,h:t.h}; distance=d;
+    }
+    return best;
+  }
+  return Object.freeze({create,freeSlot});
 })();

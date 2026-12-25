@@ -16,6 +16,23 @@ function fresh(){const store={},control={fail:false,calls:[],mode:'ok',claimed:n
 const code='GY-'+'A'.repeat(32);let pass=0,fail=0;
 async function check(name,f){try{await f();pass++;console.log('OK '+name);}catch(e){fail++;console.error(name,e.stack);}}
 (async()=>{
+ await check('采纳奖励只发30星之点。重试、重载、重复领取都不多发',async()=>{
+  const {G:g,control:c}=fresh(), soul=g.metaState().soul, stars=g.adCoinBalance();
+  c.gift={soul:0,adCoins:30};c.mode='saveFail';
+  assert.equal((await g.redeemCode(code)).ok,false);
+  assert.equal(g.mailboxCount(),0);assert.equal(g.adCoinBalance(),stars);
+  c.mode='ok';
+  const result=await g.redeemCode(code);
+  assert.equal(result.ok,true);assert.equal(result.msg,'30 星之点已送到邮箱。');
+  assert.equal(c.calls[0].owner,c.calls[1].owner);assert.equal(g.mailboxCount(),1);
+  const gift=g.mailboxList()[0];
+  assert.ok(gift.fromCode);assert.ok(!JSON.stringify(gift).includes(code));
+  assert.equal(gift.soul,0);assert.equal(gift.adCoins,30);
+  assert.equal(g.adCoinBalance(),stars);assert.equal(g.claimMailbox(gift.i).msg,'领到了 30 星之点');
+  assert.equal(g.claimMailbox(gift.i).ok,false);
+  g.save();g.load();assert.equal(g.adCoinBalance(),stars+30);assert.equal(g.metaState().soul,soul);
+  assert.equal((await g.redeemCode(code)).ok,false);assert.equal(c.calls.length,2);assert.equal(g.mailboxCount(),0);
+ });
  await check('完整兑换进邮箱、领取双币、重载不重复',async()=>{const{G:g,control:c}=fresh(),soul=g.metaState().soul;assert.ok((await g.redeemCode(code.toLowerCase())).ok);assert.equal(c.calls.length,1);assert.deepEqual(c.calls[0].capabilities,['item-mail-v1']);assert.equal(g.mailboxList()[0].soul,300);assert.ok(g.claimMailbox(0).ok);assert.equal(g.metaState().soul,soul+300);assert.equal(g.adCoinBalance(),30);g.save();g.load();assert.equal((await g.redeemCode(code)).ok,false);assert.equal(c.calls.length,1);});
  await check('领取资格先落盘，失败不请求服务器',async()=>{const{G:g,control:c}=fresh();c.fail=true;assert.equal((await g.redeemCode(code)).ok,false);assert.equal(c.calls.length,0);assert.ok((await g.redeemCode(code)).ok);});
  await check('服务器已消耗但本地写盘失败，可用同资格恢复同邮件',async()=>{const{G:g,control:c}=fresh();c.mode='saveFail';assert.equal((await g.redeemCode(code)).ok,false);const owner=c.calls[0].owner;assert.equal(g.mailboxCount(),0);c.mode='ok';assert.ok((await g.redeemCode(code)).ok);assert.equal(c.calls[1].owner,owner);assert.equal(g.mailboxCount(),1);});

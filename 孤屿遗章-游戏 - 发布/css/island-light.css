@@ -1,0 +1,329 @@
+/* 屋檐与窗格只映营地现有的灯火。 */
+#camp-buildings .home-lit {
+  position:absolute; inset:0; width:100%; height:100%; pointer-events:none; fill:#ffe3a1;
+  opacity:var(--house-lamp,0); filter:drop-shadow(0 0 3px #ffb342) drop-shadow(0 0 7px #ffac41);
+  transition:opacity 1.2s;
+}
+#camp-buildings [data-building="build/tent"] .home-lit { opacity:calc(var(--house-lamp,0) * .36); }
+#camp-buildings [data-building="build/house"] .home-lit { opacity:calc(var(--house-lamp,0) * .68); }
+#camp-buildings :is([data-building="build/fire"],[data-building="build/fireplace"]) .build-sprite.muted {
+  filter:grayscale(calc(1 - var(--embers,0))) brightness(calc(.88 + var(--embers,0) * .17)) contrast(1.08);
+  transition:filter 1.2s;
+}
+/* 光层只覆盖风景与建筑，不压暗交互字和导航。 */
+/* 建筑底板不拦截手势。可点的田块自带命中框，分区切换始终在装饰层上方。 */
+#camp-buildings { z-index:1; pointer-events:none; }
+#zones { z-index:4; }
+#camp-buildings .farm-beds { left:calc(7.6% + var(--plot-inset,0px)); }
+#camp-buildings .farm-yard { transform:translateX(calc(-1 * var(--plot-inset,0px))); }
+/* 积雪留在田埂边，苗尖一层薄霜。仍能看清作物和收成标记。 */
+#camp-buildings[data-season="冬"] .farm-bed::before {
+  filter:saturate(.48) brightness(1.18) contrast(.81) drop-shadow(0 -3px 1px #eef6ffdb) drop-shadow(0 2px 3px #2339577d);
+}
+#camp-buildings[data-season="冬"] .farm-leaves {
+  filter:saturate(.62) brightness(1.12) drop-shadow(0 -2px 1px #f0faffc9) drop-shadow(0 2px 2px #293c4157);
+}
+#camp-buildings[data-season="冬"] .farm-leaves i::before {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(#e8f4ffbf,transparent 74%);
+  -webkit-mask:var(--sprouts) var(--col) var(--row) / 300% 300% no-repeat;
+  mask:var(--sprouts) var(--col) var(--row) / 300% 300% no-repeat;
+}
+#camp-buildings[data-season="冬"] .farm-yard { filter:saturate(.72); }
+#map-buildings .build-plate { filter:brightness(var(--map-dim,1)); transition:filter 1.2s; }
+#island-air {
+  position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none; contain:paint;
+  --furniture-width:min(100%,calc(105% - var(--nav-right) - var(--dial)));
+}
+.meadow-life { position:absolute; inset:0; pointer-events:none; }
+.meadow-life img {
+  position:absolute; height:auto; transform:translate(-50%,-97%); max-width:none;
+  filter:drop-shadow(1px 2px 1px #231a154d);
+}
+.meadow-life .meadow-horse { width:8.8%; left:87.4%; top:35.6%; }
+.meadow-life .meadow-snare { width:11.7%; left:34%; top:86%; }
+.meadow-life .meadow-snare + .meadow-snare { width:8.3%; left:24%; top:76%; }
+#island-air::before {
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse 75% 61% at 48% 19%,#ffbe65a6, #ffa75c4a 48%, transparent);
+  opacity:var(--twilight,0); transition:opacity 1.2s;
+}
+#island-air[data-tone="color"] .air-shade { background:#0d1c3a; }
+#island-air[data-sky="open"] .air-shade { background:linear-gradient(#041129 0%,#17253f 51%,#09111e 100%); }
+#island-air[data-sky="open"]::after {
+  content:""; position:absolute; inset:0; opacity:calc(var(--night) * .72);
+  background:linear-gradient(180deg,rgba(8,17,46,.79),rgba(27,47,78,.3) 37%,transparent 63%); transition:opacity 1.2s;
+}
+#island-air[data-sky="open"][data-tone="ink"]::after { background:linear-gradient(180deg,#121926a8,transparent 54%); }
+#island-air[data-season="冬"] .air-drift::after {
+  content:"";position:absolute;inset:0;opacity:var(--rime,0);
+  background:linear-gradient(0deg,#ecf6ff,transparent 32%),radial-gradient(ellipse at center, transparent 60%,#cde3ef);
+}
+#island-air .air-shade, .air-lights, .air-drift {
+  position:absolute; inset:0; transition:opacity 1.2s;
+}
+.air-shade { background:#111729; opacity:var(--shade); }
+#island-air[data-tone="ink"] .air-shade { background:#0d1118; }
+.air-lights { opacity:var(--night); }
+.air-glow {
+  position:absolute; transform:translate(-50%,-50%); border-radius:50%;
+  background:radial-gradient(ellipse, rgba(255,192,98,.14),rgba(245,161,68,.17) 39%,transparent 70%);
+}
+.air-glow.pane {
+  background:radial-gradient(ellipse,rgba(255,214,121,.42),rgba(240,156,57,.2) 36%,transparent 69%);
+  mix-blend-mode:screen;
+}
+.mast-lamp {
+  width:clamp(19px,5vh,41px);height:auto;overflow:visible;pointer-events:none;
+  transform-origin:50% 6%;filter:drop-shadow(0 0 3px #fff0ac) drop-shadow(0 0 6px #f5a033);
+}
+body:not(.skin-seasons) .mast-lamp { filter:grayscale(1) drop-shadow(0 0 5px #ffffed); }
+@media (prefers-reduced-motion:no-preference) {
+  .mast-lamp { animation:mast-signal 5.6s ease-in-out infinite; }
+  body.modal-open .mast-lamp { animation-play-state:paused; }
+}
+@keyframes mast-signal {
+  0%,44%,100% { transform:rotate(-3deg); }
+  10%,30% { transform:rotate(14deg); }
+  20% { transform:rotate(-14deg); }
+}
+.air-glow:is(.fire,.stove,.hearth)::after {
+  content:""; position:absolute; inset:0; border-radius:50%;
+  background:radial-gradient(ellipse, rgba(255,238,166,.13),rgba(255,167,60,.22) 25%,rgba(235,137,36,.13) 45%,transparent 70%);
+  animation:air-ember 3.7s ease-in-out infinite;
+}
+@keyframes air-ember {
+  0%,100% { transform:scale(.92);opacity:.69; }
+  17%,47% { transform:scale(1.04);opacity:.92; }
+  30% { transform:scale(.96);opacity:.79; }
+  62% { transform:scale(.89);opacity:.62; }
+  86% { transform:scale(1.06);opacity:.96; }
+}
+.air-glow.fire b {
+  position:absolute; top:46%; left:49%; width:2px; height:3px; border-radius:50%;
+  background:#fff5bf; box-shadow:0 0 4px 1px #ffac4d; opacity:0;
+  animation:air-spark 2.75s ease-out infinite;
+}
+.air-glow.fire b:nth-child(2) { animation-delay:-1.53s;left:51%; }
+.air-glow.fire b:nth-child(3) { animation-delay:-.38s;animation-duration:3.7s;left:46%; }
+.air-glow.fire b:nth-child(4) { animation-delay:-2.2s;animation-duration:3.4s;left:53%; }
+@keyframes air-spark {
+  0% { transform:translate(0,0);opacity:0; }
+  16% { opacity:.96; }
+  50% { transform:translate(4px,-2vw);opacity:.46; }
+  87%,100% { transform:translate(-.6vw,-4vw);opacity:0; }
+}
+.room-stage #hotspots .room-sprite { filter:brightness(var(--furniture-dim,1)); transition:filter 1.2s; }
+.room-stage #hotspots .room-sprite:is([data-furniture="stove"],[data-furniture^="fr"],:hover,:focus-visible) { filter:none; }
+.air-drift i,.season-trace i { position:absolute; display:block; }
+.air-glint {
+  width:var(--spark); height:var(--spark); color:#ecff9a; border-radius:50%;
+  background:#fffddd; box-shadow:0 0 4px 1px currentColor, 0 0 12px 4px #caff507a;
+  animation:air-flight var(--period) ease-in-out var(--phase) infinite, air-breathe var(--pulse) ease-in-out var(--phase) infinite;
+}
+.air-glint::before {
+  content:""; position:absolute; inset:-9px;
+  background:radial-gradient(ellipse,currentColor,transparent 70%); opacity:.26;
+}
+.air-glint:nth-child(3n) { color:#ccf5b3; }
+.air-glint:nth-child(even) { animation-direction:reverse,alternate; }
+.air-glint:nth-child(4n+1) { box-shadow:0 0 5px 1px #ffe79a,0 0 14px 5px #ffee7270; }
+@keyframes air-flight {
+  0%,100% { transform:translate(-1vw,1.2vh); }
+  26% { transform:translate(var(--sway),-3vh); }
+  53% { transform:translate(.1vw,-5.6vh); }
+  82% { transform:translate(calc(var(--sway) * -.56),-.5vh); }
+}
+@keyframes air-breathe { 0%,100% { opacity:.12; } 25% { opacity:.63; } 40% { opacity:1; } 62% { opacity:.86; } 76% { opacity:.25; } }
+.air-petal, .air-maple,.trace-autumn i {
+  width:clamp(4px,.58vw,10px); height:clamp(3px,.37vw,6px);
+  border-radius:85% 15% 72% 28%; background:#fffcf2; box-shadow:0 1px 2px #58483840;
+}
+.air-maple,.trace-autumn i {
+  width:clamp(8px,1vw,16px); height:clamp(9px,1.1vw,18px);
+  background:#a74813; clip-path:polygon(50% 0,63% 23%,81% 10%,76% 38%,100% 29%,82% 55%,97% 63%,59% 73%,54% 100%,48% 100%,45% 73%,6% 65%,20% 54%,1% 31%,25% 38%,24% 11%,40% 26%);
+}
+.air-maple:nth-child(even) { background:#e6aa47; }
+#island-air[data-tone="ink"] :is(.air-maple,.trace-autumn i) { background:#e2d6bd; }
+.air-petal,.air-maple { opacity:0; animation:air-fall var(--period) ease-in-out var(--phase) infinite; }
+@keyframes air-fall {
+  0% { transform:translate(-3vw,-7vh) rotate(0);opacity:0; }
+  15% { opacity:.96; }
+  40% { transform:translate(var(--sway),11vh) rotate(148deg) scaleX(.6); }
+  63% { opacity:.8; }
+  83%,100% { transform:translate(-2vw,30vh) rotate(260deg);opacity:0; }
+}
+/* 只有发现本身能点击。保持命中框稳定，闪光、字幕和余波都穿透。 */
+#hotspots button.season-find {
+  position:absolute; transform:translate(-50%,-50%); width:clamp(44px,4.4vw,76px); height:auto;
+  aspect-ratio:1; padding:0; border:0; background:none; box-shadow:none; pointer-events:auto;
+  cursor:pointer; color:#fff8d5; appearance:none; touch-action:manipulation;
+}
+.season-find svg,.season-trace svg {
+  position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none;
+  filter:drop-shadow(0 1px 2px #17120ad9) drop-shadow(0 0 3px #fff7d8a1);
+}
+#hotspots .season-find:focus-visible { outline:2px solid #fffbdc; outline-offset:3px; border-radius:45%; }
+#hotspots .season-find:is(:hover,:focus-visible) svg { transform:scale(1.1); }
+.season-find::after {
+  content:""; position:absolute; right:4%; top:4%; width:25%; height:25%;
+  background:#fffde7; clip-path:polygon(50% 0,60% 38%,100% 50%,60% 62%,50% 100%,40% 62%,0 50%,40% 38%);
+  animation:season-star 2.8s ease-in-out infinite;
+}
+.season-find::before {
+  content:""; position:absolute; inset:0; border-radius:50%;
+  background:radial-gradient(ellipse,#fff6cb8f 0, #fff6cb40 41%, transparent 71%);
+  animation:air-breathe 3.9s ease-in-out infinite;
+}
+.season-find[data-season="winter"] svg { filter:drop-shadow(0 0 1px #fffaef); }
+.season-find[data-season="summer"]::before { background:radial-gradient(ellipse,#f6ff77d6 0,#cbff5780 30%,transparent 70%); }
+.season-find[data-season="summer"] svg { filter:drop-shadow(0 0 4px #defa80); }
+@keyframes season-star {
+  0%,90%,100% { transform:scale(.38) rotate(-36deg);opacity:.25; }
+  28% { transform:scale(1.2) rotate(4deg);opacity:1; }
+  53% { transform:scale(.75) rotate(12deg);opacity:.72; }
+}
+.season-trace {
+  position:absolute; width:clamp(44px,4.4vw,76px); aspect-ratio:1;
+  transform:translate(-50%,-50%); pointer-events:none;
+}
+.season-trace i { top:50%;left:50%;opacity:0; }
+.trace-spring svg { animation:season-boat 4.6s ease-in-out both; }
+@keyframes season-boat {
+  0% { transform:translate(0,0); }
+  12% { transform:translate(-1.2vw,.6vh) rotate(-8deg); }
+  24% { transform:translate(-.7vw,1.7vh) rotate(-4deg); }
+  37% { transform:translate(.6vw,1vh) rotate(9deg); }
+  47% { transform:translate(.2vw,0) rotate(3deg); }
+  55% { transform:translate(2.9vw,3vh) rotate(5deg) scale(.9);opacity:.97; }
+  100% { transform:translate(9vw,-6vh) rotate(-8deg) scale(.4);opacity:0; }
+}
+.trace-spring i {
+  width:90%; height:20%; border-radius:50%; border:1px solid #fffdde;
+  top:67%;animation:season-wave 2.4s ease-out;
+}
+.trace-spring i+i { animation-delay:.48s; }
+@keyframes season-wave {
+  0% { transform:translate(-50%,-50%) scale(.3);opacity:1; }
+  100% { transform:translate(-50%,-50%) scale(3);opacity:0; }
+}
+.trace-summer i {
+  border-radius:50%;width:3px;height:3px;background:#ffffd8;box-shadow:0 0 6px 2px #e7ff8b,0 0 12px 4px #e9f95799;
+  animation:season-flight 3.8s ease-out var(--delay) both;
+}
+@keyframes season-flight {
+  0% { transform:translate(0,0);opacity:0; }
+  10% { opacity:1; }
+  43% { transform:translate(calc(var(--dx)*.58),calc(var(--dy)*.33));opacity:.52; }
+  65% { opacity:1; }
+  100% { transform:translate(var(--dx),var(--dy));opacity:0; }
+}
+/* 松鼠从树桩右侧上来，尾巴避开左上方的割脂牌。 */
+.season-find[data-season="autumn"] svg { scale:-1 1; }
+.trace-autumn { transform:translate(-50%,-50%) scaleX(-1); }
+.season-trace :is(.snow-bird,.nut-thief) {
+  position:absolute; pointer-events:none; aspect-ratio:1;
+  filter:drop-shadow(0 1px 1px #17140e8c);
+}
+.season-trace :is(.nut-thief,.snow-bird) b {
+  display:block; width:100%; height:100%; background:url('../assets/img/seasons/wildlife.webp') no-repeat;
+  background-size:400% 200%;
+}
+body:not(.skin-seasons) :is(.season-find,.season-picture span,.trace-spring) svg image,
+#island-air[data-tone="ink"] :is(.nut-thief,.snow-bird) {
+  filter:grayscale(1) drop-shadow(0 0 1px #fffef1) drop-shadow(0 2px 2px #17140ea8);
+}
+.trace-autumn .nut-thief {
+  width:181%; top:-86%; left:-41%; transform-origin:50% 88%; animation:season-thief 3.5s ease-in-out both;
+}
+.trace-autumn .nut-thief b { animation:season-chew 3.5s steps(1,end) both; }
+@keyframes season-chew {
+  0%,79% {background-position:0 0}
+  24%,37%,52%,71% {background-position:33.3333% 0}
+  30%,44%,56% {background-position:66.6667% 0}
+  61% {background-position:100% 0}
+}
+@keyframes season-thief {
+  0%,3% {transform:translate(-67%,26%) scale(.85);opacity:0}
+  12% {transform:translate(-20%,-12%) rotate(-7deg);opacity:1}
+  21%,78% {transform:none;opacity:1}
+  83% {transform:translate(1%,2%)}
+  91% {transform:translate(38%,-29%) rotate(-7deg);opacity:1}
+  100% {transform:translate(85%,8%) scale(.88) rotate(8deg);opacity:0}
+}
+.trace-autumn i,.trace-winter i { animation:season-scatter 2s ease-out .86s both;--scatter:-4vw; }
+.season-trace i:nth-of-type(2) { --scatter:2vw; animation-duration:1.5s; }
+.season-trace i:nth-of-type(3) { --scatter:6vw; animation-duration:2.2s; }
+@keyframes season-scatter {
+  0% { opacity:0; }
+  26% { opacity:1;transform:translate(calc(var(--scatter)*.5),-4vh) rotate(110deg); }
+  100% { opacity:0;transform:translate(var(--scatter),5vh) rotate(280deg); }
+}
+.trace-winter .snow-bird {
+  left:-41%;top:-65%;width:182%; animation:season-bird 3s linear both;
+}
+.trace-winter .snow-bird b { background-position:0 100%; animation:season-wing .32s .39s steps(1,end) infinite; }
+@keyframes season-wing {
+  0% { background-position:33.3333% 100%; }
+  23%,79% { background-position:100% 100%; }
+  47% { background-position:66.6667% 100%; }
+}
+.trace-winter i {
+  width:4px; height:4px; background:white; border-radius:50%; animation-delay:.24s;
+  box-shadow:7px -3px 1px #f8faff,12px 3px 1px #efeff7,-2px 8px 1px #fafaffe6;
+}
+@keyframes season-bird {
+  0% { transform:translate(-2vw,1vh) scale(.5);opacity:0; }
+  7% { transform:translate(0,0) scale(.74);opacity:1; }
+  13% { transform:translate(0,0) scale(.74); }
+  17% { transform:translate(2vw,-4vh) scale(.9) rotate(-12deg); }
+  26% { transform:translate(9vw,-1vh) scale(1) rotate(7deg); }
+  33% { transform:translate(13vw,-2.2vh) rotate(-10deg); }
+  48% { transform:translate(22vw,-16vh) rotate(-24deg); }
+  54% { transform:translate(26vw,-22vh) scale(.9) rotate(-6deg); }
+  67% { transform:translate(34vw,-27vh) scale(.8) rotate(4deg); }
+  77% { transform:translate(40vw,-29vh) scale(.68) rotate(-16deg);opacity:1; }
+  95% { transform:translate(51vw,-40vh) scale(.34) rotate(-12deg); opacity:.57; }
+  100% { transform:translate(54vw,-43vh) scale(.27) rotate(-5deg);opacity:0; }
+}
+#scene-wrap .season-caption {
+  position:absolute; z-index:14; pointer-events:none; left:50%; bottom:6%;
+  width:max-content; max-width:min(72%,38em); margin:0; padding:.55em 1.4em;
+  background:linear-gradient(90deg,transparent,#10120fec 9%,#10120fec 91%,transparent);
+  color:#fff8e6; text-shadow:0 1px 3px black; line-height:1.6; font-size:clamp(13px,1.2vw,20px);
+  text-align:center; text-wrap:balance; transform:translateX(-50%);
+  animation:season-line 6.3s ease both;
+}
+@keyframes season-line { 0%,8%,100% {opacity:0} 19%,86% {opacity:1} }
+.season-album { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap:.9em; padding:.6em; }
+.season-album figure { margin:0; border:1px solid currentColor; border-color:color-mix(in srgb,currentColor 23%,transparent); }
+.season-picture { position:relative; overflow:hidden; --tone:saturate(1); }
+.season-album.ink .season-picture { --tone:grayscale(1); }
+.season-picture img { display:block; width:100%; aspect-ratio:2.6; object-fit:cover; object-position:50% 69%; filter:var(--tone); }
+.season-picture.summer img { filter:var(--tone) brightness(.49) saturate(.74); }
+.season-picture span { position:absolute; left:55%; top:61%; width:13%; transform:translate(-50%,-50%); line-height:0; }
+.season-picture span svg { width:100%; filter:drop-shadow(0 1px 2px #231c14c9); }
+.season-picture.summer span { left:66%; top:65%; filter:drop-shadow(0 0 6px #f1ff63); }
+.season-picture.autumn img { object-position:50% 83%; }
+.season-picture.autumn span { left:32%; top:57%; }
+.season-picture.winter span { left:24%; top:65%; }
+.season-picture.winter span svg { filter:drop-shadow(0 1px 1px #fff9e7); }
+.season-album .season-picture button[data-memento] {
+  display:grid; place-items:center; min-width:0; min-height:0; width:44px; height:44px;
+  position:absolute; bottom:0; right:0; padding:0; border:0; box-shadow:none; color:#fff9e7;
+  background:radial-gradient(circle,#141309c9 0 52%,transparent 55%); cursor:pointer;
+}
+.season-picture button[data-memento]:is(:hover,:focus-visible) { color:#ffdb91; }
+.season-picture button[data-memento]:active svg { transform:scale(.89); }
+.season-album figcaption { background:#fffbef82; padding:.55em .8em; line-height:1.55; }
+.season-album small { margin-left:.8em; opacity:.82; }
+.season-album figcaption p { margin:.2em 0 0; }
+.album-end { text-align:center; }
+body.modal-open #island-air :is(i,b,.nut-thief,.snow-bird,.season-trace svg),body.modal-open #island-air .air-glow::after { animation-play-state:paused; }
+@media (prefers-reduced-motion: reduce) {
+  #island-air :is(.air-drift i,.air-glow b),#island-air .air-glow::after,
+  .season-find::before,.season-find::after,#scene-wrap .season-caption { animation:none; }
+  #island-air::before,#island-air[data-sky]::after,.air-lights,#island-air .air-shade,.air-drift,.room-stage #hotspots .room-sprite { transition:none; }
+  .air-drift .air-glint { opacity:.72; }
+  .season-trace { display:none; }
+}

@@ -1,5 +1,5 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
-const Platform=new Function(fs.readFileSync('孤屿遗章-游戏 - 发布/js/storage/platform.js','utf8')+';return PlatformSaveStore;')();
+const Platform=new Function(fs.readFileSync('孤屿遗章-游戏 - 发布/js/storage/codec.js','utf8')+fs.readFileSync('孤屿遗章-游戏 - 发布/js/storage/platform.js','utf8')+';return PlatformSaveStore;')();
 const valid=r=>!!r&&r.day>0&&!!r.stats;
 function fixture(seed={},options={}){
  const data=new Map(Object.entries(seed)),files=new Map(),calls={uploads:0},storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
@@ -7,11 +7,18 @@ function fixture(seed={},options={}){
  const fsm={readFile(o){options.diskError?o.fail({errMsg:'device unavailable'}):files.has(o.filePath)?o.success({data:files.get(o.filePath)}):o.fail({errno:400101,errMsg:'no such file'});},writeFile(o){files.set(o.filePath,o.data);o.success({});}};
  const host={env:{USER_DATA_PATH:'tapfile://usr'},getFileSystemManager:()=>fsm,getCloudSaveManager:()=>cloud};
  if(options.managerThrows)host.getCloudSaveManager=()=>{throw Error('not initialized');};
- const bridge=Platform.create({storage,getHost:()=>options.noHost?null:host,platformHint:!!options.noHost,timeout:10,timer:(f,n)=>{const t=setTimeout(f,Math.min(n,2));t.unref();return t;},fallback:{load:async()=>{throw Error('login unavailable');}}});
- return {data,storage,files,calls,bridge};
+ const bridge=Platform.create({storage,getHost:()=>options.noHost?null:host,platformHint:!!options.noHost||!!options.tap,timeout:10,timer:(f,n)=>{const t=setTimeout(f,Math.min(n,2));t.unref();return t;},fallback:{load:async()=>{throw Error('login unavailable');}}});
+ return {data,storage,files,calls,bridge,cloud};
 }
 let pass=0;const check=async(n,f)=>{await f();console.log('OK '+n);pass++;};
 (async()=>{
+await check('宿主稍后才登录成功时重试一次，仍由云端正常读取',async()=>{
+ const f=fixture({}, {tap:true}),hold=setInterval(()=>{},20);let count=0;
+ f.cloud.getArchiveList=o=>++count===1?o.fail({errMsg:'login unavailable'}):o.success({saves:[{uuid:'g',fileId:'i',name:'guyuyizhang_main'}]});
+ f.cloud.getArchiveData=o=>o.success({filePath:'remote'});
+ f.files.set('remote',JSON.stringify({save:{day:44,stats:{hp:88}},meta:{soul:3}}));
+ try{await f.bridge.initialize(valid);assert.equal(count,2);assert.equal(JSON.parse(f.data.get('guyuyizhang_save')).day,44);assert.equal(f.calls.uploads,0);assert.ok(!f.data.has('guyuyizhang_local_mode'));}finally{clearInterval(hold);}
+});
 await check('首次启动云登录不可用，可明确选择本机游玩且不自动上传空档',async()=>{const f=fixture();await assert.rejects(f.bridge.initialize(valid));assert.equal(f.bridge.ready(),false);assert.ok(f.bridge.canContinueLocally());assert.equal(f.data.size,0);f.bridge.continueLocally();f.bridge.storage.setItem('guyuyizhang_meta',JSON.stringify({soul:0,slots:[null,null,null]}));f.bridge.storage.setItem('guyuyizhang_save',JSON.stringify({day:1,stats:{hp:100}}));f.bridge.schedule();assert.ok((await f.bridge.flush()).ok);await new Promise(r=>setTimeout(r,10));assert.equal(f.calls.uploads,0);assert.match(f.bridge.status().msg,/仅保存在本机/);assert.ok(f.files.size);});
 await check('Tap注入未就绪仍可选择本机模式；不伪造云同步成功',async()=>{const f=fixture({}, {noHost:true});const hold=setInterval(()=>{},20);try{await assert.rejects(f.bridge.initialize(valid));assert.ok(f.bridge.canContinueLocally());f.bridge.continueLocally();assert.ok(f.bridge.ready());assert.equal(f.bridge.status().supported,false);}finally{clearInterval(hold);}});
 await check('管理器抛错不让首装永久卡死',async()=>{const f=fixture({}, {managerThrows:true});await assert.rejects(f.bridge.initialize(valid));assert.ok(f.bridge.canContinueLocally());f.bridge.continueLocally();assert.ok(f.bridge.ready());});

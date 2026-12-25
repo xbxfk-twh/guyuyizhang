@@ -3,6 +3,7 @@
    ============================================================ */
 const UI = (() => {
   const startupView=StartupView.create({
+    roomBlocked:()=>roomViewControls.blocked(),
     get view(){return view;}, set view(value){view=value;},
     get roomView(){return roomView;}, set roomView(value){roomView=value;},
     get modal(){return modal;},
@@ -15,10 +16,6 @@ const UI = (() => {
     get applySkin(){return applySkin;},
     get applyLogMode(){return applyLogMode;},
     get render(){return render;},
-    get noteBootStart(){return noteBootStart;},
-    get noteBootOk(){return noteBootOk;},
-    get inGameCrashes(){return inGameCrashes;},
-    get animSpeed(){return animSpeed;}, set animSpeed(value){animSpeed=value;},
     get restHours(){return restHours;}, set restHours(value){restHours=value;},
     get uiBusy(){return uiBusy;},
     get withAnimation(){return withAnimation;},
@@ -29,17 +26,16 @@ const UI = (() => {
     get mailTab(){return mailTab;}, set mailTab(value){mailTab=value;},
     get showModal(){return showModal;},
     get closeModal(){return closeModal;},
+    get backModal(){return backModal;},
     get tutAfterBag(){return tutAfterBag;},
     get showEnding(){return showEnding;},
     get rememberIdentity(){return rememberIdentity;},
     get showTitle(){return showTitle;},
-    get COMIC(){return COMIC;},
-    get freshRun(){return freshRun;}, set freshRun(value){freshRun=value;},
-    get showComicIntro(){return showComicIntro;}
+    get freshRun(){return freshRun;}, set freshRun(value){freshRun=value;}
   });
   const titleView=TitleView.create({
+    roomSession:CoopSession,
     get $(){return $;},
-    get el(){return el;},
     get S(){return S;},
     get dom(){return dom;},
     get centerToast(){return centerToast;},
@@ -52,7 +48,6 @@ const UI = (() => {
     get showModal(){return showModal;},
     get lastIdentity(){return lastIdentity;}, set lastIdentity(value){lastIdentity=value;},
     get lastDifficulty(){return lastDifficulty;}, set lastDifficulty(value){lastDifficulty=value;},
-    get COMIC(){return COMIC;},
     get freshRun(){return freshRun;}, set freshRun(value){freshRun=value;},
     get begin(){return begin;}
   });
@@ -80,14 +75,36 @@ const UI = (() => {
     get lotteryTimer(){return lotteryTimer;}, set lotteryTimer(value){lotteryTimer=value;}
   });
   const collectionView=CollectionView.create({
+    showModal,addLog,skinOn,
+    get itemIcon(){return itemIcon;},
     get S(){return S;},
     get esc(){return esc;},
-    get colTab(){return colTab;}
+    get colTab(){return colTab;}, set colTab(value){colTab=value;}
   });
+  function openRecipe(goal){
+      if (uiBusy || traveling || S()?.combat || modal || !goal) return;
+      craftTab=['none','work1','furn1','tailor','med','furniture','fire','pearlWork','sourceForge','refugeWork']
+        .find(id=>stationFamily(id).includes(goal.station))||'none';
+      craftGroup='all';
+      showModal('craft');
+      const pin=[...document.querySelectorAll('#modal [data-pin-recipe]')].find(n=>n.dataset.pinRecipe===goal.id);
+      if(pin){
+        const row=pin.closest('.recipe');
+        row?.classList.add('recipe-found');
+        (row||pin).scrollIntoView({block:'center',behavior:'instant'});
+        pin.focus({preventScroll:true});
+      }
+    }
   const tutorialView=TutorialView.create({
-
+     openRecipe,
+     get objectiveVisible(){return showObjective && S()?.scene==='camp';},
+    get bottomNav(){return startupView.bottomNav;}
   });
   const dialogsView=DialogView.create({
+    dismissFlights:()=>actionAnimationView.dismissFlights(),
+    endings:endingsShareView,
+    floatingNotice,
+    get trading(){return tradingView;},
     get craftTab(){return craftTab;}, set craftTab(value){craftTab=value;},
     get craftGroup(){return craftGroup;}, set craftGroup(value){craftGroup=value;},
     get itemIcon(){return itemIcon;},
@@ -107,35 +124,19 @@ const UI = (() => {
     get centerToast(){return centerToast;},
     get maybeBatchTip(){return maybeBatchTip;},
     get addLog(){return addLog;},
-    get SKINS(){return SKINS;},
     get skinOn(){return skinOn;},
-    get enableSkin(){return enableSkin;},
-    get clearSkins(){return clearSkins;},
-    get skinName(){return skinName;},
-    get setLogMode(){return setLogMode;},
-    get sceneScroll(){return sceneScroll;}, set sceneScroll(value){sceneScroll=value;},
-    get setShowObjective(){return setShowObjective;},
-    get setLogSize(){return setLogSize;},
     get render(){return render;},
     get withAnimation(){return withAnimation;},
-    get mapPanY(){return mapPanY;}, set mapPanY(value){mapPanY=value;},
-    get scenePanY(){return scenePanY;}, set scenePanY(value){scenePanY=value;},
-    get fitStage(){return fitStage;},
     get ATL_SHOP(){return ATL_SHOP;},
     get ATL_BUY(){return ATL_BUY;},
     get repairModal(){return repairModal;},
-    get atlTradeModal(){return atlTradeModal;},
-    get fishmanModal(){return fishmanModal;},
     get renderRuneModal(){return renderRuneModal;},
     get bindRune(){return bindRune;},
-    get sleepModal(){return sleepModal;},
     get renderHeirloom(){return renderHeirloom;},
     get devpwModal(){return devpwModal;},
     get rescueModal(){return rescueModal;},
     get renderBackup(){return renderBackup;},
     get comHelpModal(){return comHelpModal;},
-    get skillModal(){return skillModal;},
-    get skillTreeModal(){return skillTreeModal;},
     get shopBuyList(){return shopBuyList;},
     get shopSellList(){return shopSellList;},
     get batchnModal(){return batchnModal;},
@@ -155,47 +156,30 @@ const UI = (() => {
     get bindCellarControls(){return bindCellarControls;},
     get itemDetail(){return itemDetail;},
     get laoTab(){return laoTab;}, set laoTab(value){laoTab=value;},
-    get laochaoModal(){return laochaoModal;},
     get activeMerchant(){return activeMerchant;}, set activeMerchant(value){activeMerchant=value;},
     get merchantLine(){return merchantLine;}, set merchantLine(value){merchantLine=value;},
     get merchantTrades(){return merchantTrades;}, set merchantTrades(value){merchantTrades=value;},
     get townShopNow(){return townShopNow;}, set townShopNow(value){townShopNow=value;},
-    get townModal(){return townModal;},
-    get blackModal(){return blackModal;},
-    get missionModal(){return missionModal;},
-    get infoModal(){return infoModal;},
     get battleView(){return battleView;},
     get restoreCombatView(){return restoreCombatView;},
     get renderCombat(){return renderCombat;},
     get mailTab(){return mailTab;}, set mailTab(value){mailTab=value;},
     get backupSummary(){return backupSummary;},
     get downloadBackup(){return downloadBackup;},
-    get settingsModal(){return settingsModal;},
     get dailyReportModal(){return dailyReportModal;},
     get winterModal(){return winterModal;},
-    get signModal(){return signModal;},
     get guidePage(){return guidePage;}, set guidePage(value){guidePage=value;},
     get guideModal(){return guideModal;},
     get guideBadge(){return settingsView.guideBadge;},
     get markGuideRead(){return settingsView.markGuideRead;},
-    get watchAd(){return watchAd;},
-    get adShopModal(){return adShopModal;},
-    get mailboxModal(){return mailboxModal;},
     get askConfirm(){return askConfirm;},
     get inventoryReturn(){return inventoryReturn;}, set inventoryReturn(value){inventoryReturn=value;},
     get inventoryDualScroll(){return inventoryDualScroll;}, set inventoryDualScroll(value){inventoryDualScroll=value;},
     get farmModal(){return farmModal;},
     get bindFarm(){return bindFarm;},
-    get diaryModal(){return diaryModal;},
     get colTab(){return colTab;}, set colTab(value){colTab=value;},
-    get collectionModal(){return collectionModal;},
     get itemInfoModal(){return itemInfoModal;},
     get lotteryTimer(){return lotteryTimer;}, set lotteryTimer(value){lotteryTimer=value;},
-    get lotteryModal(){return lotteryModal;},
-    get lotteryPickModal(){return lotteryPickModal;},
-    get lotteryPoolModal(){return lotteryPoolModal;},
-    get lotteryResultModal(){return lotteryResultModal;},
-    get bindLottery(){return bindLottery;},
     get shareModal(){return shareModal;},
     get showTitle(){return showTitle;},
     get showJourneySelect(){return showJourneySelect;},
@@ -205,6 +189,11 @@ const UI = (() => {
     get S(){return S;}
   });
   const settingsView=SettingsView.create({
+    get bottomNav(){return startupView.bottomNav;}, setBottomNav:startupView.setBottomNav,
+    get animSpeed(){return animSpeed;}, set animSpeed(value){animSpeed=value;},
+    setLogMode,setLogSize,setShowObjective,enableSkin,clearSkins,fitStage,render,addLog,
+    set scenePanY(value){scenePanY=value;}, set mapPanY(value){mapPanY=value;},
+    get showModal(){return showModal;},
     get itemIcon(){return itemIcon;},
     get S(){return S;},
     get esc(){return esc;},
@@ -217,11 +206,14 @@ const UI = (() => {
     get logMode(){return logMode;},
     get logSize(){return logSize;},
     get showObjective(){return showObjective;},
-    get sceneScroll(){return sceneScroll;},
+    get objectiveTrack(){return objectiveTrack;},
+    set objectiveTrack(value){objectiveTrack=value;},
+    get sceneScroll(){return sceneScroll;}, set sceneScroll(value){sceneScroll=value;},
     get mailTab(){return mailTab;},
     get guidePage(){return guidePage;}, set guidePage(value){guidePage=value;}
   });
   const combatView=CombatView.create({
+    get portraitPath(){return portraitPath;},
     get itemIcon(){return itemIcon;},
     get modal(){return modal;}, set modal(value){modal=value;},
     get pendingPanels(){return pendingPanels;}, set pendingPanels(value){pendingPanels=value;},
@@ -232,6 +224,7 @@ const UI = (() => {
     get esc(){return esc;},
     get skinOn(){return skinOn;},
     get render(){return render;},
+    get renderTopbar(){return renderTopbar;},
     get showBuffInfo(){return showBuffInfo;},
     get fightSeq(){return fightSeq;}, set fightSeq(value){fightSeq=value;},
     get battleView(){return battleView;}, set battleView(value){battleView=value;},
@@ -240,6 +233,7 @@ const UI = (() => {
     get showEnding(){return showEnding;}
   });
   const playerPanelsView=PlayerPanelView.create({
+    endings:endingsShareView,
     get craftTab(){return craftTab;},
     get craftGroup(){return craftGroup;}, set craftGroup(value){craftGroup=value;},
     get itemIcon(){return itemIcon;},
@@ -256,10 +250,11 @@ const UI = (() => {
     get warehouseCat(){return warehouseCat;},
     get equipTab(){return equipTab;},
     get battleView(){return battleView;},
-    get brokenWeaponRows(){return brokenWeaponRows;},
+    get grindPanel(){return grindPanel;},
     get showModal(){return showModal;}
   });
   const livestockFarmView=FarmView.create({
+    get itemIcon(){return itemIcon;},
     get $(){return $;},
     get S(){return S;},
     get esc(){return esc;},
@@ -294,6 +289,18 @@ const UI = (() => {
     get shopSellList(){return shopSellList;}
   });
   const tradingView=TradingView.create({
+    get itemIcon(){return itemIcon;},
+    get esc(){return esc;},
+    get skinOn(){return skinOn;},
+    get addLog(){return addLog;},
+    get centerToast(){return centerToast;},
+    get bindPress(){return bindPress;},
+    get showModal(){return showModal;},
+    get modal(){return modal;},
+    get activeMerchant(){return activeMerchant;}, set activeMerchant(value){activeMerchant=value;},
+    get merchantLine(){return merchantLine;}, set merchantLine(value){merchantLine=value;},
+    get merchantTrades(){return merchantTrades;}, set merchantTrades(value){merchantTrades=value;},
+    set laoTab(value){laoTab=value;},
     get S(){return S;},
     get ATL_SHOP(){return ATL_SHOP;},
     get ATL_BUY(){return ATL_BUY;},
@@ -301,6 +308,7 @@ const UI = (() => {
     get townShopNow(){return townShopNow;}, set townShopNow(value){townShopNow=value;}
   });
   const skillsView=SkillView.create({
+    addLog,centerToast,showModal,
     get inlineHelp(){return inlineHelp;}
   });
   const progressionView=ProgressionView.create({
@@ -308,6 +316,7 @@ const UI = (() => {
     get inlineHelp(){return inlineHelp;}
   });
   const restView=RestView.create({
+    closeModal,withAnimation,
     get S(){return S;}
   });
   const runePuzzleView=RunePuzzleView.create({
@@ -349,6 +358,7 @@ const UI = (() => {
     get fitSceneLayers(){return fitSceneLayers;},
     get bindPan(){return bindPan;},
     get renderCampBuildings(){return renderCampBuildings;},
+    get farmBeds(){return livestockFarmView.farmBeds;},
     get fitStage(){return fitStage;},
     get diveGateThen(){return diveGateThen;},
     get zoneTravelAnim(){return zoneTravelAnim;},
@@ -360,6 +370,7 @@ const UI = (() => {
     get showModal(){return showModal;}
   });
   const travelView=TravelView.create({
+    warmDestination: (scene, zone) => sceneView.warmDestination(scene, zone),
     get view(){return view;}, set view(value){view=value;},
     get $(){return $;},
     get el(){return el;},
@@ -373,6 +384,9 @@ const UI = (() => {
     get showModal(){return showModal;}
   });
   const mapView=MapView.create({
+    get farmBeds(){return livestockFarmView.farmBeds;},
+    get esc(){return esc;},
+    get animAtlantis(){return travelView.animAtlantis;},
     get view(){return view;}, set view(value){view=value;},
     get roomView(){return roomView;},
     get $(){return $;},
@@ -398,6 +412,7 @@ const UI = (() => {
     get showModal(){return showModal;}
   });
   const actionAnimationView=ActionAnimationView.create({
+    get itemIcon(){return itemIcon;},
     get $(){return $;},
     get esc(){return esc;},
     get skinOn(){return skinOn;},
@@ -420,9 +435,11 @@ const UI = (() => {
     get renderScene(){return renderScene;},
     get renderExtras(){return renderExtras;},
     get restoreCombatView(){return restoreCombatView;},
+    markTutorial:TutorialView.mark,
     get renderTut(){return renderTut;}
   });
   const hudView=HudView.create({
+    get battleFrameHp(){return battleView?.visual?.hp;},
     get modalOpenedAt(){return modalOpenedAt;}, set modalOpenedAt(value){modalOpenedAt=value;},
     get $(){return $;},
     get el(){return el;},
@@ -435,7 +452,9 @@ const UI = (() => {
     get LOG_WIDTHS(){return LOG_WIDTHS;},
     get logSize(){return logSize;}, set logSize(value){logSize=value;},
     get logCollapsed(){return logCollapsed;}, set logCollapsed(value){logCollapsed=value;},
+    get objectiveTrack(){return objectiveTrack;},
     get showObjective(){return showObjective;}, set showObjective(value){showObjective=value;},
+    openRecipe,
     get fitStage(){return fitStage;},
     get showBuffInfo(){return showBuffInfo;}
   });
@@ -490,6 +509,56 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   const S = () => Game.S();
   const dom=StableDOM.create({locale:Locale,onAdopt:PressInput.adopt,onDispose:PressInput.dispose});
   const panels=GamePanels.create();
+  const roomViewControls=RoomView.create({showModal,closeModal,enter:()=>titleView.enterCoop(),exit:showTitle,render,toast:centerToast,esc,itemIcon,layoutWorkModal});
+  panels.register('collection',{render:collectionView.collectionModal,bind:collectionView.bindCollection,className:'collection-modal'});
+  panels.register('diary',{render:collectionView.diaryModal,bind:IslandLight.bindDiary});
+  panels.register('settings',{render:settingsView.settingsModal,bind:settingsView.bindSettings,className:'set-wide'});
+  panels.register('sleeppick',{render:restView.sleepModal,bind:restView.bindSleep});
+  panels.register('skill',{render:progressionView.skillModal});
+  panels.register('skilltree',{render:cfg=>skillsView.skillTreeModal(cfg?.kind),bind:skillsView.bindTree});
+  panels.register('roomLobby',roomViewControls.lobby);
+  panels.register('roomSession',roomViewControls.panel);
+  panels.register('roomBox',roomViewControls.box);
+  panels.register('roomRules',roomViewControls.rules);
+  const bindMerchant=tradingView.bindMerchant;
+  panels.register('laochao',{render:tradingView.laochaoModal,bind:bindMerchant});
+  panels.register('town',{render:tradingView.townModal,bind:bindMerchant});
+  panels.register('black',{render:tradingView.blackModal,bind:bindMerchant});
+  panels.register('info',{render:tradingView.infoModal,bind:bindMerchant});
+  panels.register('mission',{render:tradingView.missionModal,bind:bindMerchant});
+  panels.register('atlTrade',{render:atlantisView.atlTradeModal,bind:bindMerchant});
+  panels.register('fishman',{render:atlantisView.fishmanModal,bind:bindMerchant});
+  panels.register('fieldwork',FieldworkView.panel({closeModal,centerToast,itemIcon,esc,portraitPath}));
+  panels.register('companions',CompanionView.panel({showModal,closeModal,centerToast,itemIcon}));
+  panels.register('adshop',{render:settingsView.adShopModal,bind:settingsView.bindShop,className:'cabinet-modal'});
+  panels.register('shopExchange',{render:settingsView.shopExchangeModal,bind:settingsView.bindShop});
+  panels.register('mailbox',{render:settingsView.mailboxModal,bind:settingsView.bindMailbox});
+  const lotteryPanel=(kind,render)=>({
+    render, bind:(root,cfg)=>lotteryView.bindLottery(root,kind,cfg), className:'lottery-modal'
+  });
+  panels.register('lottery',lotteryPanel('lottery',lotteryView.lotteryModal));
+  panels.register('lotteryPick',lotteryPanel('lotteryPick',lotteryView.lotteryPickModal));
+  panels.register('lotteryPool',lotteryPanel('lotteryPool',lotteryView.lotteryPoolModal));
+  panels.register('lotteryResult',lotteryPanel('lotteryResult',lotteryView.lotteryResultModal));
+  panels.register('playerName',{
+    freeze:true,dismiss:true,
+    render:()=>{
+      const names={violet:'紫',mint:'翠绿',rose:'玫红',navy:'靛蓝',gold:'赭金',berry:'莓紫'};
+      const swatches=Object.entries(CoopSession.colors).map(([id,value])=>
+        '<label class="aim-color" title="'+names[id]+'"><input type="radio" name="color" value="'+id+'" aria-label="'+names[id]+'"><span style="--aim:'+value+'"></span></label>').join('');
+      return '<div class="modal-title">重命名</div><form class="player-name-form"><label>旅途名字 <input name="name" autocomplete="off" maxlength="16" dir="auto" data-no-translate></label><fieldset class="aim-colors"><legend>战斗目标颜色</legend>'+swatches+'</fieldset><button>保存</button></form>';
+    },
+    bind:modal=>{
+      const form=modal.querySelector('form');
+      form.elements.name.value=CoopSession.playerName();
+      form.elements.color.value=CoopSession.battleColor();
+      form.onsubmit=event=>{
+        event.preventDefault();
+        CoopSession.rename(form.elements.name.value,form.elements.color.value);
+        showModal('savemenu');
+      };
+    }
+  });
   const satchelPanels=FoodSatchelView.create({Game,ITEMS,itemIcon,esc,open:showModal,toast:centerToast});
   panels.register('satchelSettings',satchelPanels.menu);panels.register('satchelfood',satchelPanels.picker);
 
@@ -500,26 +569,23 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   Game.bind({
     onLog: (text, cls) => addLog(text, cls),
     onChange: () => render(),
-    // 存档写不进去（配额满 / 浏览器限制）时，必须让玩家知道，并马上引导他导出存档码
-    onSaveFail: (err) => {
-      addLog('⚠ 存档写入失败！请立刻到「菜单 → 备份·读档」导出存档码备份，然后刷新页面重试。', 'danger');
-      try { centerToast('存档写入失败！'); } catch (e) {}
-      showModal('overlay', { title:'存档写入失败', text:`浏览器没能把存档写进本地存储（${(err && err.name) || '未知原因'}）。\n\n这通常是存储空间满了或被浏览器限制。\n\n请现在就去「菜单 → 备份·读档」导出存档码（复制到微信/备忘录都行），然后刷新页面；在修复前请不要再继续玩。`, choices:[
-        { label:'知道了', ok:()=>{} },
-        { label:'去导出存档码', ok:()=>showModal('codex', { mode:'export', code: Game.exportCode() }) },
-      ]});
-    },
+    onGain: (id,quantity) => actionAnimationView.showGain(id,quantity,itemIcon),
+    // 自动重试只记诊断。手动操作由原按钮显示结果，不打断游玩。
+    onSaveFail: err => recordError('存档操作失败：' + (err?.cause?.message || err?.message || err || '未知原因')),
     // 另一个标签页/窗口写入了更新的进度：默认不覆盖，交给玩家决定
     onSaveConflict: () => {
       if (window.__guyuSaveConflictShown) return;
       window.__guyuSaveConflictShown = true;
-      addLog('⚠ 检测到另一个标签页有更新的进度，本页没有覆盖它（避免丢档）。', 'warn');
-      showModal('overlay', { title:'检测到另一个标签页', text:'这个游戏在另一个标签页/窗口里有更新的进度。\n\n为了避免用旧进度覆盖新进度，本页暂时不会自动存档。\n\n最稳的做法：关掉多余的标签页，只留最新在玩的那一个；如果你确定本页才是最新的，再选「用本页覆盖」。', choices:[
-        { label:'用本页覆盖', ok:()=>{ window.__guyuSaveConflictShown = false; Game.forceSave(); addLog('已用本页进度覆盖存档。', 'good'); } },
-        { label:'我知道了（不覆盖）', ok:()=>{} },
+      showModal('overlay', { title:'检测到另一个标签页', text:'另一页有更新的进度。要用本页进度覆盖它吗？', choices:[
+        { label:'用本页覆盖', ok:()=>{ const saved=Game.forceSave(); window.__guyuSaveConflictShown = false; if(saved.ok){addLog('已用本页进度覆盖存档。', 'good');}else centerToast('未能覆盖存档，原进度已保留。'); } },
+        { label:'不覆盖', ok:()=>{} },
       ]});
     },
-    onFight: (kind, C) => renderCombat(kind, C),
+    onFight: (kind, C) => {
+      if (kind==='start') CoopSession.offerBattle(C);
+      CoopSession.start();
+      renderCombat(kind,C);
+    },
     onEnding: (id, reason) => {if(battleView){battleView.ending={id,reason};}else showEnding(id,reason);},
     onOverlay: (cfg) => {
       const k = cfg && cfg.kind;
@@ -527,7 +593,7 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
         if(lootExpiryQueued)return;lootExpiryQueued=true;
         setTimeout(()=>{if(battleView||modal?.cfg?.requiredChoice){pendingPanels.push(cfg);return;}showModal('lootExpiry',cfg);},0);return;
       }
-      if (k === 'atlAnim') { diveGateThen(() => Game.travel('atlantis')); return; }
+      if (k === 'atlAnim') { diveGateThen(() => Game.travel('atlantis'),Game.travelCost('atlantis').time); return; }
       // 危险提醒不能顶掉正在处理的剧情/选择弹窗；已有弹窗时降级成醒目横幅。
       if (k === 'danger' && (modal || battleView)) { floatingNotice(String(cfg.text || '').replace(/\n+/g, ' '), 'danger'); return; }
       // 战斗结束事件先完成动画与一秒停顿；抵达事件不能替换战场DOM。
@@ -569,13 +635,13 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   // ---------- 皮肤包（设置里可改，存在本机、跨存档） ----------
   // 默认纯黑白（木刻原味）；skin-accent = 深海琥珀上色版
   const SKINS = [
-    { id: 'armory', name: '匠心彩绘', desc: '16 件常用武器、护甲与盾牌的材质彩绘，50 魂点永久解锁整套', cls: '' },
-    { id: 'seasons', name: '全彩地图包', desc: '孤岛与亚特兰蒂斯场景彩绘、四季全景地图、房间家具和精选物品彩绘，免费使用', cls: '' },
-    { id: 'ink',    name: '墨白原味', desc: '纯黑白木刻，默认皮肤',        cls: '' },
-    { id: 'accent', name: '深海琥珀', desc: '深海navy + 琥珀金手绘上色',   cls: 'skin-accent' },
+    { id: 'armory', name: '匠心彩绘', desc: '给 16 件武器、护甲和盾牌上色。50 魂点解锁整套。', cls: '' },
+    { id: 'seasons', name: '全彩地图包', desc: '孤岛、亚克兰蒂斯和四季地图都有了颜色，屋里的家具和部分物品、插画也会跟着换装。免费使用。', cls: 'skin-seasons' },
+    { id: 'ink',    name: '墨白原味', desc: '黑白木刻，保留初上岛时的模样。',        cls: '' },
+    { id: 'accent', name: '深海琥珀', desc: '以深海蓝打底，用琥珀金勾出细节。',   cls: 'skin-accent' },
     // 「彩绘卡面」：界面配色不变，只把人物立绘整套换成全彩卡面
-    //   放图位置：assets/img/identities-card/<身份id>.png（缺哪张就自动回退到默认立绘，不会裂图）
-    { id: 'card',   name: '彩绘卡面', desc: '人物立绘换成全彩卡面（界面配色不变）', cls: '', portrait: 'identities-card' },
+    //   放图位置：assets/img/identities-card/<身份id>.webp（缺哪张就自动回退到默认立绘，不会裂图）
+    { id: 'card',   name: '彩绘卡面', desc: '只给人物画像上色，菜单和地图保持原样。', cls: '', portrait: 'identities-card' },
   ];
   // 皮肤包 = **可同时开多个**（作者 2026-09-23："皮肤包改成可多选吧"）。
   // 为什么能叠：这四个包改的根本不是同一件东西，彼此不抢 ——
@@ -623,17 +689,19 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   };
 
   // ---------- 日志栏显示方式（设置里可改，存在本机、跨存档） ----------
-  let logMode = (() => { try { const v = localStorage.getItem('guyuyizhang_logmode'); return ['always', 'fade', 'hidden'].includes(v) ? v : 'always'; } catch (e) { return 'always'; } })();
+  let logMode = (() => { try { const v = localStorage.getItem('guyuyizhang_logmode'); return ['always', 'fade', 'hidden'].includes(v) ? v : 'hidden'; } catch (e) { return 'hidden'; } })();
   let logFadeTimer = null;
   function applyLogMode(...args){return hudView.applyLogMode(...args);}
   function setLogMode(...args){return hudView.setLogMode(...args);}
   // 日志栏：尺寸三档 + 收起/展开（都记在本机）
-  const LOG_WIDTHS = { tiny:110, narrow: 190, mid: 250, wide: 330 };
+  const LOG_WIDTHS = { tiny:110, narrow:190, mid:250 };
   // 日志栏宽度三档：默认「窄」（作者 2026-09-21）。**只在没设置过时**用窄，
   // 玩家已经选过 wide/mid 的偏好照旧（不能被这次改默认覆盖）。
-  let logSize = (() => { try { const v = localStorage.getItem('guyuyizhang_logw'); return LOG_WIDTHS[v] ? v : 'narrow'; } catch (e) { return 'narrow'; } })();
+  let logSize = (() => { try { const v = localStorage.getItem('guyuyizhang_logw'); return v === 'wide' ? 'mid' : LOG_WIDTHS[v] ? v : 'narrow'; } catch (e) { return 'narrow'; } })();
   let logCollapsed = (() => { try { return localStorage.getItem('guyuyizhang_logcollapse') === '1'; } catch (e) { return false; } })();
   // 营地里的「当前目标」提示：作者 2026-09-19 加开关（本机偏好，存 localStorage）
+  let objectiveTrack='auto';
+  try { objectiveTrack=localStorage.getItem('guyuyizhang_track')||'auto'; } catch {}
   let showObjective = (() => { try { return localStorage.getItem('guyuyizhang_obj') === '1'; } catch (e) { return false; } })();
   let sceneScroll=(()=>{try{return localStorage.getItem('guyuyizhang_scene_scroll')!=='0';}catch(e){return true;}})();
   function setShowObjective(...args){return hudView.setShowObjective(...args);}
@@ -645,25 +713,9 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   function renderObjective(...args){return hudView.renderObjective(...args);}
 
   // ---------- 主渲染 ----------
-  function render(...args){return renderView.render(...args);}
-  // ⚠️ 玩家反馈"上午还好好的，下午一开就一直闪退"。手机 WebView 里的"闪退"通常是页面抛异常
-  //    或者被系统判定内存吃紧后杀掉。纯前端游戏最怕的是：读档后某一步抛异常 → **每次打开都崩**，
-  //    玩家再也进不去、还没法导出存档。所以这里加一道自检：
-  //    ① 把最后一次报错留在本机  ② 数"连续几次启动没走到渲染成功"  ③ 连着崩就把玩家放进安全模式。
-  
-  
-  function lsGet(...args){return renderView.lsGet(...args);}
-  function lsSet(...args){return renderView.lsSet(...args);}
+  function render(...args){const result=renderView.render(...args);if(CoopSession.active())roomViewControls.refresh();return result;}
+  // 实际界面异常保留诊断；历史启动/渲染计数不再触发自动回退提示。
   function recordError(...args){return renderView.recordError(...args);}
-  function bootCrashes(...args){return renderView.bootCrashes(...args);}
-  function noteBootStart(...args){return renderView.noteBootStart(...args);}
-  function noteBootOk(...args){return renderView.noteBootOk(...args);}
-  // ⚠️ 以前 noteBootOk() 只在"进入游戏主界面"时才调，于是"只打开标题页就退出"也被当成崩溃 ——
-  //    玩家反馈"什么叫刷新一次就启动异常，太频繁了"（安全模式误报）。
-  //    现在分成两个计数：① 启动崩溃（连标题页都没出来）② 进游戏后崩溃（读档就崩那种）。
-  function inGameCrashes(...args){return renderView.inGameCrashes(...args);}
-  function noteInGameCrash(...args){return renderView.noteInGameCrash(...args);}
-  function clearInGameCrash(...args){return renderView.clearInGameCrash(...args);}
   function onRenderCrash(...args){return renderView.onRenderCrash(...args);}
   window.addEventListener('error', (e) => { recordError((e && (e.message || (e.error && e.error.message))) || 'error'); });
   window.addEventListener('unhandledrejection', (e) => { recordError((e && e.reason && (e.reason.message || e.reason)) || 'rejection'); });
@@ -762,6 +814,12 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   function badgeStripH(...args){return mapView.badgeStripH(...args);}
 
   function fitStage(...args){return mapView.fitStage(...args);}
+  // 地名缩写、配方缺口和动态提示依赖实际语言，字典加载完后重新测量。
+  window.addEventListener('guyu-language-changed',()=>{
+    if (!S() || !$('#top-day') || S().combat) return;
+    render();
+    if (modal && ['settings','fieldwork','inv','craft','equip'].includes(modal.kind))showModal(modal.kind,modal.cfg);
+  });
   window.addEventListener('resize', () => { fitStage(); if (roomView && S()) renderRoomScene(S()); });   // 房间底图保持原节点，窗口变化时只校准家具尺寸
 
   // ---------- 大地图旅行动画（虚线连线 + 白点匀速移动，到达后落地） ----------
@@ -775,19 +833,14 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   function startAtlantisTravel(...args){return travelView.startAtlantisTravel(...args);}
   // 行进动画期间把日志淡出：地图左下角（含行进线的起点）会被日志盖住，
   // 盖住就看不出"从一个热点走到另一个热点"。动画结束自动恢复。
-  function beginTravelFx(...args){return travelView.beginTravelFx(...args);}
-  function endTravelFx(...args){return travelView.endTravelFx(...args);}
   // 取某个箭头"glyph 尖端"的容器内坐标（向下 ▼ 的底边中点；返回孤岛那个是 ▲，取顶边中点）。
   // 用 data-zone / data-scene 精确定位，不再靠坐标模糊匹配——模糊匹配一旦对不上就会静默退回
   // "按百分比估算"，线就从箭头旁边出发，看起来"差一段"。
-  function tipAnchor(...args){return travelView.tipAnchor(...args);}
-  function animAtlantis(...args){return travelView.animAtlantis(...args);}
   // 建行进层：坐标必须用【屏幕坐标系】，不能直接用箭头的容器坐标。
   // 因为地图比画面宽/高时，#map-arrows 会伸出画面外（left/top 为负），
   // 而 SVG 是按元素盒渲染的 —— 直接塞进去线会整体偏移（手机竖屏能偏几百像素），
   // 看起来就像"行进轨迹从别的地方过来的"。加上容器的偏移就对齐了。
   // fromKey/toKey 用来做闭环校正：实测"线端点 vs 箭头尖"的偏差并整体平移（保持线的方向不变）
-  function makeTravelLayer(...args){return travelView.makeTravelLayer(...args);}
   function startTravel(...args){return travelView.startTravel(...args);}
 
   // ---------- 场景视图（带缓存：同一场景不重建 DOM，避免图片反复解码闪烁） ----------
@@ -795,21 +848,18 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   // 场景图预取：手机端切场景"等图"最明显。当前场景稳定后，用空闲时间把**相邻几个场景**的图先读进
   // 浏览器的缓存/解码表（只取少数邻居，不把 20 张图全塞内存——之前"内存被杀"的教训）。
   
-  function prefetchScenes(...args){return sceneView.prefetchScenes(...args);}
   const PAPER_FALLBACK = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="#d9d4c4"/><text x="640" y="340" font-size="38" text-anchor="middle" fill="#343126">场景图片暂时无法载入</text><text x="640" y="400" font-size="23" text-anchor="middle" fill="#555044">仍可使用地图与场景按钮，重新进入此场景可重试</text></svg>');
   function renderScene(...args){return sceneView.renderScene(...args);}
   function renderAtlantisBuildings(...args){return sceneView.renderAtlantisBuildings(...args);}
-  const ATL_SHOP = [ { id:'deepCoral', base:10 }, { id:'pearlGranule', base:6 }, { id:'sourceOre', base:40 }, { id:'sourceBar', base:260 }, { id:'anctDevice', base:120 }, { id:'atlantisCore', base:300 } ];
+  const ATL_SHOP = [ { id:'deepCoral', base:10 }, { id:'pearlGranule', base:8 }, { id:'sourceOre', base:40 }, { id:'sourceBar', base:260 }, { id:'anctDevice', base:120 }, { id:'atlantisCore', base:300 } ];
   // 遗失的交易机 · 售卖的亚特兰蒂斯装备图纸（按阶递增）
   const ATL_BUY = [
     { id:'bpCoralBlade', base:260, kind:'bp' },
     { id:'bpCoralArmor', base:320, kind:'bp' },
-    { id:'bpThruster', base:480, kind:'bp' },
+    { id:'bpThruster', base:360, kind:'bp' },
   ];
   function repairModal(...args){return atlantisView.repairModal(...args);}
-  function atlTradeModal(...args){return atlantisView.atlTradeModal(...args);}
   // 神秘鱼人 · 只以物换物（不收贝壳），复用 help-list / help-item / mini-btn 版画风弹窗
-  function fishmanModal(...args){return atlantisView.fishmanModal(...args);}
   function atlantisCampModal(...args){return atlantisView.atlantisCampModal(...args);}
   
   
@@ -845,7 +895,6 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
 
   function sceneActions(...args){return sceneView.sceneActions(...args);}
 
-  function sleepModal(...args){return restView.sleepModal(...args);}
   function napRec(...args){return restView.napRec(...args);}
   function renderHeirloom(...args){return progressionView.renderHeirloom(...args);}
   function devpwModal(...args){return progressionView.devpwModal(...args);}
@@ -855,13 +904,11 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   
   function comHelpModal(...args){return progressionView.comHelpModal(...args);}
   function skillBody(...args){return progressionView.skillBody(...args);}
-  function skillModal(...args){return progressionView.skillModal(...args);}
   // ---------- 技能树（树状图：主干竖着一串，专项从两侧伸出来）----------
   // 作者 2026-09-18：要的就是"从上往下一串基础升级，两侧延伸专项升级，大量互斥"的树状图。
   // 布局：每一级一行（三栏：左侧专项 | 中间主干节点 | 右侧专项），主干用一条竖线串起来，
   //       专项节点按 need（需要主干几级）挂到对应行，互斥的一对强制分居左右、中间画红色虚线。
   function stNodeCard(...args){return skillsView.stNodeCard(...args);}
-  function skillTreeModal(...args){return skillsView.skillTreeModal(...args);}
   // 商店清单统一入口：批量弹窗和"确定"结算都用它，避免两处各写一份导致货架对不上
   // ⚠️ 这里原来把四家店硬编码成 if/else，加了「美食家」之后默认分支会把它吞成杂货商 ——
   //    改成"TOWN 里有就直接按摊位 id 取"，以后再加店铺不用回来改这里。
@@ -924,21 +971,14 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   let laoTab = 'buy';
   // 交易面板顶部的"钱包"：玩家反馈买卖时看不到自己身上有多少钱（老潮是最常被问的）
   function walletBar(...args){return tradingView.walletBar(...args);}
-  function laochaoModal(...args){return tradingView.laochaoModal(...args);}
-  function laochaoTab(...args){return tradingView.laochaoTab(...args);}
 
   // ⚠️ 记住当前在哪个摊位：买/卖之后 UI 会整块重建（showModal('town')），
   //    如果这里不记住，玩家在铁匠/情报贩子买一件东西就被弹回杂货商，得重新点一次摊位。
   let activeMerchant=null, merchantLine=0, merchantTrades=0;
   let townShopNow = 'grocer';
-  function townModal(...args){return tradingView.townModal(...args);}
-  function townShop(...args){return tradingView.townShop(...args);}
 
-  function blackModal(...args){return tradingView.blackModal(...args);}
 
-  function missionModal(...args){return tradingView.missionModal(...args);}
 
-  function infoModal(...args){return tradingView.infoModal(...args);}
 
   // ---------- 战斗 ----------
   let fightSeq = 0, battleView = null;
@@ -946,11 +986,14 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   function restoreCombatView(...args){return combatView.restoreCombatView(...args);}
   document.addEventListener('keydown',event=>{
     const board=$('.battle-board');if(!battleView||!board)return;
+    if($('#battle-buff-info'))return;
     if(event.key==='Tab'){
-      const buttons=[...board.querySelectorAll('button:not(:disabled)')].filter(b=>b.offsetHeight>0);
-      if(!buttons.length){event.preventDefault();return;}
-      const i=buttons.indexOf(document.activeElement),next=event.shiftKey?(i<=0?buttons.length-1:i-1):(i+1)%buttons.length;
-      event.preventDefault();buttons[next].focus({preventScroll:true});
+      const buttons=[...document.querySelectorAll('.battle-board button:not(:disabled), #topbar button:not(:disabled)')]
+        .filter(b=>b.offsetHeight>0);
+      const ordered=buttons.filter(b=>board.contains(b)).concat(buttons.filter(b=>!board.contains(b)));
+      if(!ordered.length){event.preventDefault();return;}
+      const i=ordered.indexOf(document.activeElement),next=event.shiftKey?(i<=0?ordered.length-1:i-1):(i+1)%ordered.length;
+      event.preventDefault();ordered[next].focus({preventScroll:true});
     }
     if(event.key==='Escape' && battleView.phase==='idle' && battleView.panel){event.preventDefault();battlePanel(null);}
   },true);
@@ -962,7 +1005,6 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   document.addEventListener('guyu-backup-notice',e=>centerToast(String(e.detail||'')));
   function backupSummary(...args){return settingsView.backupSummary(...args);}
   function downloadBackup(...args){return settingsView.downloadBackup(...args);}
-  function settingsModal(...args){return settingsView.settingsModal(...args);}
   // ---------- 每日晨报：牧场消耗/产量 + 陷阱情况 ----------
   function dailyReportModal(...args){return reportsView.dailyReportModal(...args);}
 
@@ -972,7 +1014,7 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   //   · 不抢屏幕：onOverlay 里发现已有弹窗就排队（pendingPanels），关掉上一个再弹；
   //   · 数字全部照抄 HOUR_EFFECTS / 采集公式的真实口径，别在文案里编数：
   //     采集 ×0.6（SEASONS 冬 gatherMul）、雪天再 ×0.6（WEATHER.snow.eff）、
-  //     冬天保暖 < 2 时每小时 -5 生命。
+  //     换衣缓冲结束后，体温仍在 35.5 ℃ 或以下，每小时损失 5 点生命。
   // ⚠️ 两条排版经验（都踩过）：
   //   ① `.help-item b` 是 display:block —— 正文里要加重只能用 <strong>，
   //      再用 <b> 会被拆成独立一行，5 条能撑成 10 行（横屏手机直接顶出屏幕）。
@@ -981,16 +1023,12 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   function winterModal(...args){return reportsView.winterModal(...args);}
 
   // ---------- 每日签到 ----------
-  function signModal(...args){return settingsView.signModal(...args);}
   // Menu and mailbox share the same compact guide pages.
   let guidePage = 0;
   function guideContent(...args){return settingsView.guideContent(...args);}
   function guideModal(...args){return settingsView.guideModal(...args);}
 
   function adAvailable(...args){return settingsView.adAvailable(...args);}
-  function watchAd(...args){return settingsView.watchAd(...args);}
-  function adShopModal(...args){return settingsView.adShopModal(...args);}
-  function mailboxModal(...args){return settingsView.mailboxModal(...args);}
   // 敌人一条血条该显示什么：名字 + 意图标签 + 血量数字（抽出来给"首建"和"原地更新"共用）
   function tgNameHtml(...args){return combatView.tgNameHtml(...args);}
   function tgPct(...args){return combatView.tgPct(...args);}
@@ -1017,8 +1055,7 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   //    玩家点「空白备份槽」开始不了新游戏就是这么来的（2026-09-21 真机反馈）。
   //    统一改用游戏自己的确认弹窗：走 showModal('overlay')，和战斗、事件用的同一套。
   function askConfirm(...args){return combatView.askConfirm(...args);}
-  function brokenWeaponRows(...args){return dialogsView.brokenWeaponRows(...args);}
-  function prepareMerchant(...args){return dialogsView.prepareMerchant(...args);}
+  function grindPanel(...args){return dialogsView.grindPanel(...args);}
   function showModal(...args){return dialogsView.showModal(...args);}
   function bindModal(...args){return dialogsView.bindModal(...args);}
      // 背包列表的滚动位置：用完/看完东西回来时保留，不用重新翻
@@ -1029,6 +1066,7 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   function afterItemUse(...args){return dialogsView.afterItemUse(...args);}
   function bindItemDetail(...args){return dialogsView.bindItemDetail(...args);}
   function closeModal(...args){return dialogsView.closeModal(...args);}
+  function backModal(...args){return dialogsView.backModal(...args);}
   function showNextPendingPanel(...args){return dialogsView.showNextPendingPanel(...args);}
   function rerenderEquip(...args){return dialogsView.rerenderEquip(...args);}
   function rerenderCraft(...args){return dialogsView.rerenderCraft(...args);}
@@ -1042,13 +1080,10 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   function bindFarm(...args){return livestockFarmView.bindFarm(...args);}
 
   // ---------- 日记 / 图鉴 ----------
-  function diaryModal(...args){return collectionView.diaryModal(...args);}
   
   
   
-  let colTab = 'res';
-  function collectionModal(...args){return collectionView.collectionModal(...args);}
-  function colRes(...args){return collectionView.colRes(...args);}
+  let colTab = 'items';
   function colTool(...args){return collectionView.colTool(...args);}
   function colItems(...args){return collectionView.colItems(...args);}
   function itemInfoModal(...args){return collectionView.itemInfoModal(...args);}
@@ -1057,12 +1092,7 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   let lotteryLast=null, lotteryTimer=null;
   function lotteryIds(...args){return lotteryView.lotteryIds(...args);}
   function lotteryNormalize(...args){return lotteryView.lotteryNormalize(...args);}
-  function lotteryModal(...args){return lotteryView.lotteryModal(...args);}
-  function lotteryPickModal(...args){return lotteryView.lotteryPickModal(...args);}
-  function lotteryPoolModal(...args){return lotteryView.lotteryPoolModal(...args);}
-  function lotteryResultModal(...args){return lotteryView.lotteryResultModal(...args);}
   function revealLottery(...args){return lotteryView.revealLottery(...args);}
-  function bindLottery(...args){return lotteryView.bindLottery(...args);}
   function colMon(...args){return collectionView.colMon(...args);}
   function colRec(...args){return collectionView.colRec(...args);}
   function colBoss(...args){return collectionView.colBoss(...args);}
@@ -1091,29 +1121,11 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   function showJourneySelect(...args){return titleView.showJourneySelect(...args);}
   function showIdentity(...args){return titleView.showIdentity(...args);}
   function showDifficulty(...args){return titleView.showDifficulty(...args);}
-  // ---------- 开场分镜（只在"新的旅程"开新存档时播一次）----------
-  // 作者 2026-09-17：新存档开头要有几格漫画交代来历 ——
-  //   听说亚克兰蒂斯遗址的传说 → 出海 → 特大风暴 → 被海水淹没晕过去 → 醒来就在这座荒岛。
-  // 图在 assets/img/comic/（黑白木刻版画，跟游戏同一套视觉）；缺图自动回退到已有的场景图，绝不空白。
-  // 只在新存档播：读档 / 继续上次游戏 / 备份恢复 / 死后重新开始 都走不到这里（freshRun 只在选难度那一下置位）。
-  const COMIC = [
-    { t:'传闻', img:'assets/img/comic/1_legend.png', fb:'assets/img/laochao.png',
-      s:'港口的酒馆里，那个老水手把杯底一磕：\n「小子，海底下埋着一座城。」\n\n他说那叫亚克兰蒂斯——沉了一千年，塔尖上的灯还亮着。\n我把这句话记了很多年。' },
-    { t:'出海', img:'assets/img/comic/2_setsail.png', fb:'assets/img/endings/ending_a.png',
-      s:'终于有一天，我用攒下的全部家当，换了一条小船、一张旧海图，和半个月的干粮。\n\n船离港的时候天刚亮，风是顺的。\n「我会回来的。」' },
-    { t:'风暴', img:'assets/img/comic/3_storm.png', fb:'assets/img/sea.png',
-      s:'第三天夜里，海翻了脸。\n\n浪头比桅杆还高，一道白线从黑暗里压下来。\n我听见木头断裂的声音——就在我头顶。' },
-    { t:'沉没', img:'assets/img/comic/4_sink.png', fb:'assets/img/anim/dive.png',
-      s:'冰冷的海水灌满了肺。\n\n我伸手去够最后那点光，光越来越远。\n然后，什么都没有了。' },
-    { t:'醒来', img:'assets/img/comic/5_wake.png', fb:'assets/img/shore.png',
-      s:'不知道过了多久，我被沙子磨醒了脸。\n\n船没了，海图也没了，手里只剩半截缆绳。\n天是灰的，海也是灰的——一座陌生的岛立在雾里。\n\n活下去，是我现在唯一要做的事。' },
-  ];
   let freshRun = false;      // 选完难度、真正开一局新存档时置 true；begin() 消费一次就清掉
-  function showComicIntro(...args){return titleView.showComicIntro(...args);}
   function begin(...args){return startupView.begin(...args);}
 
   // ---------- 初始化 ----------
-  // 全局"咔哒"声：所有按钮/标签/热点/地图箭头，按下就给一次交互反馈（45ms 内不叠音）
+  // 全局"咔哒"声：所有按钮/标签/热点/地图箭头，确认点击后给一次交互反馈（45ms 内不叠音）
   let _lastClickAt = 0;
   // ⚠️ 防"点击穿透"：打开弹窗的那一次点击，它的 click 事件要等弹窗渲染完之后才派发，
   //    于是经常正好落在弹窗里的**第一个按钮**上（玩家反馈"单击直接睡俩小时"—— 睡觉面板第一个按钮就是小睡）。
@@ -1125,7 +1137,8 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
     if (!mm || !mm.classList.contains('open')) return;
     if (e.isTrusted !== false && Date.now() - modalOpenedAt < 350 && mm.contains(e.target)) { e.stopPropagation(); e.preventDefault(); }
   }, true);
-  document.addEventListener('pointerdown', (e) => {
+  PressInput.install(document);
+  document.addEventListener('click', (e) => {
     const t = (e.target && e.target.closest) ? e.target.closest('button, .mini-btn, .tab, .hotspot, .map-arrow, .action-btn, [data-choice]') : null;
     if (!t || t.disabled || t.classList.contains('lockedb') || t.classList.contains('locked')) return;
     const now = Date.now();
@@ -1137,10 +1150,13 @@ let modalOpenedAt = 0;     // 弹窗打开的毫秒时间戳（防"点击穿透"
   function init(...args){return startupView.init(...args);}
   // 安全模式：连着两次启动都没成功 → 大概率是"某份存档/某个状态一进来就崩"。
   // 给玩家一个出口：看到报错、救出存档码、用上一次的备份存档继续。
-  function showSafeMode(...args){return startupView.showSafeMode(...args);}
   // 原生壳只调用这两个明确接口，不直接修改场景、装备或存档字段。
-  function setHostSuspended(...args){return startupView.setHostSuspended(...args);}
-  function handleBack(...args){return startupView.handleBack(...args);}
+  function setHostSuspended(on){
+    const result=startupView.setHostSuspended(on);
+    endingsShareView.syncFilm();
+    return result;
+  }
+  function handleBack(...args){return endingsShareView.skipFilm() || startupView.handleBack(...args);}
   return { init, showTitle, begin, render, setHostSuspended, handleBack };
 })();
 

@@ -50,11 +50,11 @@ test('神之甲仅兑换入邮箱，每账号一次；无制造和商店入口',
 });
 test('神之甲受实际攻击回复2，致死伤害不能复活',()=>{
  let s=fresh();G.addItem('divineArmor',1,true);G.equip('divineArmor');s.stats.hp=80;G.startFight({id:'dummy',name:'测试',hp:9999,atk:20,def:0,spd:99,traits:[],drops:[]},true);s.combat.dist=0;
- const rand=Math.random;Math.random=()=>0.99;try{G.fightAction('defend');}finally{Math.random=rand;}assert.ok(s.combat.log.some(x=>String(x).includes('【神之甲】回复 2')));
- s.stats.hp=1;Math.random=()=>0.99;try{G.fightAction('defend');}finally{Math.random=rand;}assert.ok(s.stats.hp<=0 || s.death);
+ const rand=Math.random;Math.random=()=>0.99;try{G.fightAction('attack');}finally{Math.random=rand;}assert.ok(s.combat.log.some(x=>String(x).includes('【神之甲】回复 2')));
+ s.stats.hp=1;Math.random=()=>0.99;try{G.fightAction('attack');}finally{Math.random=rand;}assert.ok(s.stats.hp<=0 || s.death);
 });
 test('旧公告撤下且不动物资邮件；新版草稿保持未批准',()=>{
- fresh();const m=G.metaState();m.mailbox=[{notice:'v1.09',title:'旧'},{item:'namecard',qty:1},{notice:'v1.10',title:'新'}];const list=G.mailboxList();assert.equal(list.length,2);assert.ok(list.some(x=>x.item==='namecard'));assert.deepEqual(PATCH_NOTES.map(x=>x.version),['v1.10']);assert.equal(PATCH_NOTES[0].approved,false);
+ fresh();const m=G.metaState();m.mailbox=[{notice:'v1.09',title:'旧'},{item:'namecard',qty:1},{notice:'v1.10',title:'新'}];const list=G.mailboxList();assert.equal(list.length,2);assert.ok(list.some(x=>x.item==='namecard'));assert.deepEqual(PATCH_NOTES.map(x=>x.version),['v1.13-interface','v1.10']);assert.ok(PATCH_NOTES.every(note=>note.approved===false));
 });
 test('药草未施肥在所有难度收2到3，腐烂物无回收摊，烤鱼同价',()=>{
  for(const d of ['easy','normal','hard','legend']) {const s=fresh(d);s.crops=[{seed:'seedHerb',remain:0}];const r=G.harvest();assert.ok(r.qty>=2&&r.qty<=3);}

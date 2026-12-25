@@ -1,0 +1,124 @@
+[
+  {
+    "file": "shelter.mp3",
+    "author": "Sound",
+    "source": "游戏原创场景音",
+    "description": "晴天屋内的木梁与远风",
+    "seconds": 23.92,
+    "sha256": "676411d83d2855032a42bffd1badbe3a21e53fbb07049afc2d8d9720ecb180d2"
+  },
+  {
+    "file": "surf.mp3",
+    "author": "Sound",
+    "source": "游戏原创场景音",
+    "description": "海滩退潮与碎石",
+    "seconds": 33.4,
+    "sha256": "48e029f34c64555048e343dccb524aa903d8fb8791675b05ac73389a92feb08f"
+  },
+  {
+    "file": "river.mp3",
+    "author": "Sound",
+    "source": "游戏原创场景音",
+    "description": "浅滩流水",
+    "seconds": 28.15,
+    "sha256": "92538b80530118ed2724d2f217ae539e2f063df1423ea8fe83f4a15175f973d4"
+  },
+  {
+    "file": "forest.mp3",
+    "author": "Sound",
+    "source": "游戏原创场景音",
+    "description": "林叶和远鸟",
+    "seconds": 31.9,
+    "sha256": "b593e33601f5731e4725341d65b169fbb86ca27c6755257192c2d27b8e2b60d1"
+  },
+  {
+    "file": "wind.mp3",
+    "author": "Sound",
+    "source": "游戏原创场景音",
+    "description": "风掠过开阔地",
+    "seconds": 29.5,
+    "sha256": "6ef0f11d0743022ed6c8865e608ca8fd34e62f52efebc4b9884fef1474b03b65"
+  },
+  {
+    "file": "rain.mp3",
+    "author": "Sound",
+    "source": "游戏原创场景音",
+    "description": "草叶上的小雨",
+    "seconds": 26.2,
+    "sha256": "3ffb339d452552a5de5de7a3e0a3eab57dc72f49e4005c92f7dd115f76e1f375"
+  },
+  {
+    "file": "cabin.mp3",
+    "author": "Sound",
+    "source": "游戏原创场景音",
+    "description": "雨打木屋",
+    "seconds": 26.5,
+    "sha256": "921958d4318e05aa3f92eacf9bb37d00afb542d868cec4733fd9b2a26da41218"
+  },
+  {
+    "file": "storm.mp3",
+    "author": "Ylmir",
+    "license": "CC0",
+    "url": "https://opengameart.org/content/rain-loopable",
+    "original": "rain.mp3",
+    "description": "大雨",
+    "seconds": 24.52,
+    "sha256": "fcdfcdfac7cbf4b0a43b57819ef3fca89620abeab4f752437b850fc4516f95be"
+  },
+  {
+    "file": "cave.mp3",
+    "author": "Sound",
+    "source": "游戏原创场景音",
+    "description": "石窟里的水滴",
+    "seconds": 28.05,
+    "sha256": "57e125bdbc6a8082eeb16f3adeb3eaa95e682bcb26ba19d396a82fc185f518cd"
+  },
+  {
+    "file": "deep.mp3",
+    "author": "Sound",
+    "source": "游戏原创场景音",
+    "description": "水下暗流",
+    "seconds": 31.59,
+    "sha256": "4e112dd96bb229318080503299186fdd2d1dd424d49de71005ec6ae820bc450f"
+  },
+  {
+    "file": "fire.mp3",
+    "author": "Sound",
+    "source": "游戏原创场景音",
+    "description": "篝火余烬",
+    "seconds": 24.02,
+    "sha256": "5a26bf0dcf44adc5878b2e4b76f2302068e4408712573c0f75171362480db6ba"
+  },
+  {
+    "file": "hull.mp3",
+    "author": "Sound",
+    "source": "游戏原创场景音",
+    "description": "船板与船舷浪声",
+    "seconds": 24.6,
+    "sha256": "85988819647712d4dba33f4d99aae0c26948b9c16bb0903708a6728591cdc4b8"
+  },
+  {
+    "file": "village.mp3",
+    "author": "Sound",
+    "source": "游戏原创场景音",
+    "description": "洞窟长桌边的碗碟",
+    "seconds": 23.69,
+    "sha256": "97dd72986d6be4d90a50e1b1d4f24029dfc3c75bf244ad0307d79041d22421c4"
+  },
+  {
+    "file": "pumps.mp3",
+    "author": "Sound",
+    "source": "游戏原创场景音",
+    "description": "水泵与木轮",
+    "seconds": 21.21,
+    "sha256": "c18743b72d0a871aef882d78ce3daad258e99a350bdd878a8a6e388c1fb5e6a6"
+  },
+  {
+    "file": "night.mp3",
+    "author": "Sound",
+    "source": "游戏原创场景音",
+    "description": "夜间草虫",
+    "seconds": 25.93,
+    "sha256": "d94d3a1d89de47287b4c6d1122f72f670157eecc6e2cc8301ea9357d425249cc"
+  }
+]

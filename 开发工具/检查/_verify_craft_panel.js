@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* 制造栏可做性 + 鸡舍羊圈名字 复核（作者 2026-09-24 反馈）
 
    ① 未建造的工坊不在左侧分类里显示（也没有 🔒 死按钮）
@@ -11,7 +12,7 @@ const path = require('path');
 const http = require('http');
 const os = require('os');
 const CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ROOT = process.env.GUYU_GAME_ROOT || 'C:\\Users\\34297\\Desktop\\孤屿遗章\\孤屿遗章-游戏 - 发布';
+const ROOT = process.env.GUYU_GAME_ROOT || path.resolve(__dirname, '../..', '孤屿遗章-游戏 - 发布');
 const OUT = path.join(__dirname, '_out', 'craftpanel');
 const PORT = 9509;
 const PROFILE = path.join(os.tmpdir(), 'guyu_cp_' + process.pid);
@@ -189,7 +190,7 @@ const ck = (l, c, e) => { if (c) { ok++; console.log('  OK   ' + l + (e ? '  —
     // 换到农田，走真实入口：农场管理热点
     document.querySelector('#modal .modal-x')?.click(); await w(250);
     S.scene = 'farm'; UI.render(); await w(400);
-    for (let i = 0; i < 3 && !document.querySelector('.hotspot'); i++) { const bb = document.querySelector('#btn-backmap'); if (bb) { bb.click(); await w(500); } }
+    for (let i = 0; i < 3 && !document.querySelector('.hotspot'); i++) { const bb = document.querySelector('#nav [data-nav="map"]'); if (bb) { bb.click(); await w(500); } }
     S.scene = 'farm'; UI.render(); await w(300);
     const rh = [...document.querySelectorAll('.hotspot')].find(x => /农场管理/.test(x.textContent));
     if (!rh) return { __err: '农田没有农场管理热点', 营地卡片 };

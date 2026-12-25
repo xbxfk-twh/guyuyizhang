@@ -28,6 +28,18 @@ function retakeDawn(){
 }
 const originalRandom=Math.random;
 try{
+  check('开发者新局拥有完整图鉴，普通账号的永久图鉴保持原值',()=>{
+    fresh();
+    const before=JSON.stringify([G.metaState().seenItems,G.metaState().seenMon]);
+    store.guyuyizhang_dev='1';
+    try {
+      const result=G.newGame('fisher','dev');
+      if (!result.ok || !G.S().seen.mon_boar || !G.S().seen.wood || G.invCount('wood')!==106)
+        throw Error('开发者预置物资或局内图鉴未建立：'+JSON.stringify({result,boar:G.S().seen.mon_boar,woodSeen:G.S().seen.wood,wood:G.invCount('wood')}));
+      if (JSON.stringify([G.metaState().seenItems,G.metaState().seenMon])!==before)
+        throw Error('开发者新局写入永久图鉴');
+    } finally {delete store.guyuyizhang_dev;}
+  });
   // ---------- 闭环一：日出回溯存档安全与材料返还 ----------
   check('首次回溯：日出快照后木材/食物/耐久/装备/时间完整恢复，魂点扣 50 不被返还',()=>{
     const s=fresh();

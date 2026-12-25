@@ -1,4 +1,5 @@
-﻿/* 2026-09-25 战斗批的界面复核：重击/必中的按钮与冷却、必中真的必中、老存档迁移、混装射速。
+﻿require('../../回归测试/helpers/test-temp').enterProbe();
+/* 2026-09-25 战斗批的界面复核：重击/必中的按钮与冷却、必中真的必中、老存档迁移、混装射速。
    静态形状由 回归测试/checks.js 第 29 节守着，这里管行为。 */
 const { spawn } = require('child_process');
 const fs = require('fs');
@@ -6,7 +7,7 @@ const path = require('path');
 const http = require('http');
 const os = require('os');
 const CHROME = process.env.CHROME_PATH || 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const ROOT = process.env.GUYU_GAME_ROOT || 'C:\\Users\\34297\\Desktop\\孤屿遗章\\孤屿遗章-游戏 - 发布';
+const ROOT = process.env.GUYU_GAME_ROOT || path.resolve(__dirname, '../..', '孤屿遗章-游戏 - 发布');
 const OUT = path.join(__dirname, '_out', 'combatbatch');
 const PORT = 9523;
 const PROFILE = path.join(os.tmpdir(), 'guyu_cb_' + process.pid);
@@ -61,7 +62,7 @@ const BOOT = `(async () => {
     const w = ms => new Promise(r => setTimeout(r, ms));
     const S = Game.S();
     // 给他一把石质匕首 + 一只"打不死"的怪（血条只影响显示，这里把上限也抬高，方便反复试）
-    S.inv = {}; Game.addItem('knifeStone', 1, true); S.equipment.weapon = 'knifeStone'; S.equipment.weapon2 = null;
+    S.inv = {}; Game.addItem('knifeStone', 1, true); S.equipment.weapon = 'knifeStone'; Game.addItem('woodShield',1,true); Game.equip('woodShield');
     S.skill.combat = 2; S.tree.combat = {};          // 2 级但一个节点都没点
     Game.startFight(ENEMIES.boar, true); await w(500);
     S.stats.hp = 999999;

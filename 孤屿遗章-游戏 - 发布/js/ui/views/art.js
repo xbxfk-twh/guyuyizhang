@@ -35,11 +35,26 @@ const COLOR_INVENTORY_SHEETS = {
     final: ['beibi','coin','poisonCoat','divineBow','diveSuit','diveSuit2','goggles','lightWeak','lightStrong','bpCoralBlade','bpCoralArmor','bpThruster','bpSourceSpear','bpSourceArmor','bpOmelette','bpCake']
   };
 
+function iconImage(src, classes='') {
+    return `<img class="item-icon${classes}" width="32" height="32" src="${src}" alt="" onerror="this.style.display='none'">`;
+  }
 function itemIcon(id) {
-    if(id==='lantern')return '<img class="item-icon" src="assets/img/items/lantern-woodcut.png" alt="">';
-    if(['bread','flour'].includes(id))return `<img class="item-icon" src="assets/img/items/${id}-cut-v2.webp" alt="">`;
-    if(id==='blackGreatSword')return '<img class="item-icon" src="assets/img/items/blackGreatSword.png" alt="">';
-    if(['nightmareSoul','nightmareSoul2','nightmareSoul3'].includes(id)) return '<img class="item-icon" src="assets/img/items/nightmareSoul.png" alt="">';
+    if (id==='shadowLamp') return iconImage(CompanionView.art('lamp'));
+    const chapterArt=ITEMS[id]?.chapterArt;
+    if (chapterArt) return iconImage(chapterArt, skinOn('seasons')?' refuge-item':' refuge-item muted');
+    if(id==='taintedSourceOre') return `<span class="item-icon tainted-ore" aria-hidden="true">${itemIcon('sourceOre')}<small>染</small></span>`;
+    if(id==='mantou')return `<svg class="item-icon" width="32" height="32" viewBox="0 0 100 100" aria-hidden="true">
+      <g fill="none" stroke="#28251f" stroke-linecap="round" stroke-linejoin="round">
+        <path fill="#39342b" stroke-width="2" d="M6 70Q33 57 87 66L96 73Q66 92 12 79Z"/>
+        <path fill="${skinOn('seasons')?'#fff0ce':'#f7f4ec'}" stroke-width="2.8" d="M12 65C7 48 16 31 30 25Q37 18 51 20C69 16 86 32 88 53Q92 66 82 74Q58 84 24 77Q15 75 12 65Z"/>
+        <path fill="#645a48" opacity=".22" stroke="none" d="M15 43Q14 64 37 65Q78 70 78 33Q98 69 75 75Q21 86 13 65Z"/>
+        <path stroke-width="1.6" d="M24 35Q31 26 43 26M34 31Q40 27 46 29M75 35Q87 50 79 62M16 53Q16 65 27 69M19 49Q19 59 25 62M25 73Q50 80 75 71M50 71Q64 72 71 67M34 66L39 67"/>
+        <path stroke-width="1.1" d="M21 68L25 73M26 67L31 75M31 67L36 76M37 69L42 76M42 70L47 76M48 71L52 76M54 72L57 76M60 71L63 75M65 70L68 74M70 69L73 73M74 66L78 72M77 63L82 69M80 59L85 65M82 54L86 59M66 46H67M41 37L42 36M27 51H28M71 54L72 53"/>
+      </g></svg>`;
+    if(id==='lantern')return iconImage('assets/img/items/lantern-woodcut.webp');
+    if(['bread','flour'].includes(id))return iconImage(`assets/img/items/${id}-cut-v2.webp`);
+    if(id==='blackGreatSword')return iconImage('assets/img/items/blackGreatSword.webp');
+    if(['nightmareSoul','nightmareSoul2','nightmareSoul3'].includes(id)) return iconImage('assets/img/items/soul-'+(id.slice(13)||'1')+'.webp',skinOn('seasons')?' art-colored':' art-monochrome');
     const recipeCell = ['bpStew','bpOmelette','bpCake'].indexOf(id);
     if (recipeCell >= 0 && skinOn('seasons')) return `<span class="item-icon recipe-art art-colored" aria-hidden="true" style="background-position:${recipeCell*50}% 0%"></span>`;
     if (skinOn('seasons')) {
@@ -59,7 +74,7 @@ function itemIcon(id) {
     const it = ITEMS[id];
     if (!(id in deps.SPR)) return `<span class="inv-glyph">${it.glyph}</span>`;
     const dir = (ALWAYS_COLOR[id] || (skinOn('accent') && ACCENT[id])) ? 'items-accent' : 'items';
-    return `<img class="item-icon${ALWAYS_COLOR[id] ? ' always-color' : ''}" src="assets/img/${dir}/${id}.png?v=${window.BUILD_VER || 'v1.09'}" alt="" onerror="this.style.display='none'">`;
+    return iconImage(`assets/img/${dir}/${id}.webp?v=${window.BUILD_VER || 'v1.09'}`,ALWAYS_COLOR[id] ? ' always-color' : '');
   }
 
 let currentZone = null;
@@ -75,7 +90,7 @@ let toastTimer = null;
 function bindPress(el2,onTap,onLong) { PressInput.bind(el2,onTap,onLong); }
 
 function bindWarehouseCard(button,id,dir) {
-    button.style.touchAction='none';
+    button.style.touchAction='pan-y';
     const remember=()=>{deps.inventoryDualScroll=[...document.querySelectorAll('.inventory-pane .work-scroll')].map(e=>e.scrollTop);};
     bindPress(button,()=>{remember();const r=Game.transferWarehouse(id,1,dir==='in');centerToast(r.ok?(dir==='in'?'存入':'取出')+ITEMS[id].name+'×'+r.moved:r.reason);if(r.ok)showModal('warehouse');},start=>{remember();showModal('batchn',{kind:'warehouse',item:id,dir,returnKind:'warehouse'});dragTransferQuantity(start);});
   }
@@ -101,14 +116,18 @@ let noticeTimer = null;
 function floatingNotice(text, className) {
     let n = $('#floating-notice');
     if (!n) { n = document.createElement('div'); n.id = 'floating-notice'; document.body.appendChild(n); }
+    delete n.dataset.batchFor;
     n.textContent = text;
     n.className = (className || '') + ' show';
     void n.offsetWidth;
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => { n.className = ''; n.textContent = ''; }, 4200);
+    return n;
   }
 
 function maybeBatchTip(kind) {
+    const prev=$('#floating-notice[data-batch-for]');
+    if(prev&&prev.dataset.batchFor!==kind)prev.classList.remove('show');
     if (Game.batchTipSeen && Game.batchTipSeen()) return;
     const tradeKinds = ['laochao', 'town', 'black', 'atlTrade'];
     const craftKinds = ['craft'];
@@ -118,10 +137,20 @@ function maybeBatchTip(kind) {
       || (typeof navigator !== 'undefined' && (navigator.maxTouchPoints > 0 || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '')))
       || window.innerWidth <= 900;
     const txt = isTouch
-      ? '触屏：长按买/卖/制造按钮即可批量操作。'
+      ? (Locale.current()==='en'?'Hold Buy, Sell or Craft to choose a quantity.':'触屏：长按买/卖/制造按钮即可批量操作。')
       : '鼠标：单击操作 1 个，按住买/卖按钮约半秒可打开批量；制造也可点「批量」按钮。';
-    floatingNotice(txt);
+    const note=floatingNotice(txt);
+    note.dataset.batchFor=kind;
     if (Game.markBatchTipSeen) Game.markBatchTipSeen();
+  }
+
+// 只给时间栏去掉日期。正文中的「第几天」可能是收获日或约定的日期。
+function logText(text) {
+    if (text && typeof text==='object') {
+      // 旧版第三章把漫画用的双语对白作为日志保存过。
+      return (Locale.current()==='en' && text.en) || text.zh || text.en || '';
+    }
+    return String(text ?? '');
   }
 
 function addLog(text, cls) {
@@ -133,7 +162,7 @@ function addLog(text, cls) {
       const t = el('span', 'logtime', `${Game.fmtTime()}`);
       d.appendChild(t);
     }
-    d.appendChild(document.createTextNode(String(text).replace(/第\s*\d+\s*天[。]?\s*/g,'')));
+    d.appendChild(document.createTextNode(logText(text)));
     box.appendChild(d);
     while (box.children.length > 80) box.removeChild(box.firstChild);
     box.scrollTop = box.scrollHeight;
@@ -160,7 +189,7 @@ function replayLog() {
     for (const it of hist.slice(0, 80).reverse()) {
       const d = el('div', 'logline ' + (it.cls || ''), '');
       if (it.t) d.appendChild(el('span', 'logtime', String(it.t).replace(/^第\s*\d+\s*天\s*/,'')));
-      d.appendChild(document.createTextNode(String(it.text || '').replace(/第\s*\d+\s*天[。]?\s*/g,'')));
+      d.appendChild(document.createTextNode(logText(it.text)));
       box.appendChild(d);
     }
     box.scrollTop = box.scrollHeight;
@@ -193,7 +222,7 @@ function skinName() {
 function islandMapPath(color = skinOn('seasons')) {
     const season = ({ '春':'spring', '夏':'summer', '秋':'autumn', '冬':'winter' })[Game.seasonInfo().name] || 'spring';
     const mode = color ? 'color' : 'mono';
-    return `assets/img/seasons/${season}-${mode}.png`;
+    return `assets/img/seasons/${season}-${mode}.webp`;
   }
 
 const COLOR_ISLAND_SCENES = new Set(['camp','farm','river','forest','bamboo','quarry','grassland','desert','cave','peak','sea','shore']);
@@ -201,7 +230,7 @@ const COLOR_ISLAND_SCENES = new Set(['camp','farm','river','forest','bamboo','qu
 const COLOR_ATLANTIS_SCENES = new Set(['map','habitat','city','coral','trench','sanctum','shipwreck','coralForest','pearlCave','abyss']);
 
 function sceneImagePath(scene, zoneKey, basePath) {
-    if(scene==='camp')return `assets/img/build/camp-ground-${skinOn('seasons')?'colored':'bw'}-v2.png`;
+    if(scene==='camp')return `assets/img/build/camp-ground-${skinOn('seasons')?'colored':'bw'}-v2.webp`;
     if (!skinOn('seasons')) return basePath;
     if (scene === 'atlantis') {
       const key = zoneKey || 'map';
@@ -214,12 +243,12 @@ function sceneImagePath(scene, zoneKey, basePath) {
 
 function mapImagePath(scene) {
     return scene === 'atlantis'
-      ? (skinOn('seasons') ? 'assets/img/map-pack/atlantis/map.jpg' : 'assets/img/atlantis_map.png')
+      ? (skinOn('seasons') ? 'assets/img/map-pack/atlantis/map.jpg' : 'assets/img/atlantis_map.webp')
       : islandMapPath();
   }
 
 function baseMapImagePath(scene) {
-    return scene === 'atlantis' ? 'assets/img/atlantis_map.png' : islandMapPath(false);
+    return scene === 'atlantis' ? 'assets/img/atlantis_map.webp' : islandMapPath(false);
   }
 
 function atlantisVisualArrows() {
@@ -229,9 +258,10 @@ function atlantisVisualArrows() {
   }
 
 function portraitPath(id) {
+    if (id==='linghui') return 'assets/img/identities/linghui.png?v=cat-spirit';
     const s = deps.SKINS.find(x => skinOn(x.id) && x.portrait);
     const dir = (s && s.portrait) || 'identities';
-    return `assets/img/${dir}/${id}.png?v=${(typeof window !== 'undefined' && window.BUILD_VER) || '1'}`;
+    return `assets/img/${dir}/${id}.${dir === 'identities-card' ? 'webp' : 'png'}?v=${(typeof window !== 'undefined' && window.BUILD_VER) || '1'}`;
   }
 
 let animFast = false;

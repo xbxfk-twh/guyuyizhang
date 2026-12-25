@@ -1,8 +1,8 @@
 /* 检查器必须检查当前检出目录，不得偷读作者桌面上另一份源码。 */
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict'),{spawnSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..');let passed=0;const check=(name,fn)=>{fn();passed++;console.log('OK '+name);};
-check('核心检查不含作者机器上的绝对项目路径',()=>{
- const runner=fs.readFileSync(path.join(__dirname,'run.js'),'utf8').split("if (args.includes('--browser'))")[0];
+check('核心和浏览器检查不含作者机器上的绝对项目路径',()=>{
+ const runner=fs.readFileSync(path.join(__dirname,'run.js'),'utf8');
  const files=[...runner.matchAll(/'(回归测试\/[\w.-]+\.js|开发工具\/检查\/[\w.-]+\.js)'/g)].map(m=>m[1]);
  for(const file of files){const source=fs.readFileSync(path.join(root,file),'utf8');assert.ok(!/['"][A-Za-z]:(?:\\\\|\/)[^'"\r\n]*(?:Desktop|孤屿遗章)[^'"\r\n]*['"]/.test(source),file);}
  assert.ok(files.length>=40);

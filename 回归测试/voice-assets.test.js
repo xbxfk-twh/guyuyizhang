@@ -15,6 +15,37 @@ check('声音缓存依据音频内容更新，换包不会沿用同名旧录音'
  assert.equal(manifest.revision,revision);const code=fs.readFileSync(path.join(root,'js/audio.js'),'utf8');assert.ok(code.includes("const VOICE_ASSET_REV = '"+revision+"';"));assert.ok(code.includes('.mp3?v=${VOICE_ASSET_REV}'));
 });
 check('来源记录完整，公开资源清单不带本机绝对路径或原始参考录音',()=>{
- assert.ok(manifest.review.includes('尚待人工试听'));for(const profile of Object.values(manifest.characters))assert.ok(manifest.references[profile.reference]);assert.equal(/"[A-Za-z]:[\\/]/.test(JSON.stringify(manifest)),false);assert.equal(fs.readdirSync(dir).some(f=>f.endsWith('.wav')),false);
+ for(const profile of Object.values(manifest.characters))assert.ok(manifest.references[profile.reference]);
+ assert.equal(/"[A-Za-z]:[\\/]/.test(JSON.stringify(manifest)),false);
+ assert.equal(fs.readdirSync(dir).some(f=>f.endsWith('.wav')),false);
+});
+check('试听采用记录绑定到仍在使用的音轨',()=>{
+ assert.ok(Array.isArray(manifest.review));
+ const approved = new Set();
+ for (const review of manifest.review) {
+   assert.match(review.date, /^\d{4}-\d{2}-\d{2}$/);
+   assert.ok(Object.keys(review.clips).length > 0);
+   for (const [id, digest] of Object.entries(review.clips)) {
+     assert.ok(!approved.has(id), id);
+     assert.equal(digest, manifest.clips.find(clip => clip.id === id)?.sha256, id);
+     approved.add(id);
+   }
+ }
+ assert.ok(approved.size > 0);
+ assert.equal(lines.laochao[0],'年轻人，来看看这趟的新货。');
+ for (const i of [0,1,2]) assert.ok(approved.has('laochao-'+i));
+});
+check('八位商人均有独立方形 WebP，头像资源与语音使用同一个角色 ID',()=>{
+ const portraits=path.join(root,'assets/img/merchants');
+ const trading=fs.readFileSync(path.join(root,'js/ui/views/trading.js'),'utf8');
+ assert.equal(Object.keys(MERCHANTS).length,8);
+ assert.ok(trading.includes('assets/img/merchants/${merchantId}-portrait.webp'));
+ for (const role of Object.keys(MERCHANTS)) {
+   const image=fs.readFileSync(path.join(portraits,role+'-portrait.webp'));
+   assert.equal(image.toString('ascii',8,16),'WEBPVP8 ',role);
+   assert.equal(image.readUInt16LE(26)&0x3fff,512,role);
+   assert.equal(image.readUInt16LE(28)&0x3fff,512,role);
+   assert.ok(image.length<120*1024,role);
+ }
 });
 console.log(`通过 ${passed} 项，失败 0 项\nRESULT:PASS`);

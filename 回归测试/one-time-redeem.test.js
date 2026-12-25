@@ -15,6 +15,29 @@ function boot(server=new Map(),disk={}){
 function fresh(server){const e=boot(server);e.game.newGame('fisher','normal');e.game.S().tut=null;return e;}
 let passed=0;async function check(name,fn){await fn();passed++;console.log('OK '+name);}
 (async()=>{
+ await check('群礼可离线兑换，旧版邮件、重开和互导存档只入账一次',async()=>{
+   const left=fresh(),right=fresh(),a=left.game,b=right.game;
+   left.control.offline=right.control.offline=true;
+   const start=a.adCoinBalance(),soul=a.metaState().soul;
+   a.S().difficulty='legend';assert.ok((await a.redeemCode('DEMO30')).legendBlock);assert.equal(a.mailboxCount(),0);
+   a.S().difficulty='normal';left.control.failKey='guyuyizhang_meta';
+   assert.equal((await a.redeemCode('DEMO30')).ok,false);assert.equal(a.mailboxCount(),0);
+   assert.ok((await a.redeemCode(' ｄｅｍｏ３０ ')).ok);assert.equal(a.adCoinBalance(),start);
+   assert.equal((await a.redeemCode('DEMO30')).ok,false);assert.equal(a.mailboxCount(),1);
+   assert.ok((await b.redeemCode('demo30')).ok);
+   const mail=b.metaState().mailbox.find(x=>x.code==='DEMO30');
+   assert.match(mail.shopReceipt,/^remote:[a-f0-9]{32}$/);
+   assert.equal(a.metaState().mailbox.find(x=>x.code==='DEMO30').shopReceipt,mail.shopReceipt);
+   // 模拟 1.19 在线邮件，非物品奖励没有 item、relic 字段。
+   delete mail.item;delete mail.relic;
+   const pending=b.exportCode();
+   assert.ok(a.importCode(pending).ok);assert.equal(a.mailboxCount(),1);
+   assert.ok(a.claimMailbox(a.mailboxList()[0].i).ok);assert.equal(a.adCoinBalance(),start+30);assert.equal(a.metaState().soul,soul);
+   assert.ok(b.claimMailbox(b.mailboxList()[0].i).ok);assert.ok(a.importCode(b.exportCode()).ok);
+   assert.ok(a.importCode(pending).ok);assert.equal(a.mailboxCount(),0);assert.equal(a.adCoinBalance(),start+30);
+   a.newGame('fisher','normal');assert.equal((await a.redeemCode('DEMO30')).ok,false);
+   assert.equal(left.control.calls+right.control.calls,0);
+ });
  for(const [code,gift] of Object.entries(gifts)){
   await check(code+' 全服一个资格成功，重载、开新局、导入不复制奖励',async()=>{
    const server=new Map(),e=fresh(server),g=e.game,before=g.exportCode(),base=g.metaState().soul;

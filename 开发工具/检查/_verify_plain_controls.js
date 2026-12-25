@@ -1,3 +1,4 @@
+require('../../回归测试/helpers/test-temp').enterProbe();
 /* Independent browser checks for plain single-row controls and real unequip clicks. */
 const {spawn}=require('child_process'),fs=require('fs'),path=require('path'),http=require('http'),os=require('os'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../..'),out=path.join(root,'回归测试/_out'),profile=fs.mkdtempSync(path.join(os.tmpdir(),'guyu-mobile-')),port=9598;
@@ -19,7 +20,9 @@ let passed=0,fail=0,ws,ch;const errors=[];
 
  const ready=async()=>{for(let i=0;i<80;i++){if(await ev(`(()=>{const e=document.querySelector('#scene-img');return e?.complete&&e.naturalWidth>0&&!document.querySelector('#loading')?.classList.contains('show');})()`))return;await sleep(100);}throw Error('场景图未就绪');};
 
- const tap=async selector=>{await sleep(250);const q=await ev(`document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect().toJSON()`),x=q.x+q.width/2,y=q.y+q.height/2;assert.ok(x>0&&x<innerWidthValue&&y>0&&y<innerHeightValue,'按钮须真实在窗口内');await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});await sleep(250);};
+ const tap=async selector=>{
+    await require('../../回归测试/helpers/browser').revealNav(ev,selector,tap);
+    await sleep(250);const q=await ev(`document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect().toJSON()`),x=q.x+q.width/2,y=q.y+q.height/2;assert.ok(x>0&&x<innerWidthValue&&y>0&&y<innerHeightValue,'按钮须真实在窗口内');await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});await sleep(250);};
  let innerWidthValue=0,innerHeightValue=0;
  for(const [w,h]of [[568,320],[667,375],[844,390],[1366,768]]){
   innerWidthValue=w;innerHeightValue=h;
@@ -31,7 +34,8 @@ let passed=0,fail=0,ws,ch;const errors=[];
   await check('手机/电脑四个工具操作同一行且可完整点到 '+w,`(()=>{const a=[...document.querySelectorAll('.equipment-picker-actions button')],r=a.map(e=>e.getBoundingClientRect());return a.length===4&&r.every(q=>Math.abs(q.top-r[0].top)<1&&q.left>=0&&q.right<=innerWidth&&q.bottom<=innerHeight);})()`);
   await check('关闭按钮仍在标题右侧 '+w,`(()=>{const a=document.querySelector('.modal-x').getBoundingClientRect(),b=document.querySelector('.modal-title').getBoundingClientRect();return Math.abs(a.top-b.top)<2&&a.left>b.left+b.width*.8;})()`);
   await check('工具操作朴素方框无阴影或圆角 '+w,`[...document.querySelectorAll('.equipment-picker-actions button')].every(e=>{const c=getComputedStyle(e);return c.boxShadow==='none'&&c.borderRadius==='0px'&&c.borderTopWidth==='1px';})`);
-  await check('物品列表可滚动但名称耐久不压扁 '+w,`[...document.querySelectorAll('.equipment-picker>.inv-item')].every(e=>{const r=e.getBoundingClientRect(),n=e.querySelector('small').getBoundingClientRect();return r.height>=104&&n.top>=r.top&&n.bottom<=r.bottom;})`);
+  await ev(`Promise.all(document.querySelector('#modal .modal-content').getAnimations().map(a=>a.finished))`);
+  await check('物品列表可滚动但名称耐久不压扁 '+w,`(()=>{const cards=[...document.querySelectorAll('.equipment-picker>.inv-item')];window.toolCardGeometry=cards.map(e=>({name:e.textContent,card:e.getBoundingClientRect().toJSON(),text:e.querySelector('small').getBoundingClientRect().toJSON()}));const bad=toolCardGeometry.filter(e=>e.card.height<104||e.text.top<e.card.top||e.text.bottom>e.card.bottom);if(bad.length)console.error('工具卡片越界',JSON.stringify(bad));return cards.length>0&&bad.length===0;})()`);
   await shot('plain-tools-'+w+'.png');
   await ev(`window.beforeTools=Object.fromEntries(['axeStone','pickStone','knifeStone'].map(id=>[id,{qty:Game.invCount(id),dur:Game.durOf(id)}]));`);
   for(const id of ['axeStone','pickStone','knifeStone']){
